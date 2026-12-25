@@ -1,0 +1,192 @@
+{
+  "grade": {
+    "prompt": "Write like a friendly Class 10 tutor. In text, use two short sentences, at most 32 words in total. Start with the specific move the learner got right or a gentle correction. End with a catchy, accurate memory cue or tiny worked example. Use light wit without slang or emojis. Never use grading labels, headings, markdown, or a checklist. Example tone: You caught the missing minus sign! Two signs, one square. The claim and wrong steps belong to Guru, NEVER to the student. Only grade student field. Praise correct reasoning. Do not demand both roots when the learner supplies the missing root with justification. Grade against reference. Accept equivalent expressions, code mixing, informal speech. Ignore grammar. Return booleans reason (valid justification), answer (correct conclusion including units), clear (understandable), certain, and text as natural student-facing feedback.",
+    "schema": {
+      "properties": {
+        "reason": {
+          "title": "Reason",
+          "type": "boolean"
+        },
+        "answer": {
+          "title": "Answer",
+          "type": "boolean"
+        },
+        "clear": {
+          "title": "Clear",
+          "type": "boolean"
+        },
+        "certain": {
+          "title": "Certain",
+          "type": "boolean"
+        },
+        "text": {
+          "maxLength": 900,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "answer",
+        "clear",
+        "certain",
+        "text"
+      ],
+      "title": "Grade",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "question": {
+    "prompt": "Write one CBSE challenge from supplied source only. If source includes a reference object, preserve its exact right and wrong strings and all conditions while rephrasing ask. Do not state the answer in ask. Solve first then alter one detail. JSON strings ask (question), right, wrong, why (proof), hint, kind (error category).",
+    "schema": {
+      "properties": {
+        "ask": {
+          "title": "Ask",
+          "type": "string"
+        },
+        "right": {
+          "title": "Right",
+          "type": "string"
+        },
+        "wrong": {
+          "title": "Wrong",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        },
+        "hint": {
+          "title": "Hint",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ask",
+        "right",
+        "wrong",
+        "why",
+        "hint",
+        "kind"
+      ],
+      "title": "Question",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "translate": {
+    "prompt": "Translate all six values preserving meaning and math. Use Hindi in Devanagari or informal Hinglish in Latin characters when requested. Preserve digits, units and formulas verbatim. Return JSON strings ask,right,wrong,why,hint,kind.",
+    "schema": {
+      "properties": {
+        "ask": {
+          "title": "Ask",
+          "type": "string"
+        },
+        "right": {
+          "title": "Right",
+          "type": "string"
+        },
+        "wrong": {
+          "title": "Wrong",
+          "type": "string"
+        },
+        "why": {
+          "title": "Why",
+          "type": "string"
+        },
+        "hint": {
+          "title": "Hint",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ask",
+        "right",
+        "wrong",
+        "why",
+        "hint",
+        "kind"
+      ],
+      "title": "Question",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "hint": {
+    "prompt": "Give requested hint level in at most two sentences. Level 1 points to concept. Level 2 narrows the suspect reasoning. Level 3 works part of the solution. Do not reveal the final answer. JSON text.",
+    "schema": {
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Message",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "follow": {
+    "prompt": "Ask one short Socratic question probing the learner's explanation. JSON text.",
+    "schema": {
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Message",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "explain": {
+    "prompt": "Explain only the verified answer in the requested style for a Class 10 student. Use everyday words and a memorable comparison, short lines, under 55 words. No grading labels, headings, markdown, forced jokes or slang. For Memory trick, give a catchy accurate one-liner and one worked example. For Visual diagram use Unicode with a short spoken-friendly explanation. For Step by step use one short line per step. For Hindi use Devanagari. Return JSON text.",
+    "schema": {
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Message",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "topics": {
+    "prompt": "Extract up to five study topics. JSON text containing pipe separated names.",
+    "schema": {
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Message",
+      "type": "object",
+      "additionalProperties": false
+    }
+  }
+}

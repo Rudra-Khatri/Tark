@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS guests(id TEXT PRIMARY KEY, progress TEXT NOT NULL);
+PRAGMA user_version=1;

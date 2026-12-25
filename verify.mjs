@@ -1,0 +1,27 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+let b=await chromium.launch({channel:'chrome',args:['--autoplay-policy=no-user-gesture-required']})
+try{
+let p=await b.newPage()
+p.setDefaultTimeout(45000)
+await p.addInitScript(()=>{document.addEventListener('playing',()=>window.heard=true,true);const A=window.Audio;window.Audio=class extends A{constructor(...args){super(...args);this.onplaying=()=>window.heard=true}}})
+await p.goto('http://127.0.0.1:8248')
+let click=name=>p.getByRole('button',{name,exact:true}).first().click()
+await click('Try 60-Second Demo')
+await click('Doubt')
+await p.locator('textarea').fill('Minus five also works because negative five squared is 25.')
+await click('Very confident');await click('Submit answer')
+await p.waitForSelector('.takeaway')
+console.log(await p.locator('.takeaway').innerText())
+await p.getByText('Explain differently',{exact:true}).click()
+await click('Memory trick')
+let extra=p.locator('details .takeaway')
+await extra.waitFor()
+console.log(await extra.innerText())
+await extra.getByRole('button').click()
+await p.waitForFunction(()=>window.heard)
+assert.equal(await extra.getByRole('button').innerText(),'Stop')
+await extra.getByRole('button').click()
+await p.screenshot({path:'screenshots/feedback.png',fullPage:true})
+console.log('Playback and stop passed')
+}finally{await b.close()}

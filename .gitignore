@@ -1,0 +1,13 @@
+.env*
+!.env.example
+*.db*
+node_modules/
+dist/
+__pycache__/
+.venv/
+.pytest_cache/
+*.zip
+
+.env
+.netlify/
+.env.*.local
