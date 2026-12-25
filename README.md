@@ -80,5 +80,6 @@ The hosted version uses same-origin Netlify Functions and browser-local progress
 
 Run node hosted.test.mjs for the access gate and netlify build --offline for local packaging. Keep the JSON prompt schemas in netlify/functions/lib aligned with server.py when changing the grading contract.
 
-Production site: https://glitch-guru-7fa8c4.netlify.app/ . The GitHub push webhook triggers a Netlify build hook pinned to main. A push to another branch can rebuild main but will never publish the other branch. Keep both hook URLs private.
+Production site: https://glitch-guru-7fa8c4.netlify.app/ . The GitHub push webhook triggers Netlify continuous deployment for main. Use the Netlify team member email in the repository-local Git config. Keep the webhook URL private.
+
 
