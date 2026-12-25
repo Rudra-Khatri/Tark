@@ -79,3 +79,5 @@ Use the repository root as the base and main as the production branch. Netlify r
 The hosted version uses same-origin Netlify Functions and browser-local progress. Guest practice does not require a code. Live AI requires SARVAM_API_KEY and a separate random GURU_ACCESS_CODE (at least 12 characters) in Netlify production environment variables. Limit them to Functions where the plan permits. Never use VITE_ for secrets. Redeploy after rotation. The browser receives a secure 12-hour access cookie. Rotating the code invalidates existing cookies. Use a separate browser profile on shared devices. The upload limit is 4 MB on Netlify. Longer OCR jobs may time out. The local Python version retains SQLite and SymPy. The hosted function uses structured grading without the Python symbolic cross-check.
 
 Run node hosted.test.mjs for the access gate and netlify build --offline for local packaging. Keep the JSON prompt schemas in netlify/functions/lib aligned with server.py when changing the grading contract.
+
+Production site: https://glitch-guru-7fa8c4.netlify.app/ . Push changes to main with the GitHub account authorized on the Netlify team.
