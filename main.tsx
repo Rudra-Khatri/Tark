@@ -78,6 +78,7 @@ let p: any = {
   playing = false,
   pending = "",
   landingTab = 0,
+  landingMode = 0,
   mode = 0,
   pageIndex = 0,
   serial = 0;
@@ -663,54 +664,131 @@ function accessPanel() {
 }
 const landingSamples = [
   {
-    label: "Eval",
-    bad: 'fraud_model: 99% acc (1% fraud) -> "ship"',
-    good: "baseline hits 99% acc, 0% recall -> check PR-AUC",
-    note: "Rare classes hide silent failures behind headline accuracy.",
+    label: "Eval Trap",
+    file: "metrics.py",
+    badLine: 3,
+    goodLine: 4,
+    lines: [
+      { n: 1, t: "code", c: "y_true = test_labels  # 1% fraud" },
+      { n: 2, t: "code", c: "acc = accuracy_score(y_true, y_pred)  # 0.99" },
+      { n: 3, t: "bad", c: 'return "ship"  # 0.99 >= 0.95' },
+      { n: 4, t: "good", c: "return check_recall_and_pr_auc(y_true, y_prob)" },
+    ],
+    verdict: "Baseline always predicting legit scores 99% accuracy and 0% recall.",
+    score: [30, 35, 25, 10],
     mode: 0,
     topic: 1,
   },
   {
-    label: "Attention",
-    bad: "weights = mask_zeros(softmax(scores))",
-    good: "weights = softmax(scores.masked_fill(mask, -inf))",
-    note: "Masking after softmax leaves rows summing below 1.",
+    label: "Causal Mask",
+    file: "attention.py",
+    badLine: 3,
+    goodLine: 4,
+    lines: [
+      { n: 1, t: "code", c: "scores = (Q @ K.T) / math.sqrt(d_k)" },
+      { n: 2, t: "code", c: "future = torch.triu(ones, diagonal=1).bool()" },
+      { n: 3, t: "bad", c: "weights = softmax(scores).masked_fill(future, 0)" },
+      { n: 4, t: "good", c: "weights = softmax(scores.masked_fill(future, -inf))" },
+    ],
+    verdict: "Masking after softmax leaves rows summing below 1. Mask logits to −∞ first.",
+    score: [30, 35, 25, 10],
     mode: 1,
     topic: 8,
   },
   {
-    label: "Training",
-    bad: "loss.backward(); optimizer.step()  # repeat",
-    good: "optimizer.zero_grad(); loss.backward(); optimizer.step()",
-    note: "PyTorch accumulates .grad across batches unless cleared.",
+    label: "PyTorch Loop",
+    file: "train.py",
+    badLine: 2,
+    goodLine: 1,
+    lines: [
+      { n: 1, t: "good", c: "optimizer.zero_grad(set_to_none=True)" },
+      { n: 2, t: "bad", c: "# missing zero_grad — .grad keeps accumulating" },
+      { n: 3, t: "code", c: "loss = F.cross_entropy(model(x), y)" },
+      { n: 4, t: "code", c: "loss.backward(); optimizer.step()" },
+    ],
+    verdict: "PyTorch sums gradients into .grad by default. Clear before each step.",
+    score: [30, 35, 25, 10],
     mode: 1,
     topic: 6,
+  },
+  {
+    label: "LoRA Delta",
+    file: "adapter.py",
+    badLine: 3,
+    goodLine: 4,
+    lines: [
+      { n: 1, t: "code", c: "W.requires_grad_(False)  # frozen base" },
+      { n: 2, t: "code", c: "delta = B @ A  # low-rank r" },
+      { n: 3, t: "bad", c: "merged = W + delta  # dropped alpha/r scale" },
+      { n: 4, t: "good", c: "merged = W + (alpha / r) * delta" },
+    ],
+    verdict: "Changing rank r without α/r rescaling shifts update magnitude unpredictably.",
+    score: [30, 35, 25, 10],
+    mode: 0,
+    topic: 12,
+  },
+];
+
+const modePreviews = [
+  {
+    name: "Catch the Glitch",
+    summary: "Tark mixes sharp facts with subtle hallucinations. Call trust or doubt, then prove your reasoning in English, Hindi, or Hinglish.",
+    bars: [
+      { label: "Detection", val: 30, max: 30 },
+      { label: "Reasoning", val: 35, max: 35 },
+      { label: "Answer", val: 25, max: 25 },
+      { label: "Clarity", val: 10, max: 10 },
+    ],
+  },
+  {
+    name: "Broken Solution",
+    summary: "Step through real PyTorch loops, causal attention blocks, DPO setups, and data pipelines. Pinpoint the earliest line that breaks.",
+    steps: [
+      { code: "01", text: "Load raw CSV (10k rows)", bad: false },
+      { code: "02", text: "Fit StandardScaler on all 10k rows", bad: true },
+      { code: "03", text: "Split 80% train / 20% test", bad: false },
+    ],
+  },
+  {
+    name: "Teach the AI",
+    summary: "Explain an ML concept in your own words, answer a targeted Socratic follow-up from Sarvam-105B, and save the lesson to Tark’s memory.",
+    turns: [
+      { role: "You", text: "GRPO drops the critic network by normalizing rewards inside a group of rollouts." },
+      { role: "Tark", text: "What breaks if every rollout in a group scores identically?" },
+    ],
+  },
+  {
+    name: "Trust or Doubt",
+    summary: "Five rapid-fire claims with confidence tagging. Surface where you are overconfident on subtle failure modes.",
+    calib: [
+      { label: "Unsure", pct: 48 },
+      { label: "Fairly sure", pct: 74 },
+      { label: "Very sure", pct: 92 },
+    ],
   },
 ];
 
 function landing() {
   const sample = landingSamples[landingTab];
+  const activeMode = modePreviews[landingMode];
   const tracks = [
     {
       name: "Foundations",
-      desc: "Leakage, evals, AdamW, backprop, embeddings",
-      count: "8 topics",
+      range: [0, 8],
     },
     {
       name: "LLMs & Transformers",
-      desc: "RoPE, GQA, FlashAttention, MoE, DPO, GRPO, RAG",
-      count: "4 topics",
+      range: [8, 12],
     },
     {
       name: "Modern Frontier",
-      desc: "LoRA, QLoRA, flow matching, agents, safety",
-      count: "4 topics",
+      range: [12, 16],
     },
   ];
   return (
     <div className="landing">
-      <div className="landing-stage">
-        <div className="landing-copy">
+      <section className="hero-stage" aria-label="Introduction">
+        <div className="hero-copy">
           <h1>
             {L(
               "Think smarter than AI.",
@@ -718,11 +796,11 @@ function landing() {
               "AI se smarter socho.",
             )}
           </h1>
-          <p className="landing-lead">
+          <p className="hero-lead">
             {L(
-              "Learn modern ML by spotting flawed AI claims and explaining why.",
-              "गलत AI दावे पकड़कर और कारण समझाकर आधुनिक ML सीखें।",
-              "Galat AI claims pakad kar aur reason samjha kar modern ML seekho.",
+              "Learn modern ML by catching flawed AI claims, debugging real pipelines, and explaining why.",
+              "गलत AI दावे पकड़कर, असली पाइपलाइन डिबग करके और कारण समझाकर आधुनिक ML सीखें।",
+              "Galat AI claims pakdo, real pipelines debug karo aur reason samjha kar modern ML seekho.",
             )}
           </p>
           <div className="landing-actions">
@@ -740,71 +818,271 @@ function landing() {
           {accessPanel()}
         </div>
 
-        <div className="spec-panel" aria-label="Example ML review">
-          <div className="spec-tabs" role="tablist" aria-label="ML examples">
-            {landingSamples.map((s, i) => (
-              <button
-                key={s.label}
-                role="tab"
-                aria-selected={landingTab === i}
-                className={
-                  "spec-tab " + (landingTab === i ? "is-active" : "")
-                }
-                onClick={() => {
-                  landingTab = i;
-                  render();
-                }}
-              >
-                {s.label}
-              </button>
+        <div className="workbench" aria-label="Interactive ML bug preview">
+          <div className="wb-bar">
+            <div className="wb-tabs" role="tablist" aria-label="Code examples">
+              {landingSamples.map((s, i) => (
+                <button
+                  key={s.label}
+                  role="tab"
+                  aria-selected={landingTab === i}
+                  className={"wb-tab " + (landingTab === i ? "is-active" : "")}
+                  onClick={() => {
+                    landingTab = i;
+                    render();
+                  }}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <span className="wb-file">{sample.file}</span>
+          </div>
+
+          <div className="wb-code" key={sample.file}>
+            {sample.lines.map((line) => (
+              <div className={"wb-line is-" + line.t} key={line.n}>
+                <span className="wb-ln">{line.n}</span>
+                <span className="wb-sig">
+                  {line.t === "bad" ? "−" : line.t === "good" ? "+" : " "}
+                </span>
+                <code>{line.c}</code>
+              </div>
             ))}
           </div>
-          <div className="spec-body">
-            <div className="spec-line is-bad">
-              <X />
-              <code>{sample.bad}</code>
+
+          <div className="wb-verdict">
+            <p>{sample.verdict}</p>
+            <div className="wb-foot">
+              <div className="wb-score">
+                <span>Detection {sample.score[0]}</span>
+                <span>Reasoning {sample.score[1]}</span>
+                <span>Answer {sample.score[2]}</span>
+                <span>Clarity {sample.score[3]}</span>
+              </div>
+              <button
+                className="ghost-link"
+                onClick={() => {
+                  p.t = sample.topic;
+                  start(sample.mode);
+                }}
+              >
+                Open <ArrowRight />
+              </button>
             </div>
-            <div className="spec-line is-good">
-              <Check />
-              <code>{sample.good}</code>
-            </div>
-            <p className="spec-note">{sample.note}</p>
           </div>
-          <div className="spec-foot">
-            <span>16 topics · 64 checks · 4 modes</span>
-            <button
-              className="ghost-link"
-              onClick={() => {
-                p.t = sample.topic;
-                start(sample.mode);
-              }}
-            >
-              Try mode <ArrowRight />
-            </button>
-          </div>
+        </div>
+      </section>
+
+      <div className="proof-strip" aria-label="Platform overview">
+        <div>
+          <b>64</b>
+          <span>Authored ML challenges</span>
+        </div>
+        <div>
+          <b>16</b>
+          <span>Core to frontier topics</span>
+        </div>
+        <div>
+          <b>4</b>
+          <span>Sarvam AI engines</span>
+        </div>
+        <div>
+          <b>3</b>
+          <span>EN · हिन्दी · Hinglish</span>
         </div>
       </div>
 
-      <div className="landing-tracks" aria-label="Curriculum tracks">
-        {tracks.map((tr, i) => (
-          <button
-            key={tr.name}
-            className="track-strip"
-            onClick={() => {
-              p.subject = i;
-              p.t = [0, 8, 12][i];
-              save();
-              go("Home");
-            }}
-          >
-            <div className="track-strip-head">
-              <strong>{tr.name}</strong>
-              <span>{tr.count}</span>
+      <section className="bento" aria-label="How Tark works">
+        <div className="bento-main">
+          <div className="bento-head">
+            <h3>Four ways to sharpen judgement</h3>
+            <div className="bento-tabs" role="tablist" aria-label="Game modes">
+              {modePreviews.map((mp, i) => (
+                <button
+                  key={mp.name}
+                  role="tab"
+                  aria-selected={landingMode === i}
+                  className={
+                    "bento-tab " + (landingMode === i ? "is-active" : "")
+                  }
+                  onClick={() => {
+                    landingMode = i;
+                    render();
+                  }}
+                >
+                  {mp.name}
+                </button>
+              ))}
             </div>
-            <p>{tr.desc}</p>
+          </div>
+
+          <p className="bento-desc">{activeMode.summary}</p>
+
+          <div className="bento-viz" key={activeMode.name}>
+            {activeMode.bars && (
+              <div className="viz-bars">
+                {activeMode.bars.map((b) => (
+                  <div className="viz-bar-row" key={b.label}>
+                    <span>{b.label}</span>
+                    <div className="viz-track">
+                      <i style={{ width: (b.val / b.max) * 100 + "%" }} />
+                    </div>
+                    <b>{b.val}</b>
+                  </div>
+                ))}
+              </div>
+            )}
+            {activeMode.steps && (
+              <div className="viz-steps">
+                {activeMode.steps.map((st) => (
+                  <div
+                    className={"viz-step " + (st.bad ? "is-bad" : "")}
+                    key={st.code}
+                  >
+                    <code>{st.code}</code>
+                    <span>{st.text}</span>
+                    {st.bad && <em>bug</em>}
+                  </div>
+                ))}
+              </div>
+            )}
+            {activeMode.turns && (
+              <div className="viz-turns">
+                {activeMode.turns.map((turn) => (
+                  <div
+                    className={
+                      "viz-turn " + (turn.role === "Tark" ? "is-ai" : "")
+                    }
+                    key={turn.role}
+                  >
+                    <strong>{turn.role}</strong>
+                    <p>{turn.text}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {activeMode.calib && (
+              <div className="viz-calib">
+                {activeMode.calib.map((c) => (
+                  <div className="viz-calib-col" key={c.label}>
+                    <div className="viz-calib-meter">
+                      <i style={{ height: c.pct + "%" }} />
+                    </div>
+                    <b>{c.pct}%</b>
+                    <span>{c.label}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="bento-stack">
+          <div className="bento-card is-teal">
+            <h3>Spaced review built in</h3>
+            <p>
+              High-confidence slips resurface first on a 1, 3, 7, and 14-day
+              schedule. Past corrections become Tark’s memory on transfer tasks.
+            </p>
+            <div className="retention-bars" aria-hidden="true">
+              <div style={{ height: "34%" }}>
+                <span>1d</span>
+              </div>
+              <div style={{ height: "54%" }}>
+                <span>3d</span>
+              </div>
+              <div style={{ height: "76%" }}>
+                <span>7d</span>
+              </div>
+              <div style={{ height: "100%" }}>
+                <span>14d</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="bento-card">
+            <h3>Four Sarvam AI models</h3>
+            <div className="engine-grid">
+              <div>
+                <strong>Sarvam-105B</strong>
+                <span>Grading, hints & Socratic probes</span>
+              </div>
+              <div>
+                <strong>Saaras v4</strong>
+                <span>Codemix voice transcription</span>
+              </div>
+              <div>
+                <strong>Bulbul v4</strong>
+                <span>Spoken feedback & prompts</span>
+              </div>
+              <div>
+                <strong>Document AI</strong>
+                <span>PDF & notes to challenges</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="curriculum-band" aria-label="Curriculum">
+        <div className="curriculum-band-head">
+          <h3>From leakage to frontier LLMs</h3>
+          <button className="ghost-link" onClick={() => go("Home")}>
+            Open dashboard <ArrowRight />
           </button>
-        ))}
-      </div>
+        </div>
+        <div className="track-rows">
+          {tracks.map((tr, ti) => (
+            <div className="track-row" key={tr.name}>
+              <div className="track-row-title">
+                <strong>{tr.name}</strong>
+                <span>{tr.range[1] - tr.range[0]} topics</span>
+              </div>
+              <div className="track-row-chips">
+                {topics.slice(tr.range[0], tr.range[1]).map((name, offset) => {
+                  const idx = tr.range[0] + offset;
+                  return (
+                    <button
+                      key={name}
+                      className="topic-chip"
+                      onClick={() => {
+                        p.subject = ti;
+                        p.t = idx;
+                        save();
+                        start(0);
+                      }}
+                    >
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="final-cta" aria-label="Get started">
+        <h2>
+          {L(
+            "Challenge your intuition.",
+            "अपनी समझ को परखें।",
+            "Apni intuition test karo.",
+          )}
+        </h2>
+        <div className="landing-actions">
+          <button
+            className="primary"
+            onClick={() => go(p.setup ? "Home" : "Welcome")}
+          >
+            {L("Start learning", "सीखना शुरू करें", "Shuru karo")} <ArrowRight />
+          </button>
+          <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
+            {L("Try 60-second demo", "60-सेकंड डेमो", "60-sec demo")}
+          </button>
+        </div>
+      </section>
 
       <footer className="landing-footer">
         <span>Powered by</span>
