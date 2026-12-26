@@ -1720,90 +1720,125 @@ function generate() {
   });
 }
 function auth() {
-  const isReg = authMode === "register";
   return (
-    <div className="auth-stage">
-      <div className="auth-brand">
-        <TarkLogo size={54} />
-        <h1>{isReg ? "Create your profile." : "Welcome back."}</h1>
-        <p className="auth-lead">
-          {isReg
-            ? "Save your ML progress, mistake notebook, and spaced review under your email."
-            : "Pick up your spaced review, corrections, and track mastery right where you left off."}
-        </p>
-        <div className="auth-specs">
-          <span>64 ML checks</span>
-          <span>4 Sarvam models</span>
-          <span>BYOK ready</span>
+    <div className="auth-shell">
+      <div className="auth-left">
+        <div className="auth-watermark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <polygon
+              fill="var(--logo-a)"
+              points="2,2 28,2 11.5,18.5 11.5,11 2,11"
+            />
+            <polygon fill="var(--logo-b)" points="30,4 30,11 23,11" />
+            <polygon
+              fill="var(--logo-b)"
+              points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"
+            />
+          </svg>
         </div>
-        <button className="ghost-link auth-skip" onClick={() => go("Home")}>
-          Continue as guest <ArrowRight />
+
+        <button className="logo auth-logo" onClick={() => go("landing")}>
+          <TarkLogo size={32} />
+          <span>Tark</span>
         </button>
+
+        <div className="auth-pitch">
+          <h1>
+            {L(
+              "Catch the flaw. Prove why.",
+              "गलती पकड़ो। कारण साबित करो।",
+              "Galti pakdo. Reason prove karo.",
+            )}
+          </h1>
+          <div className="auth-sample" aria-hidden="true">
+            <div className="auth-sample-row is-bad">
+              <X />
+              <code>99% acc on 1% fraud -&gt; ship</code>
+            </div>
+            <div className="auth-sample-row is-good">
+              <Check />
+              <code>0% recall -&gt; check PR-AUC first</code>
+            </div>
+          </div>
+        </div>
+
+        <div className="auth-left-foot">
+          <span>Powered by</span>
+          <SarvamLogo />
+        </div>
       </div>
 
-      <div className="auth-card">
-        <div className="auth-tabs" role="tablist" aria-label="Account mode">
+      <div className="auth-right">
+        <div className="auth-utils">
+          <Languages />
+          {select(p.lang, langs, (i) => (p.lang = i))}
           <button
-            role="tab"
-            aria-selected={!isReg}
-            className={"auth-tab " + (!isReg ? "is-active" : "")}
+            aria-label="Switch theme"
             onClick={() => {
-              authMode = "signin";
-              error = "";
+              p.light = !p.light;
+              save();
               render();
             }}
           >
-            Sign in
-          </button>
-          <button
-            role="tab"
-            aria-selected={isReg}
-            className={"auth-tab " + (isReg ? "is-active" : "")}
-            onClick={() => {
-              authMode = "register";
-              error = "";
-              render();
-            }}
-          >
-            Register
+            {p.light ? <Moon /> : <Sun />}
           </button>
         </div>
 
-        <form
-          className="auth-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            enterWithEmail(authEmail);
-          }}
-        >
-          <label htmlFor="tark-email">Email address</label>
-          <input
-            id="tark-email"
-            type="email"
-            required
-            autoComplete="email"
-            placeholder="you@domain.com"
-            value={authEmail}
-            onChange={(e) => {
-              authEmail = e.target.value;
-              render();
+        <div className="auth-box">
+          <h2>{L("Continue to Tark", "तर्क में जाएँ", "Tark mein aao")}</h2>
+          <p className="auth-sub">
+            {L(
+              "Enter your email to start or pick up your profile.",
+              "नई या पुरानी प्रोफाइल के लिए ईमेल दर्ज करें।",
+              "Apni profile start ya resume karne ke liye email daalo.",
+            )}
+          </p>
+
+          <form
+            className="auth-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              enterWithEmail(authEmail);
             }}
-          />
-          <button type="submit" className="primary wide">
-            {isReg ? "Create profile" : "Continue"} <ArrowRight />
-          </button>
-        </form>
+          >
+            <input
+              id="tark-email"
+              type="email"
+              required
+              autoComplete="email"
+              aria-label="Email address"
+              placeholder="name@domain.com"
+              value={authEmail}
+              onChange={(e) => {
+                authEmail = e.target.value;
+                render();
+              }}
+            />
+            <button type="submit" className="primary wide auth-submit">
+              {L("Continue", "आगे बढ़ें", "Continue")} <ArrowRight />
+            </button>
+          </form>
 
-        <p className="auth-note">
-          Email-only local profile stored in this browser. No password, no
-          tracking, no spam.
-        </p>
+          <div className="auth-divider">
+            <span>or</span>
+          </div>
 
-        <div className="auth-foot">
-          <span>Using your own Sarvam API key?</span>
-          <button className="ghost-link" onClick={() => go("Settings")}>
-            Configure BYOK <ArrowRight />
+          <button
+            className="auth-guest"
+            onClick={() => go("Home")}
+          >
+            {L("Continue as guest", "गेस्ट के रूप में आगे बढ़ें", "Guest ban kar chalo")}
           </button>
+
+          <p className="auth-legal">
+            Stored locally in this browser. No password required.{" "}
+            <button
+              className="auth-inline-link"
+              onClick={() => go("Settings")}
+            >
+              Use your own API key
+            </button>
+          </p>
         </div>
       </div>
     </div>
@@ -2554,96 +2589,86 @@ function render() {
   document.documentElement.lang = p.lang === 1 ? "hi" : "en";
   root.render(
     <>
-      <header inert={!!busy}>
-        <nav>
-          <button className="logo" onClick={() => go("landing")}>
-            <TarkLogo size={34} />
-            <span>Tark</span>
-          </button>
-          {!land && !isAuth && (
-            <div className={"navlinks " + (menu ? "open" : "")}>
-              {Object.entries(nav).map(([s, I]: any) => (
-                <button
-                  className={s === screenName ? "selected" : ""}
-                  key={s}
-                  onClick={() => go(s)}
-                >
-                  <I />
-                  {s}
-                </button>
-              ))}
+      {!isAuth && (
+        <header inert={!!busy}>
+          <nav>
+            <button className="logo" onClick={() => go("landing")}>
+              <TarkLogo size={34} />
+              <span>Tark</span>
+            </button>
+            {!land && (
+              <div className={"navlinks " + (menu ? "open" : "")}>
+                {Object.entries(nav).map(([s, I]: any) => (
+                  <button
+                    className={s === screenName ? "selected" : ""}
+                    key={s}
+                    onClick={() => go(s)}
+                  >
+                    <I />
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="row tools">
+              {land ? (
+                <>
+                  <Languages />
+                  {select(p.lang, langs, (i) => (p.lang = i))}
+                </>
+              ) : (
+                <>
+                  <button
+                    aria-label="Mute"
+                    onClick={() => {
+                      stop();
+                      p.mute = !p.mute;
+                      save();
+                      render();
+                    }}
+                  >
+                    {p.mute ? <VolumeX /> : <Volume2 />}
+                  </button>
+                  <button aria-label="Settings" onClick={() => go("Settings")}>
+                    <Settings />
+                  </button>
+                  <button
+                    className="mobile"
+                    aria-label="Menu"
+                    onClick={() => {
+                      menu = !menu;
+                      render();
+                    }}
+                  >
+                    <Menu />
+                  </button>
+                </>
+              )}
+              {land && (
+                <>
+                  <button
+                    aria-label="Switch theme"
+                    onClick={() => {
+                      p.light = !p.light;
+                      save();
+                      render();
+                    }}
+                  >
+                    {p.light ? <Moon /> : <Sun />}
+                  </button>
+                  <button
+                    className="guest"
+                    onClick={() => go(userEmail ? "Home" : "Auth")}
+                  >
+                    {userEmail ? "Dashboard" : "Sign in"} <ArrowRight />
+                  </button>
+                </>
+              )}
             </div>
-          )}
-          <div className="row tools">
-            {land || isAuth ? (
-              <>
-                <Languages />
-                {select(p.lang, langs, (i) => (p.lang = i))}
-              </>
-            ) : (
-              <>
-                <button
-                  aria-label="Mute"
-                  onClick={() => {
-                    stop();
-                    p.mute = !p.mute;
-                    save();
-                    render();
-                  }}
-                >
-                  {p.mute ? <VolumeX /> : <Volume2 />}
-                </button>
-                <button aria-label="Settings" onClick={() => go("Settings")}>
-                  <Settings />
-                </button>
-                <button
-                  className="mobile"
-                  aria-label="Menu"
-                  onClick={() => {
-                    menu = !menu;
-                    render();
-                  }}
-                >
-                  <Menu />
-                </button>
-              </>
-            )}
-            {land && (
-              <>
-                <button
-                  aria-label="Switch theme"
-                  onClick={() => {
-                    p.light = !p.light;
-                    save();
-                    render();
-                  }}
-                >
-                  {p.light ? <Moon /> : <Sun />}
-                </button>
-                <button
-                  className="guest"
-                  onClick={() => go(userEmail ? "Home" : "Auth")}
-                >
-                  {userEmail ? "Dashboard" : "Sign in"} <ArrowRight />
-                </button>
-              </>
-            )}
-            {isAuth && (
-              <button
-                aria-label="Switch theme"
-                onClick={() => {
-                  p.light = !p.light;
-                  save();
-                  render();
-                }}
-              >
-                {p.light ? <Moon /> : <Sun />}
-              </button>
-            )}
-          </div>
-        </nav>
-      </header>
-      <main className={land || isAuth ? "is-landing" : ""}>
+          </nav>
+        </header>
+      )}
+      <main className={isAuth ? "is-auth" : land ? "is-landing" : ""}>
         <fieldset disabled={!!busy}>{content()}</fieldset>
         {!land && !isAuth && (
           <footer className="app-footer">
