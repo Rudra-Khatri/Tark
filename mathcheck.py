@@ -1,31 +1,33 @@
-"""Bounded arithmetic only. Never pass student text to eval or sympify."""
+"""Bounded arithmetic checks for ML ratios and metrics. Never pass user text to eval or sympify."""
 import re
-from sympy import Rational, symbols, solve
+from sympy import Rational
 
 def number(s):
-    s=s.lower().replace("−","-").replace("×","*").replace("÷","/").strip()
-    if len(s)>60:return None
-    match=re.fullmatch(r"(?:x\s*=\s*)?([+-]?\d{1,9}(?:\.\d{1,8})?)(?:\s*([*/])\s*([+-]?\d{1,9}))?\s*(a|d|m|kwh|ω|°|square units)?",s)
-    if not match:return None
-    a,op,b,unit=match.groups()
-    value=Rational(a)
-    if op=="*":value*=int(b)
-    if op=="/":
-        if int(b)==0:return None
-        value/=int(b)
-    return value,unit
+    s = s.lower().replace("−", "-").replace("×", "*").replace("÷", "/").strip()
+    if len(s) > 60:
+        return None
+    if s.endswith("%"):
+        inner = re.fullmatch(r"([+-]?\d{1,6}(?:\.\d{1,6})?)%", s)
+        if not inner:
+            return None
+        return Rational(inner[1]) / 100
+    match = re.fullmatch(
+        r"([+-]?\d{1,9}(?:\.\d{1,8})?)(?:\s*([*/])\s*([+-]?\d{1,9}))?", s
+    )
+    if not match:
+        return None
+    a, op, b = match.groups()
+    value = Rational(a)
+    if op == "*":
+        value *= int(b)
+    if op == "/":
+        if int(b) == 0:
+            return None
+        value /= int(b)
+    return value
 
-def compare(reference,student):
-    a,b=number(reference),number(student)
-    if a and b:return a==b
-    match=re.fullmatch(r"x = ±(\d{1,4})",reference)
-    if match:
-        n=int(match[1])
-        x=symbols('x')
-        values=set(solve(x*x-n*n,x))
-        clean=student.lower().replace("−","-").replace("+/-","±").replace(" ","").replace("x=","")
-        if re.fullmatch(r"±\d{1,4}",clean):return int(clean[1:])==n
-        vals=re.split(r",|and|or|और",clean)
-        if len(vals)<=3 and all(re.fullmatch("[+-]?[0-9]{1,4}",v) for v in vals):
-            return set(map(int,vals))==values
+def compare(reference, student):
+    a, b = number(reference), number(student)
+    if a is not None and b is not None:
+        return a == b
     return None

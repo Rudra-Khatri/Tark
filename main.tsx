@@ -41,16 +41,16 @@ import "./style.css";
 import { Tark } from "./Tark";
 import { TarkLogo } from "./TarkLogo";
 import { SarvamLogo } from "./SarvamLogo";
-import { bank, subjects, subject, topics, levels } from "./bank";
+import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
 import { Q, api, broken, mean, modes } from "./engine";
 
 const root = createRoot(document.getElementById("root")!),
   langs = ["English", "हिन्दी", "Hinglish"],
   icons = [ScanSearch, Layers, GraduationCap, ShieldQuestion],
   descs = [
-    "Find the flaw in Tark’s claim.",
-    "Repair the first wrong step.",
-    "Explain a concept to Tark.",
+    "Find the flaw in Tark’s ML claim.",
+    "Debug the first broken pipeline step.",
+    "Explain an ML concept to Tark.",
     "Calibrate five judgements.",
   ];
 let p: any = {
@@ -61,8 +61,8 @@ let p: any = {
     subject: 0,
     t: 0,
     d: 0,
-    grade: 10,
-    goal: "Concept mastery",
+    grade: 0,
+    goal: "Core intuition",
     speed: 1,
     light: false,
     themeV: 2,
@@ -376,8 +376,9 @@ function next() {
   if (kind === "Demo" && !i && !p.mute && live())
     speak(
       L(
-        "Hi, I am Tark. I think x squared equals twenty five has only one solution, five. Can you check my work?",
-        "नमस्ते, मैं तर्क हूँ। एक्स का वर्ग पच्चीस है। मुझे लगता है कि सिर्फ पाँच इसका हल है। क्या यह सही है?",
+        "Hi, I am Tark. My fraud detector gets ninety nine percent accuracy when only one percent of transactions are fraud. Seems ready to ship. What do you think?",
+        "नमस्ते, मैं तर्क हूँ। मेरे फ्रॉड मॉडल की एक्यूरेसी निन्यानवे प्रतिशत है जब सिर्फ एक प्रतिशत लेनदेन फ्रॉड हैं। क्या इसे लॉन्च कर दें?",
+        "Hi, main Tark hoon. Mera fraud model 99% accuracy de raha hai jab sirf 1% transactions fraud hain. Launch kar dein?",
       ),
     );
   if (p.lang && live() && !q.steps && !q.page && !q.localized) {
@@ -672,9 +673,9 @@ function landing() {
         </h1>
         <p className="landing-lead">
           {L(
-            "Spot flawed Class 10 maths and science claims. Explain why.",
-            "कक्षा 10 गणित और विज्ञान की गलतियाँ पकड़ें और कारण समझाएँ।",
-            "Class 10 maths aur science ke galat claims pakdo aur reason samjhao.",
+            "Learn modern ML by spotting flawed AI claims and explaining why.",
+            "गलत AI दावे पकड़कर और कारण समझाकर आधुनिक ML सीखें।",
+            "Galat AI claims pakad kar aur reason samjha kar modern ML seekho.",
           )}
         </p>
         <div className="landing-actions">
@@ -749,9 +750,9 @@ function game() {
           {memory.shown.why}{" "}
           {kind === "Demo"
             ? L(
-                "I used that on x² = 36 and found ±6. Now check my next attempt.",
-                "इसलिए 36 के लिए मैंने ±6 लिया। अब अगला सवाल जाँचें।",
-                "Isliye 36 ke liye ±6 liya. Ab agla check karo.",
+                "I used that baseline check on a 98/2 churn dataset and checked recall instead of accuracy. Now check my next claim.",
+                "मैंने 98/2 डेटा पर एक्यूरेसी की जगह रिकॉल जाँचा। अब अगला दावा देखें।",
+                "Maine 98/2 dataset par accuracy ki jagah recall check kiya. Ab agla claim dekho.",
               )
             : "Try applying that idea here."}
         </aside>
@@ -970,100 +971,29 @@ function game() {
     </div>
   );
 }
-function rootExample(q, style) {
+function demoExample(q, style) {
   if (![0, 1].includes(q.id) || q.localized) return "";
-  const n = q.id === 0 ? 5 : 7,
-    a = n * n;
   const hi =
-    "वर्ग करने पर चिन्ह का फर्क मिट जाता है।\n" +
-    n +
-    " और −" +
-    n +
-    " दोनों का वर्ग " +
-    a +
-    " है।\n√" +
-    a +
-    " = " +
-    n +
-    ", लेकिन x² = " +
-    a +
-    " के दो हल हैं।";
+    "जब असली केस कम हों, तो एक्यूरेसी धोखा देती है।\n" +
+    "हर बार 'सुरक्षित' कहने पर भी स्कोर 96–99% आ सकता है।\n" +
+    "इसलिए हमेशा रिकॉल और छूटे हुए केस पहले जाँचें।";
   if (style === "Hindi") return hi;
   if (p.lang === 1 && style === "Memory trick") return hi;
   if (p.lang === 2 && style === "Memory trick")
-    return (
-      "Sign alag, square same!\n√" +
-      a +
-      " = " +
-      n +
-      ", par x² = " +
-      a +
-      " mein " +
-      n +
-      " aur −" +
-      n +
-      " dono kaam karte hain."
-    );
+    return "Rare events mein accuracy jhooth bolti hai.\nPehle recall aur false negatives check karo, phir headline score.";
   if (p.lang) return "";
   return (
     {
       "Memory trick":
-        "Two signs, one square.\n√" +
-        a +
-        " means " +
-        n +
-        ". But x² = " +
-        a +
-        " asks which numbers work. Both " +
-        n +
-        " and −" +
-        n +
-        " do.",
+        "High accuracy hides rare failures.\nAlways ask: what score would a dumb constant guesser get?",
       Simpler:
-        "Multiply " +
-        n +
-        " by itself. You get " +
-        a +
-        ". Do the same with −" +
-        n +
-        " and you still get " +
-        a +
-        ". Both fit!",
+        "If only 1 in 100 emails is spam, a filter that never flags spam is still 99% accurate — and completely useless.",
       "Real-life example":
-        "Imagine a number line painted on the floor. Walk " +
-        n +
-        " steps left or right from zero. You land at −" +
-        n +
-        " or " +
-        n +
-        ". Both are the same distance from zero, and both square to " +
-        a +
-        ".",
+        "A smoke alarm that is permanently unplugged is right 99.9% of days because there is rarely a fire — yet fails the one day it matters.",
       "Visual diagram":
-        n +
-        " × " +
-        n +
-        " → " +
-        a +
-        "\n(−" +
-        n +
-        ") × (−" +
-        n +
-        ") → " +
-        a +
-        "\nDifferent signs, same result.",
+        "99 legit + 1 fraud\nPredict 'legit' for all → 99% acc\nFraud caught → 0/1 (0% recall)",
       "Step by step":
-        "1. Find the positive root. √" +
-        a +
-        " = " +
-        n +
-        ".\n2. Try the opposite sign. (−" +
-        n +
-        ")² = " +
-        a +
-        ".\n3. Keep both solutions. x = ±" +
-        n +
-        ".",
+        "1. Check the class split.\n2. Compute the dumb always-majority baseline.\n3. Read recall and PR-AUC before trusting accuracy.",
     }[style] || ""
   );
 }
@@ -1074,15 +1004,15 @@ function friendly(x) {
     return x.ok
       ? L(
           x.correct
-            ? "Good call! You checked both signs."
-            : "You spotted the missing minus sign!",
-          "आपने दोनों चिन्हों का ध्यान रखा!",
-          "Dono signs check kiye. Sahi pakda!",
+            ? "Good call! Always verify the metric against the data distribution."
+            : "Nice catch! Accuracy hides missed rare cases.",
+          "बढ़िया पकड़ा! दुर्लभ मामलों में एक्यूरेसी छूटे हुए केस छिपा देती है।",
+          "Sahi pakda! Rare cases mein accuracy misses ko chhupa deti hai.",
         )
       : L(
-          "Try the same number with a minus sign. What happens when you square it?",
-          "अब इसी संख्या को ऋण चिन्ह के साथ रखकर उसका वर्ग निकालें।",
-          "Ab minus sign laga ke square karke dekho.",
+          "Ask what score a dummy model that always predicts the majority class would get.",
+          "सोचें कि हमेशा बड़ा वर्ग चुनने वाला साधारण मॉडल कितना स्कोर पाता।",
+          "Socho ki always-majority dumb model ka accuracy kitna hota.",
         );
   }
   if (
@@ -1091,9 +1021,9 @@ function friendly(x) {
     return msg;
   if (x.q.id <= 1)
     return L(
-      "Two signs, one square. Check both signs before you finish.",
-      "दो निशान, एक ही वर्ग। दोनों हल जाँचें।",
-      "Sign alag, square same. Dono signs check karo.",
+      "High accuracy hides rare failures. Check recall and PR-AUC first.",
+      "ज्यादा एक्यूरेसी कम केस वाली गलतियाँ छिपाती है। पहले रिकॉल देखें।",
+      "High accuracy rare failures chhupati hai. Pehle recall dekho.",
     );
   return msg
     .split(/(?:Misconception|Clarity|Revision)\s*:/i)[0]
@@ -1233,7 +1163,7 @@ function result() {
                       const lang = style === "Hindi" ? "हिन्दी" : langs[p.lang];
                       const key = style + lang;
                       g.versions[key] ??=
-                        rootExample(q, style) ||
+                        demoExample(q, style) ||
                         (
                           await ai(
                             "explain",
@@ -1398,12 +1328,13 @@ function profile() {
           p.lang = i;
           save();
         })}
-        <h4>Class</h4>
-        {chips([8, 9, 10, 11, 12], p.grade - 8, (i) => {
-          p.grade = i + 8;
+        <h4>Experience level</h4>
+        {chips(learnerLevels, Math.min(2, Math.max(0, p.grade)), (i) => {
+          p.grade = i;
+          p.d = i;
           save();
         })}
-        <h4>Favourite subject</h4>
+        <h4>Focus track</h4>
         {chips(subjects, p.subject, (i) => {
           p.subject = i;
           p.t = [0, 8, 12][i];
@@ -1411,10 +1342,15 @@ function profile() {
         })}
         <h4>Learning goal</h4>
         {chips(
-          ["Concept mastery", "Exam prep", "Communication"],
-          ["Concept mastery", "Exam prep", "Communication"].indexOf(p.goal),
+          ["Core intuition", "ML interviews", "Shipping systems"],
+          Math.max(
+            0,
+            ["Core intuition", "ML interviews", "Shipping systems"].indexOf(
+              p.goal,
+            ),
+          ),
           (i) => {
-            p.goal = ["Concept mastery", "Exam prep", "Communication"][i];
+            p.goal = ["Core intuition", "ML interviews", "Shipping systems"][i];
             save();
           },
         )}
@@ -1451,8 +1387,7 @@ function profile() {
             ? "Sarvam configured. Answers, recordings and selected notes are sent to Sarvam."
             : locked
               ? "Enter your Tark access code to unlock Sarvam AI."
-              : "Sarvam AI is currently unavailable."}{" "}
-          Class 10 starter material is available to all classes.
+              : "Sarvam AI is currently unavailable."}
         </p>
         <div className="row">
           <button
@@ -1488,10 +1423,10 @@ function picker() {
       <h2>{modeLabel(mode)}</h2>
       <section>
         {mode === 1 ? (
-          <p>Mathematics • Linear equations</p>
+          <p>Training, eval & LLM pipelines</p>
         ) : (
           <>
-            <h4>{L("Subject", "विषय", "Subject")}</h4>
+            <h4>{L("Track", "ट्रैक", "Track")}</h4>
             {chips(subjects, p.subject, (i) => {
               p.subject = i;
               p.t = [0, 8, 12][i];
@@ -1542,7 +1477,7 @@ function home() {
   return (
     <>
       <small>
-        Class {p.grade} / {p.goal}
+        {learnerLevels[Math.min(2, Math.max(0, p.grade))]} · {p.goal}
       </small>
       <h2>{L("Ready to teach Tark?", "तर्क को सिखाएँ?", "Tark ko sikhaoge?")}</h2>
       <div className="grid">
@@ -1559,7 +1494,7 @@ function home() {
             className="primary"
             onClick={() => {
               p.t = t;
-              start(p.goal === "Communication" ? 2 : 0);
+              start(p.goal === "ML interviews" ? 2 : 0);
             }}
           >
             Continue learning <ArrowRight />
@@ -1739,19 +1674,19 @@ function analytics() {
           ))}
           <h4>Achievements</h4>
           {[
-            "First Correction",
-            "Critical Thinker",
-            "Algebra Expert",
-            "Misconception Hunter",
-            "Perfect Explanation",
-            "Tark’s Teacher",
+            "First Catch",
+            "Calibrated Mind",
+            "Systems Debugger",
+            "Failure Hunter",
+            "Sharp Explainer",
+            "Tark’s Mentor",
           ].map(
             (v, i) =>
               [
                 wins.length >= 1,
                 h.filter((x) => x.ok && x.correct).length >= 3,
                 by.some(
-                  (x) => [0, 2, 3].includes(x.t) && x.n >= 3 && x.rate >= 90,
+                  (x) => [6, 8, 9, 10].includes(x.t) && x.n >= 3 && x.rate >= 90,
                 ),
                 new Set(wins.map((x) => x.q.kind)).size >= 4,
                 a.some((x) => x.score === 100),

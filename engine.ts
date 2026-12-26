@@ -11,49 +11,155 @@ export const modes = [
   "Teach the AI",
   "Trust or Doubt",
 ];
+
+const pipelines = [
+  {
+    t: 0,
+    ask: "Tabular churn pipeline",
+    kind: "data leakage",
+    steps: [
+      "Load raw customer CSV (10k rows)",
+      "Fit StandardScaler on all 10k rows",
+      "Split into 80% train and 20% test",
+      "Train logistic regression & report F1",
+    ],
+    fix: [
+      "Load raw customer CSV (10k rows)",
+      "Split into 80% train and 20% test",
+      "Fit StandardScaler on train only; transform test",
+      "Train logistic regression & report F1",
+    ],
+    bad: 1,
+    why: "Fitting the scaler before splitting leaks test mean and variance into training.",
+    hint: "Check what data the scaler sees before the split.",
+  },
+  {
+    t: 6,
+    ask: "PyTorch training loop",
+    kind: "debugging",
+    steps: [
+      "logits = model(x)",
+      "loss = cross_entropy(logits, y)",
+      "loss.backward()",
+      "optimizer.step()  # loop repeats with no reset",
+    ],
+    fix: [
+      "optimizer.zero_grad()",
+      "logits = model(x)",
+      "loss = cross_entropy(logits, y); loss.backward()",
+      "optimizer.step()",
+    ],
+    bad: 3,
+    why: "Without optimizer.zero_grad(), gradients accumulate across every batch and destabilize updates.",
+    hint: "Look for what happens to .grad on the next iteration.",
+  },
+  {
+    t: 8,
+    ask: "Causal self-attention block",
+    kind: "architecture",
+    steps: [
+      "scores = (Q @ K.T) / sqrt(d_k)",
+      "weights = softmax(scores, dim=-1)",
+      "weights = apply_causal_mask_zero(weights)",
+      "out = weights @ V",
+    ],
+    fix: [
+      "scores = (Q @ K.T) / sqrt(d_k)",
+      "scores = scores.masked_fill(future_mask, -inf)",
+      "weights = softmax(scores, dim=-1)",
+      "out = weights @ V",
+    ],
+    bad: 2,
+    why: "Masking after softmax leaves probability rows summing below 1. Mask logits to −∞ before softmax.",
+    hint: "Ask when probabilities must sum to 1.",
+  },
+  {
+    t: 6,
+    ask: "Cross-entropy loss setup",
+    kind: "debugging",
+    steps: [
+      "logits = model(x)  # raw scores",
+      "probs = torch.softmax(logits, dim=-1)",
+      "loss = nn.CrossEntropyLoss()(probs, targets)",
+      "loss.backward()",
+    ],
+    fix: [
+      "logits = model(x)  # raw scores",
+      "loss = nn.CrossEntropyLoss()(logits, targets)",
+      "loss.backward()",
+      "optimizer.step()",
+    ],
+    bad: 2,
+    why: "nn.CrossEntropyLoss already applies log-softmax internally; passing softmax outputs double-normalizes and shrinks gradients.",
+    hint: "Check what input range CrossEntropyLoss expects.",
+  },
+  {
+    t: 3,
+    ask: "Validation evaluation loop",
+    kind: "debugging",
+    steps: [
+      "Load best checkpoint weights",
+      "Run val batches with model still in train() mode",
+      "Compute accuracy across validation set",
+      "Select winner model by val accuracy",
+    ],
+    fix: [
+      "Load best checkpoint weights",
+      "Switch to model.eval() inside torch.no_grad()",
+      "Compute accuracy across validation set",
+      "Select winner model by val accuracy",
+    ],
+    bad: 1,
+    why: "Leaving model.train() active keeps dropout and batch-norm updates running during evaluation, corrupting metrics.",
+    hint: "Check what layers behave differently at eval time.",
+  },
+  {
+    t: 10,
+    ask: "DPO fine-tuning setup",
+    kind: "post-training",
+    steps: [
+      "Load base policy model and copy ref_model",
+      "Pass both policy and ref_model params to optimizer",
+      "Compute DPO log-ratio loss on chosen vs rejected",
+      "Step optimizer after backward()",
+    ],
+    fix: [
+      "Load base policy model and freeze ref_model",
+      "Pass only policy params to optimizer",
+      "Compute DPO log-ratio loss on chosen vs rejected",
+      "Step optimizer after backward()",
+    ],
+    bad: 1,
+    why: "The reference model must stay frozen as the KL anchor; optimizing it destroys the constraint and collapses outputs.",
+    hint: "Ask which model anchors KL divergence.",
+  },
+];
+
 export function broken(i: number, d: number): Q {
-  let x = 3 + i,
-    a = 2 + d,
-    b = i + 2,
-    n = x * a + b;
-  let fix = [
-    a + "x + " + b + " = " + n,
-    a + "x = " + n + " − " + b,
-    a + "x = " + (n - b),
-    "x = " + x,
-  ];
-  let bad = d === 0 ? 3 : d === 1 ? 2 : 1,
-    steps = [...fix];
-  if (bad === 1) steps[1] = a + "x = " + n + " + " + b;
-  if (bad < 3) steps[2] = a + "x = " + (bad === 1 ? n + b : n - b + a);
-  steps[3] = "x = " + (bad === 1 ? n + b + "/" + a : x + 1);
+  const item = pipelines[i % pipelines.length];
   return {
-    ...bank[12],
-    fault: "step " + (bad + 1),
-    objective: "Preserve equality when solving " + fix[0],
-    alternatives: [fix[bad]],
-    id: 1000 + i * 3 + d,
+    ...bank[item.t * 4],
+    id: 1000 + (i % pipelines.length) * 3 + d,
+    t: item.t,
     d,
-    ask: fix[0],
-    steps,
-    fix,
-    bad,
-    wrong: steps[bad],
-    right: fix[bad],
-    why: [
-      "Divide both sides by " + a + ".",
-      "Subtract " + b + " carefully from " + n + ".",
-      "Subtract the same constant on both sides to preserve equality.",
-    ][d],
-    hint: [
-      "Check the division",
-      "Check the subtraction",
-      "Check the inverse operation",
-    ][d],
+    ask: item.ask,
+    steps: item.steps,
+    fix: item.fix,
+    bad: item.bad,
+    fault: "step " + (item.bad + 1),
+    objective: "Debug " + item.ask,
+    alternatives: [item.fix[item.bad]],
+    wrong: item.steps[item.bad],
+    right: item.fix[item.bad],
+    why: item.why,
+    hint: item.hint,
+    kind: item.kind,
   };
 }
+
 export const mean = (a: number[]) =>
   a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
+
 export async function api(path: string, data?: any) {
   const r = await fetch(
     "/api/" + path,

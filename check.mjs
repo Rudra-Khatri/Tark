@@ -62,7 +62,7 @@ try {
   await shot("landing");
   await p.setViewportSize({ width: 390, height: 844 });
   await shot("mobile");
-  await btn("Try 60-Second Demo");
+  await btn("Try 60-second demo");
   await shot("challenge");
   await p.setViewportSize({ width: 1366, height: 860 });
   if (live) {
@@ -96,7 +96,7 @@ try {
   await answer(
     live && process.env.WAV
       ? await p.locator("textarea").inputValue()
-      : "Nahi, minus five bhi answer hoga because negative five squared is also 25.",
+      : "With 1% fraud, always predicting legit gives 99% accuracy and catches zero fraud. Check recall and PR-AUC.",
   );
   if (live) {
     await p.waitForSelector('section small:text("Tark · Sarvam AI")');
@@ -104,7 +104,7 @@ try {
   }
   await btn("Next challenge");
   assert(await p.locator("aside").count());
-  await answer("Both 7 and -7 work because (-7) squared equals 49.");
+  await answer("No — 96% accuracy hides 40% missed real cases. Recall is only 60%.");
   await btn("See report");
   await shot("report");
   await btn("Home");

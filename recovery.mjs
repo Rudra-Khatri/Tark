@@ -32,7 +32,7 @@ try {
   await p.goto(process.env.BASE_URL || "http://127.0.0.1:8246");
   await btn("Switch theme");
   await btn("Start learning");
-  await btn("Exam prep");
+  await btn("ML interviews");
   await btn("Save & continue");
   await btn("Play today’s five");
   assert.equal(await p.locator("progress").getAttribute("max"), "5");

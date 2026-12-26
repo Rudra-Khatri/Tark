@@ -1,35 +1,15 @@
 # Tark · Think smarter than AI.
 
-## Submission description
+## Description
 
-Tark puts CBSE learners in the teacher’s chair. They challenge a fallible AI tutor in English, Hindi or Hinglish, check their reasoning against worked answers and watch Tark use a correction on a new problem. Four practice modes build error detection, explanation and confidence calibration. A revision notebook brings back mistakes, and students can turn a textbook page into a question.
+Tark puts machine learning learners in the reviewer's chair. Challenge a fallible AI tutor across ML foundations, modern LLMs, fine-tuning, reasoning, and production AI — in English, Hindi, or Hinglish. Spot subtle bugs, explain your intuition, calibrate your confidence, and turn papers or notes into custom ML challenges.
 
-## 90-second presentation
+## 90-second demo path
 
-**0–12 seconds · Landing**
+1. **Landing:** Clean dark mode, sliced `T` logo, `Think smarter than AI.`, click **Try 60-second demo**.
+2. **Challenge 1 (Imbalanced accuracy trap):** Tark claims 99% accuracy on 1% fraud is ready to ship. Tap **Doubt**, explain why an always-legit baseline hits 99% while catching zero fraud, pick confidence, and submit.
+3. **Transfer Challenge 2:** Tark recalls your baseline check on a 98/2 churn dataset, then asks about a cancer screener with 96% accuracy missing 40% of real cases.
+4. **Report & Dashboard:** Inspect scores, calibration, spaced-review notebook, and **Things You Taught Tark**.
+5. **Broken Solution & Notes:** Debug real PyTorch/DPO/attention pipeline bugs, or upload a short ML PDF/PNG/JPG in **Notes** to extract topics and generate a question.
 
-When an AI answer looks confident, how do we know it’s right? Tark turns that moment into practice. You’re the teacher. Tark is the student who sometimes gets things wrong.
-
-**12–32 seconds · Click Try 60-Second Demo**
-
-Tark says five is the only solution of x squared equals twenty-five. I’ll tap Doubt and explain it in Hinglish. “Nahi, minus five bhi answer hai, because negative five squared is also twenty-five.” Saaras turns my speech into text that I can check before submitting.
-
-**32–49 seconds · Submit with confidence**
-
-Look at the missing root. Both values satisfy the equation. Sarvam-105B checks the reasoning separately from the verdict. If the feedback seems unfair, I can challenge the evaluation. Bulbul can read the explanation aloud.
-
-**49–65 seconds · Next challenge**
-
-Tark remembers my correction and applies it to thirty-six. Now I have to check forty-nine. I’ll choose Doubt and type “Both seven and minus seven work because each squares to forty-nine.” This is retrieval from my learning history. We haven’t retrained the model.
-
-**65–78 seconds · Show report and dashboard**
-
-Here’s what I understood. For a different skill, Broken Solution asks for the first incorrect step. Teach the AI asks a follow-up. Trust or Doubt tracks how well my confidence matches my accuracy.
-
-**78–90 seconds · Open Notes**
-
-A student can upload a page, check Document AI’s extraction and select a topic. Next time an answer sounds convincing, we want students to ask one more question. Can I explain why?
-
-## Rehearsal
-
-Use a new browser profile. Enable sound and grant microphone permission only when recording. If speech is unavailable, type the two corrections. The demo is self-paced. Use a small, non-sensitive page for Notes and allow extra time for OCR.
+Use a fresh browser profile. Enable sound and grant microphone permission only when recording. Keep uploaded study excerpts non-sensitive.

@@ -1,16 +1,18 @@
 # Tark
 
-**Think smarter than AI.** A Class 10 practice game for the Learn a New Skill track. Students check Tark’s claims, explain corrections in English, Hindi or Hinglish, and apply what they taught Tark.
+**Think smarter than AI.** An interactive machine learning reasoning game — from core foundations to modern LLMs, fine-tuning, reasoning, and production AI. Learners catch flawed AI claims, debug broken ML pipelines, explain intuition in English, Hindi, or Hinglish, and calibrate their confidence.
 
-![Landing page](screenshots/landing.png)
+## Hosted Deployment (Vercel)
 
-## Run locally
+Use the repository root as the base and `main` as the production branch. Vercel reads [vercel.json](vercel.json), runs `npm run build`, serves `dist`, applies strict security headers, and routes `/api/*` to the serverless function at `api/tark.mjs`. Each push to `main` triggers an automatic production deploy.
 
-Use Python 3.12 with pip and Node 24 with npm. Extract the whole ZIP into a writable directory. For AI features, copy .env.example to .env and set SARVAM_API_KEY there. Keep the file private. The archive excludes keys, recordings, student data and the installed dependencies.
+Live AI requires:
+- **`SARVAM_API_KEY`** — server-side only (never prefixed with `VITE_`)
+- **`TARK_ACCESS_CODE`** — random 12+ character secret (32+ recommended), **Production** only, marked **Sensitive**
 
-On Windows double-click **Start Tark.cmd**. First run requires an internet connection to install Python packages. Open http://127.0.0.1:8248 and select **Try 60-Second Demo**. Leave the console open. Ctrl+C stops the server. If Python points to a managed environment without pip, use a standard Python 3.12 installation. The bundled dist directory lets judges skip the JavaScript build.
+Redeploy after rotating secrets. Entering the code unlocks Sarvam AI for 12 hours via an `HttpOnly; Secure; SameSite=Strict` `__Host-tark` cookie. Rotating `TARK_ACCESS_CODE` invalidates existing cookies immediately. Uploads are capped at 4 MB with a 30-second OCR timeout.
 
-For a clean source build on macOS or Linux, run the following from the extracted project.
+## Run Locally (Optional Python Server)
 
 ```sh
 python3.12 -m venv .venv
@@ -21,64 +23,32 @@ npm run build
 python -m uvicorn server:app --host 127.0.0.1 --port 8248 --no-access-log
 ```
 
-After source edits rerun `npm run build`. The API serves the built application from the same origin. Use Settings to change language, playback speed, reduce motion or choose the light theme.
+On Windows, double-click **Start Tark.cmd**. Copy `.env.example` to `.env` and set `SARVAM_API_KEY` locally. Keep `.env` private.
 
-## Demo path and learning design
+## Curriculum & Game Design
 
-See [the pitch and rehearsal guide](DEMO.md). Choose Doubt, explain why negative five works, select confidence and submit. Then check the roots of 49. Try a fresh browser profile to see a clean history. Use separate browser profiles for separate students. Anyone sharing the same browser profile shares its progress.
+- **16 topics (64 authored challenges)** across 3 tracks:
+  - **Foundations:** Data & splits, Metrics & evals, Loss & optimization, Regularization & generalization, Classical ML, Neural net mechanics, Training & debugging, Embeddings & similarity.
+  - **LLMs & Transformers:** Attention & transformers, Scaling & efficiency, Post-training & alignment, Inference & RAG.
+  - **Modern Frontier:** Fine-tuning & adapters, Multimodal & generative, Reasoning & agents, Safety & production.
+- **4 game modes:**
+  - **Catch the Glitch** mixes accurate and flawed ML claims.
+  - **Broken Solution** presents real ML training, eval, and LLM pipelines to spot the first buggy step.
+  - **Teach the AI** collects an explanation and asks a Socratic follow-up.
+  - **Trust or Doubt** shuffles five claims and tracks confidence calibration.
+- **Scoring & retention:** Detection/Concept `30`, Reasoning `35`, Answer `25`, Clarity `10` (Trust or Doubt = `100` verdict). Spaced review reschedules misses at `1, 3, 7, 14` days, prioritizing high-confidence misses. "Things You Taught Tark" retrieves past corrections from history (no model retraining).
 
-- **Catch the Glitch** mixes correct and incorrect claims. **Broken Solution** generates linear equations and rebuilds the correct sequence. **Teach the AI** collects an explanation and a follow-up. **Trust or Doubt** shuffles two true and three false claims, then compares confidence to outcomes.
-- Activity is worth 30 for the decision, 35 for reasoning, 25 for the answer and 10 for clarity. Teaching uses the first 30 for concept identification. Trust uses 100 for the verdict. A successful explanation needs a correct decision, reasoning and answer. A topic becomes mastered at 80% across at least two attempts. One level is earned per 500 XP.
-- The next practice level falls after a miss or two hints. It rises after a run of unassisted successes. The queue schedules misses after one day, then successful reviews at intervals of 3, 7 and 14 days. Misses reset the interval. High-confidence misses have priority.
-- The memory view retrieves successful corrections from guest history. No model training occurs. The dashboard uses the latest saved attempt data. The daily mix uses a day-based rotation with up to two previous misses.
-- bank.ts contains 64 authored items across 16 topics. Each has a task, reference, changed answer, rationale, clue and error class. The altered claim is the fault location. Topic, difficulty and progressive clues are derived at runtime. The topic and task define the learning objective. Extra broken solutions store their own first bad index. Reference-based live grading accepts equivalent answers. mathcheck.py compares small arithmetic expressions, units and pairs of roots without evaluating user code.
-- Review and dispute are available for ambiguous grades. Scores are for practice and include self-assessments when challenging a grade. They are unsuitable for formal assessment.
+## Architecture
 
-## Architecture and API boundaries
-
-```mermaid
-flowchart LR
-  B[React + TypeScript + KaTeX] -->|same origin, guest cookie| F[FastAPI]
-  B --> Q[Local bank and game state]
-  F --> D[(SQLite or PostgreSQL)]
-  F --> M[SymPy checks]
-  F -->|audio in memory| S[Saaras v4]
-  F -->|validated JSON| A[Sarvam 105B]
-  F -->|text| V[Bulbul v4 Flash]
-  F -->|document parse job| P[Document AI]
-```
-
-- [Saaras](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/how-to/select-output-mode) receives up to 28 seconds of mono WAV in codemix mode. Edit the returned text or record again. The application does not persist raw microphone audio.
-- [Sarvam-105B](https://docs.sarvam.ai/api/token-factory/chat-completions) uses v2 structured outputs for grading, hints, follow-ups, language adaptation, re-explanations, topics and question generation. The small chat.py smoke script uses the conversations variant. Running it spends an additional request.
-- [Bulbul](https://docs.sarvam.ai/api/api-guides-tutorials/models/bulbul) narrates prompts and feedback. The backend keeps up to 40 synthesized results in memory. Browser controls handle replay, rate and mute.
-- [Document AI](https://docs.sarvam.ai/api/getting-started/welcome) parses PDF, PNG and JPG uploads through the Python SDK. Up to 20 pages and 6,000 characters per page are shown. Check OCR before generating a question. Delete material removes extracted pages from the guest profile. Completed attempts and page labels remain in history. Provider-side retention is subject to Sarvam’s terms.
-
-## Data and deployment
-
-001.sql is the idempotent initial migration. The server runs it on startup. Each random guest ID maps to a JSON snapshot containing preferences, attempts, translations and notes. SQLite uses tark.db or DB_PATH. For PostgreSQL set DATABASE_URL to a private PostgreSQL connection string with TLS. Back up the database before changes. Guest cookies are HttpOnly and same-site strict. Clearing the cookie disconnects the profile. Data is not end-to-end encrypted.
-
-```sh
-docker build -t tark .
-docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v tark-data:/data tark
-```
-
-For a private container host, build the Dockerfile, direct traffic to port 8000, set secrets in the host dashboard and mount a persistent volume at /data or use managed PostgreSQL. Terminate HTTPS at a trusted proxy. Set forwarded headers only from the proxy. Keep one worker for in-memory rate limits and audio caching. Check GET / for health. Microphone permission requires localhost or HTTPS.
-
-**Before public launch** require access controls, shared quotas and spend limits, a retention and deletion process, content review, monitoring, backups and a privacy review for minors. Guest history is client-submitted and can be modified by its owner. Schema validation and the instruction boundary reduce model errors but cannot certify generated content or remove all prompt-injection risk. Keep textbook excerpts non-sensitive. This project does not enable billing or deploy itself.
+- **Frontend:** React 19 + TypeScript + Vite + KaTeX (`main.tsx`, `engine.ts`, `bank.ts`, `TarkLogo.tsx`, `SarvamLogo.tsx`, `style.css`).
+- **Sarvam AI endpoints** (via `api/tark.mjs` on Vercel or `server.py` locally):
+  - **Saaras v4** (`speech-to-text`, codemix mode)
+  - **Sarvam-105B** (`v2/chat/completions`, strict JSON schema outputs)
+  - **Bulbul v4 Flash** (`text-to-speech`)
+  - **Document AI** (`doc-ai` PDF/PNG/JPG parsing up to 20 pages)
+- Keep prompt schemas in `api/_lib/prompts.json` aligned with `instructions` in `server.py`.
 
 ## Tests
 
-Run python -m pytest -q for bank integrity, numerical equivalence, session isolation, error handling and upload rejection. With Chrome installed, start the server and set BASE_URL to its origin, then run npm test. The default Playwright run disables external calls and writes screenshots. LIVE=1 enables credit-consuming tests. WAV may point to a synthetic spoken correction in PCM WAV, and NOTES to a small study page. Use an isolated test database. The browser suite creates a fresh guest and writes screenshots, so avoid private material.
-
-See [verification notes](CHECKLIST.md) for coverage and limitations.
-
-## GitHub and Vercel
-
-Use the repository root as the base and `main` as the production branch. Vercel reads [vercel.json](vercel.json), runs `npm run build`, serves `dist`, applies security headers and routes `/api/*` to the serverless function at `api/tark.mjs`. With Vercel Git integration enabled, each push to `main` triggers a production build. Keep preview deployments free of production secrets.
-
-The hosted version uses same-origin Vercel Functions and browser-local progress. Guest practice does not require a code. Live AI requires `SARVAM_API_KEY` and a separate random `TARK_ACCESS_CODE` (at least 12 characters; 32+ recommended) in Vercel **Production** environment variables (never prefix secrets with `VITE_`). Redeploy after changing or rotating secrets. The browser receives a secure 12-hour `__Host-tark` (`HttpOnly; Secure; SameSite=Strict`) cookie; rotating `TARK_ACCESS_CODE` invalidates existing cookies immediately. Use a separate browser profile on shared devices. The upload limit is 4 MB on Vercel. Longer OCR jobs may hit the 30-second function timeout. In-memory rate limits only apply per warm serverless instance, so configure Vercel Firewall rate limiting and a Sarvam AI spend limit for production protection. The local Python version retains SQLite and SymPy; the hosted function uses structured grading without the Python symbolic cross-check.
-
-Run `node hosted.test.mjs` for the access gate and keep the JSON prompt schemas in `api/_lib/prompts.json` aligned with `server.py` when changing the grading contract.
-
-
-
+- `node hosted.test.mjs` — verifies access gate, origin/CSRF checks, cookie tampering, and unknown-route handling.
+- `python -m pytest -q` — verifies question bank integrity, bounded metric equivalence, upload validation, and session isolation.
