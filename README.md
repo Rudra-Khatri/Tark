@@ -72,15 +72,13 @@ Run python -m pytest -q for bank integrity, numerical equivalence, session isola
 
 See [verification notes](CHECKLIST.md) for coverage and limitations.
 
-## GitHub and Netlify
+## GitHub and Vercel
 
-Use the repository root as the base and main as the production branch. Netlify reads netlify.toml, runs npm run build, serves dist and bundles the serverless API under netlify/functions. With Netlify Git integration enabled, each push to main triggers a production build. Keep deployment previews free of production secrets.
+Use the repository root as the base and `main` as the production branch. Vercel reads [vercel.json](vercel.json), runs `npm run build`, serves `dist`, applies security headers and routes `/api/*` to the serverless function at `api/guru.mjs`. With Vercel Git integration enabled, each push to `main` triggers a production build. Keep preview deployments free of production secrets.
 
-The hosted version uses same-origin Netlify Functions and browser-local progress. Guest practice does not require a code. Live AI requires SARVAM_API_KEY and a separate random GURU_ACCESS_CODE (at least 12 characters) in Netlify production environment variables. Limit them to Functions where the plan permits. Never use VITE_ for secrets. Redeploy after rotation. The browser receives a secure 12-hour access cookie. Rotating the code invalidates existing cookies. Use a separate browser profile on shared devices. The upload limit is 4 MB on Netlify. Longer OCR jobs may time out. The local Python version retains SQLite and SymPy. The hosted function uses structured grading without the Python symbolic cross-check.
+The hosted version uses same-origin Vercel Functions and browser-local progress. Guest practice does not require a code. Live AI requires `SARVAM_API_KEY` and a separate random `GURU_ACCESS_CODE` (at least 12 characters; 32+ recommended) in Vercel **Production** environment variables (never prefix secrets with `VITE_`). Redeploy after changing or rotating secrets. The browser receives a secure 12-hour `__Host-guru` (`HttpOnly; Secure; SameSite=Strict`) cookie; rotating `GURU_ACCESS_CODE` invalidates existing cookies immediately. Use a separate browser profile on shared devices. The upload limit is 4 MB on Vercel. Longer OCR jobs may hit the 30-second function timeout. In-memory rate limits only apply per warm serverless instance, so configure Vercel Firewall rate limiting and a Sarvam AI spend limit for production protection. The local Python version retains SQLite and SymPy; the hosted function uses structured grading without the Python symbolic cross-check.
 
-Run node hosted.test.mjs for the access gate and netlify build --offline for local packaging. Keep the JSON prompt schemas in netlify/functions/lib aligned with server.py when changing the grading contract.
-
-Production site: https://glitch-guru-7fa8c4.netlify.app/ . The GitHub push webhook triggers Netlify continuous deployment for main. Link your GitHub identity in Netlify Team settings > Members > Git contributors. Keep the webhook URL private.
+Run `node hosted.test.mjs` for the access gate and keep the JSON prompt schemas in `api/_lib/prompts.json` aligned with `server.py` when changing the grading contract.
 
 
 
