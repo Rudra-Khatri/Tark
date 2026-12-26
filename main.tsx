@@ -1472,105 +1472,232 @@ function picker() {
   );
 }
 function home() {
-  let { due, by, acc, master, xp } = stats(),
-    t = by.at(-1)?.t ?? p.t;
+  const { due, by, acc, master, xp } = stats(),
+    h = history(),
+    t = by.at(-1)?.t ?? p.t,
+    topicStat = by.find((x) => x.t === t),
+    activeTrack = p.subject,
+    trackTopics = topics
+      .map((name, i) => ({ name, i, stat: by.find((x) => x.t === i) }))
+      .filter((x) => subject(x.i) === subjects[activeTrack]);
   return (
-    <>
-      <small>
-        {learnerLevels[Math.min(2, Math.max(0, p.grade))]} · {p.goal}
-      </small>
-      <h2>{L("Ready to teach Tark?", "तर्क को सिखाएँ?", "Tark ko sikhaoge?")}</h2>
-      <div className="grid">
-        <section>
-          <small>
-            <Target /> {history().length ? "Recommended next" : "Start here"}
-          </small>
-          <h3>{topics[t]}</h3>
-          <p>
-            {levels[p.d]} ·{" "}
-            {subjects[p.subject] === subject(t) ? p.goal : subject(t)}
-          </p>
-          <button
-            className="primary"
-            onClick={() => {
-              p.t = t;
-              start(p.goal === "ML interviews" ? 2 : 0);
-            }}
-          >
-            Continue learning <ArrowRight />
+    <div className="home">
+      <div className="home-head">
+        <h2>
+          {L(
+            "Ready to challenge Tark?",
+            "तर्क को चुनौती दें?",
+            "Tark ko challenge karein?",
+          )}
+        </h2>
+        <div className="stat-rail" aria-label="Progress summary">
+          <div>
+            <b>{xp}</b>
+            <span>XP</span>
+          </div>
+          <div>
+            <b>{h.length ? acc + "%" : "—"}</b>
+            <span>Accuracy</span>
+          </div>
+          <div>
+            <b>
+              {master}/{topics.length}
+            </b>
+            <span>Mastered</span>
+          </div>
+          <button className="stat-link" onClick={() => go("Notebook")}>
+            <b>{due.length}</b>
+            <span>Due</span>
           </button>
-        </section>
-        <section>
-          <small>
-            <Zap /> Daily challenge
-          </small>
-          <h3>{L("Five quick calls", "पाँच सवाल", "Paanch sawaal")}</h3>
-          <p>Mix new concepts with recent misses.</p>
-          <button onClick={daily}>
-            Play today’s five <Play />
-          </button>
-        </section>
+        </div>
       </div>
-      <div className="metrics">
-        <div>
-          <b>{xp}</b>XP
-        </div>
-        <div>
-          <b>{history().length ? acc + "%" : "—"}</b>Accuracy
-        </div>
-        <div>
-          <b>{master}</b>Mastered
-        </div>
-        <button onClick={() => go("Notebook")}>
-          {due.length} due <ChevronRight />
-        </button>
-      </div>
+
       {g && g.results.length < g.total && (
-        <button
-          onClick={() =>
-            go(
-              g.results.length && g.results.at(-1).q === g.base
-                ? "result"
-                : "game",
-            )
-          }
-        >
-          Resume {g.kind}
-        </button>
+        <div className="resume-bar">
+          <div>
+            <strong>{g.kind}</strong>
+            <span className="resume-meta">
+              {g.results.length} / {g.total} done
+            </span>
+          </div>
+          <button
+            onClick={() =>
+              go(
+                g.results.length && g.results.at(-1).q === g.base
+                  ? "result"
+                  : "game",
+              )
+            }
+          >
+            Resume <ArrowRight />
+          </button>
+        </div>
       )}
-      <h3>{L("Game modes", "खेल चुनें", "Game chuno")}</h3>
-      <div className="grid">
-        {modes.map((s, i) => {
-          let Icon = icons[i];
-          return (
-            <button
-              className="tile"
-              key={i}
-              onClick={() => {
-                mode = i;
-                go("Practice");
-              }}
-            >
-              <Icon />
-              <div>
-                <h3>{modeLabel(i)}</h3>
-                <label>{descs[i]}</label>
-              </div>
-              <ChevronRight />
+
+      <div className="home-grid">
+        <div className="home-main">
+          <div className="focus-panel">
+            <h3>{topics[t]}</h3>
+            <p className="focus-meta">
+              {subject(t)} · {levels[p.d]}
+              {topicStat ? ` · ${topicStat.rate}% across ${topicStat.n}` : ""}
+            </p>
+            <div className="focus-actions">
+              <button
+                className="primary"
+                onClick={() => {
+                  p.t = t;
+                  start(p.goal === "ML interviews" ? 2 : 0);
+                }}
+              >
+                {h.length ? "Continue session" : "Start session"}{" "}
+                <ArrowRight />
+              </button>
+              <button
+                className="ghost-link"
+                onClick={() => {
+                  mode = 0;
+                  go("Practice");
+                }}
+              >
+                Configure
+              </button>
+            </div>
+          </div>
+
+          <div className="mode-section">
+            <h4 className="section-label">
+              {L("Modes", "मोड", "Modes")}
+            </h4>
+            <div className="mode-list">
+              {modes.map((_, i) => {
+                const Icon = icons[i];
+                return (
+                  <button
+                    className="mode-row"
+                    key={i}
+                    onClick={() => {
+                      mode = i;
+                      go("Practice");
+                    }}
+                  >
+                    <Icon />
+                    <span className="mode-copy">
+                      <strong>{modeLabel(i)}</strong>
+                      <span>{descs[i]}</span>
+                    </span>
+                    <ChevronRight className="mode-arrow" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <aside className="home-side">
+          <div className="daily-panel">
+            <h3>{L("Daily five", "पाँच सवाल", "Paanch sawaal")}</h3>
+            <p>
+              {due.length
+                ? `Mixes ${Math.min(2, due.length)} due review${due.length === 1 ? "" : "s"} with fresh ML claims.`
+                : "Five mixed claims spanning foundations to frontier LLMs."}
+            </p>
+            <button className="daily-btn" onClick={daily}>
+              <Play /> Start daily five
             </button>
-          );
-        })}
+          </div>
+
+          <div className="recent-section">
+            <div className="recent-head">
+              <h4 className="section-label">Recent</h4>
+              {h.length > 0 && (
+                <button className="ghost-link" onClick={() => go("Progress")}>
+                  Analytics <ChevronRight />
+                </button>
+              )}
+            </div>
+            {h.length ? (
+              <div className="recent-list">
+                {h
+                  .slice(-4)
+                  .reverse()
+                  .map((x) => (
+                    <button
+                      className="recent-row"
+                      key={x.time}
+                      onClick={() => go(x.ok ? "Progress" : "Notebook")}
+                    >
+                      <span className="recent-topic">{topicOf(x.q)}</span>
+                      <span
+                        className={
+                          "recent-score " + (x.ok ? "is-good" : "is-bad")
+                        }
+                      >
+                        {x.score}/100
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            ) : (
+              <p className="recent-empty">
+                No attempts yet. Start a session or run today’s five.
+              </p>
+            )}
+          </div>
+        </aside>
       </div>
-      {history()
-        .slice(-3)
-        .reverse()
-        .map((x) => (
-          <article key={x.time}>
-            {topicOf(x.q)} • {x.score}/100 ·{" "}
-            {new Date(x.time).toLocaleDateString()}
-          </article>
-        ))}
-    </>
+
+      <div className="curriculum">
+        <div className="curriculum-head">
+          <h4 className="section-label">Curriculum</h4>
+          <div className="track-tabs" role="tablist" aria-label="ML tracks">
+            {subjects.map((name, i) => (
+              <button
+                key={name}
+                role="tab"
+                aria-selected={activeTrack === i}
+                className={
+                  "track-tab " + (activeTrack === i ? "is-active" : "")
+                }
+                onClick={() => {
+                  p.subject = i;
+                  save();
+                  render();
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="topic-grid">
+          {trackTopics.map(({ name, i, stat }) => {
+            const pct = stat ? stat.rate : 0;
+            const mastered = stat && stat.rate >= 80 && stat.n >= 2;
+            return (
+              <button
+                key={name}
+                className={"topic-cell " + (mastered ? "is-mastered" : "")}
+                onClick={() => {
+                  p.t = i;
+                  p.subject = activeTrack;
+                  save();
+                  start(0);
+                }}
+              >
+                <span className="topic-name">{name}</span>
+                <span className="topic-meta">
+                  {stat ? `${stat.rate}% · ${stat.n}` : "4 checks"}
+                </span>
+                <span className="topic-bar" aria-hidden="true">
+                  <i style={{ width: pct + "%" }} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }
 function notebook() {
