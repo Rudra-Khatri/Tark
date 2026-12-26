@@ -56,4 +56,21 @@ assert.equal(
 );
 process.env.TARK_ACCESS_CODE = randomUUID();
 assert.equal((await req("ai", {}, cookie)).status, 403);
-console.log("Access protection verified");
+
+// Per-user daily limit check
+process.env.TARK_DAILY_LIMIT = "2";
+const auth2 = await req("access", { code: process.env.TARK_ACCESS_CODE });
+const cookie2 = auth2.headers.get("set-cookie");
+const stateBefore = await (
+  await req("state", null, cookie2, { "x-real-ip": "203.0.113.10" })
+).json();
+assert.equal(stateBefore.dailyLimit, 2);
+assert.equal(stateBefore.dailyRemaining, 2);
+await req("ai", { action: "other" }, cookie2, { "x-real-ip": "203.0.113.10" });
+await req("ai", { action: "other" }, cookie2, { "x-real-ip": "203.0.113.10" });
+const limited = await req("ai", { action: "other" }, cookie2, {
+  "x-real-ip": "203.0.113.10",
+});
+assert.equal(limited.status, 429);
+assert.equal(limited.headers.get("x-ratelimit-remaining"), "0");
+console.log("Access protection and daily limits verified");

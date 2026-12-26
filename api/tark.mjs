@@ -6,6 +6,60 @@ const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = 4.5 * 1024 * 1024;
 const SESSION_TTL_MS = 12 * 3600000;
 const rateBuckets = new Map();
+const dailyBuckets = new Map();
+
+function istDayKey(now = Date.now()) {
+  const istOffsetMs = 5.5 * 3600000;
+  const d = new Date(now + istOffsetMs);
+  return d.toISOString().slice(0, 10);
+}
+
+function nextIstMidnightIso(now = Date.now()) {
+  const istOffsetMs = 5.5 * 3600000;
+  const dayStartIst = Math.floor((now + istOffsetMs) / 86400000) * 86400000;
+  return new Date(dayStartIst + 86400000 - istOffsetMs).toISOString();
+}
+
+function getDailyLimit() {
+  const raw = Number(process.env.TARK_DAILY_LIMIT);
+  return Number.isInteger(raw) && raw > 0 && raw <= 5000 ? raw : 40;
+}
+
+function getDailyUsage(ip, day) {
+  if (dailyBuckets.size > 2000) {
+    for (const [k, v] of dailyBuckets) {
+      if (v.day !== day) dailyBuckets.delete(k);
+    }
+  }
+  const entry = dailyBuckets.get(ip);
+  if (!entry || entry.day !== day) return { day, count: 0, pages: 0 };
+  return entry;
+}
+
+function consumeDaily(ip, route) {
+  const now = Date.now();
+  const day = istDayKey(now);
+  const limit = getDailyLimit();
+  const pageLimit = Math.max(1, Math.min(20, Math.floor(limit / 8)));
+  const entry = getDailyUsage(ip, day);
+  if (entry.count >= limit || (route === "pages" && entry.pages >= pageLimit)) {
+    return {
+      ok: false,
+      limit,
+      remaining: Math.max(0, limit - entry.count),
+      resetAt: nextIstMidnightIso(now),
+    };
+  }
+  entry.count += 1;
+  if (route === "pages") entry.pages += 1;
+  dailyBuckets.set(ip, entry);
+  return {
+    ok: true,
+    limit,
+    remaining: Math.max(0, limit - entry.count),
+    resetAt: nextIstMidnightIso(now),
+  };
+}
 
 function digest(value) {
   return createHash("sha256").update(String(value)).digest();
@@ -93,11 +147,18 @@ export default {
         !!sig &&
         equal(sign(time), sig);
 
+      const ip = clientIp(req);
+
       if (route === "state" && req.method === "GET") {
+        const limit = getDailyLimit();
+        const used = getDailyUsage(ip, istDayKey());
         return reply({
           hosted: true,
           locked: ready && !allowed,
           configured: !!allowed,
+          dailyLimit: limit,
+          dailyRemaining: Math.max(0, limit - used.count),
+          dailyReset: nextIstMidnightIso(),
           data: {},
         });
       }
@@ -113,7 +174,6 @@ export default {
         return fail(403);
       }
 
-      const ip = clientIp(req);
       if (!allowRate("post:" + ip, 35, 60000)) return fail(429);
 
       if (!ready) return fail(503);
@@ -136,6 +196,20 @@ export default {
       }
 
       if (!allowed) return fail(403);
+
+      const quota = consumeDaily(ip, route);
+      const quotaHeaders = {
+        "X-RateLimit-Limit": String(quota.limit),
+        "X-RateLimit-Remaining": String(quota.remaining),
+        "X-RateLimit-Reset": quota.resetAt,
+      };
+      if (!quota.ok) {
+        return reply(
+          { error: "Daily limit reached", resetAt: quota.resetAt },
+          429,
+          quotaHeaders,
+        );
+      }
 
       async function call(path, body) {
         const form = body instanceof FormData;
