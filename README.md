@@ -38,8 +38,6 @@ To keep the public hackathon deployment sustainable, live Sarvam AI requests use
 
 Note: In-memory counters on Vercel apply per warm serverless instance. For strict global quotas across cold starts, pair them with Vercel Firewall rate limiting and a spend cap in the Sarvam AI dashboard.
 
-Access to live AI on the hosted deployment is gated by `TARK_ACCESS_CODE` (12h `HttpOnly; Secure; SameSite=Strict` `__Host-tark` cookie).
-
 ## Running locally (Bring Your Own Key)
 
 Want unlimited usage with your own Sarvam API key? Run Tark locally.
@@ -78,11 +76,10 @@ docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v tark-data:/data tark
 
 ## Security
 
-- Secrets (`SARVAM_API_KEY`, `TARK_ACCESS_CODE`) live strictly server-side and are never prefixed with `VITE_` or bundled into `dist/`.
-- SHA-256 `timingSafeEqual` comparisons, `__Host-tark` (`HttpOnly; Secure; SameSite=Strict`) cookie, `origin` and `sec-fetch-site: same-origin` checks, and `X-Tark: 1` header check.
+- `SARVAM_API_KEY` lives strictly server-side and is never prefixed with `VITE_` or bundled into `dist/`.
+- Per-user daily quota (`TARK_DAILY_LIMIT`, default 40/day per IP, resetting 00:00 IST), burst rate limiting (`35/min` per IP), `origin` and `sec-fetch-site: same-origin` checks, and `X-Tark: 1` header verification.
 - Strict CSP (`default-src 'self'; img-src 'self' data:`), HSTS, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `Cache-Control: private, no-store` on API replies.
 - Magic-byte file checks (WAV, PDF, PNG, JPG), byte-size caps, and 4 MB upload limit on Vercel.
-- Rotating `TARK_ACCESS_CODE` invalidates existing session cookies immediately.
 
 ## Files
 
@@ -100,7 +97,7 @@ Keep `api/_lib/prompts.json` aligned with `instructions` in `server.py`.
 ## Tests
 
 ```sh
-node hosted.test.mjs   # access gate, CSRF checks, cookie integrity, daily limit
+node hosted.test.mjs   # CSRF/origin checks, open live access, daily limit, route allowlist
 python -m pytest -q    # 64-item ML bank, metric equivalence, uploads, isolation
 npm run build          # TypeScript check and Vite production build
 ```

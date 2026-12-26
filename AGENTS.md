@@ -9,7 +9,7 @@
 - **Hosting:** Deployed on **Vercel** (`vercel.json` + `api/tark.mjs` + `api/_lib/prompts.json`). Do not add Netlify files or references.
 - **No offline practice:** Live AI runs through Sarvam AI; do not reintroduce offline practice toggles, local grading fallbacks, or offline labels.
 - **Secrets & Security:**
-  - Never commit `.env` files, API keys, or access codes.
-  - Hosted environment variables: `SARVAM_API_KEY` and `TARK_ACCESS_CODE` (Production only, never prefixed with `VITE_`).
+  - Never commit `.env` files or API keys.
+  - Hosted environment variables: `SARVAM_API_KEY` and optional `TARK_DAILY_LIMIT` (Production only, never prefixed with `VITE_`). Public live AI uses per-user daily limits (00:00 IST reset) instead of an access code gate.
   - Keep `api/_lib/prompts.json` aligned with `instructions` in `server.py` when editing prompt contracts.
   - Preserve strict CSP (`img-src 'self' data:`) and security headers in `vercel.json`.

@@ -10,7 +10,6 @@
   },
   "rewrites": [
     { "source": "/api/state", "destination": "/api/tark?action=state" },
-    { "source": "/api/access", "destination": "/api/tark?action=access" },
     { "source": "/api/listen", "destination": "/api/tark?action=listen" },
     { "source": "/api/pages", "destination": "/api/tark?action=pages" },
     { "source": "/api/speak", "destination": "/api/tark?action=speak" },

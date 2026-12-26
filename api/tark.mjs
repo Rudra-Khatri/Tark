@@ -1,10 +1,8 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import prompts from "./_lib/prompts.json" with { type: "json" };
 
-const ROUTES = new Set(["state", "access", "listen", "pages", "speak", "ai"]);
+const ROUTES = new Set(["state", "listen", "pages", "speak", "ai"]);
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = 4.5 * 1024 * 1024;
-const SESSION_TTL_MS = 12 * 3600000;
 const rateBuckets = new Map();
 const dailyBuckets = new Map();
 
@@ -61,14 +59,6 @@ function consumeDaily(ip, route) {
   };
 }
 
-function digest(value) {
-  return createHash("sha256").update(String(value)).digest();
-}
-
-function equal(a, b) {
-  return timingSafeEqual(digest(a), digest(b));
-}
-
 function clientIp(req) {
   return (
     req.headers.get("x-real-ip") ||
@@ -123,30 +113,7 @@ export default {
       if (!ROUTES.has(route)) return fail(404);
 
       const key = process.env.SARVAM_API_KEY?.trim();
-      const code = process.env.TARK_ACCESS_CODE;
-      const ready = !!key && !!code && code.length >= 12;
-
-      const sign = (time) =>
-        createHmac("sha256", code)
-          .update("tark-v1-" + time)
-          .digest("hex");
-
-      const cookieValue =
-        req.headers
-          .get("cookie")
-          ?.match(/(?:^|;\s*)__Host-tark=([0-9]+\.[0-9a-f]{64})(?:;|$)/)?.[1] ||
-        "";
-      const [time, sig] = cookieValue.split(".");
-      const expiry = Number(time);
-      const now = Date.now();
-      const allowed =
-        ready &&
-        Number.isSafeInteger(expiry) &&
-        expiry > now &&
-        expiry <= now + SESSION_TTL_MS + 3600000 &&
-        !!sig &&
-        equal(sign(time), sig);
-
+      const ready = !!key;
       const ip = clientIp(req);
 
       if (route === "state" && req.method === "GET") {
@@ -154,8 +121,7 @@ export default {
         const used = getDailyUsage(ip, istDayKey());
         return reply({
           hosted: true,
-          locked: ready && !allowed,
-          configured: !!allowed,
+          configured: ready,
           dailyLimit: limit,
           dailyRemaining: Math.max(0, limit - used.count),
           dailyReset: nextIstMidnightIso(),
@@ -177,25 +143,6 @@ export default {
       if (!allowRate("post:" + ip, 35, 60000)) return fail(429);
 
       if (!ready) return fail(503);
-
-      if (route === "access") {
-        if (!allowRate("access:" + ip, 10, 300000)) return fail(429);
-        const input = await readJson(req, 1024);
-        if (typeof input?.code !== "string" || !equal(input.code, code)) {
-          return fail(403);
-        }
-        const end = Date.now() + SESSION_TTL_MS;
-        return reply({ ok: true }, 200, {
-          "Set-Cookie":
-            "__Host-tark=" +
-            end +
-            "." +
-            sign(end) +
-            "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200",
-        });
-      }
-
-      if (!allowed) return fail(403);
 
       const quota = consumeDaily(ip, route);
       const quotaHeaders = {

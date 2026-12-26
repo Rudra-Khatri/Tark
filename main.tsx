@@ -98,7 +98,8 @@ const ai = (action, data, lang = langs[p.lang]) =>
   api("ai", { action, lang, data: JSON.stringify(data) });
 let writes = Promise.resolve();
 let hosted = false,
-  locked = false;
+  dailyLimit = 0,
+  dailyRemaining = 0;
 function save() {
   if (hosted) {
     try {
@@ -466,9 +467,7 @@ function submit() {
     render();
   };
   if (!live()) {
-    error = locked
-      ? "Enter your Tark access code to unlock AI grading."
-      : "Sarvam AI is unavailable right now. Please try again later.";
+    error = "Sarvam AI is unavailable right now. Please try again later.";
     render();
     return;
   }
@@ -616,50 +615,6 @@ function listen(s, source = "main", hindi = !!p.lang) {
         {playing && channel === source ? "Stop" : L("Listen", "सुनें", "Suno")}
       </button>
     )
-  );
-}
-function accessPanel() {
-  if (!locked) return null;
-  return (
-    <details className="unlock">
-      <summary>Unlock AI & voice</summary>
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const input = e.currentTarget.elements.namedItem(
-            "code",
-          ) as HTMLInputElement;
-          const code = input.value.trim();
-          input.value = "";
-          wait("Checking access…", async () => {
-            try {
-              await api("access", { code });
-              configured = true;
-              locked = false;
-              save();
-            } catch {
-              error =
-                "Could not unlock AI. Check your code or try again later.";
-            }
-          });
-        }}
-      >
-        <input
-          name="code"
-          type="password"
-          aria-label="Tark access code"
-          autoComplete="off"
-          placeholder="Tark access code"
-          required
-          maxLength={128}
-        />
-        <button type="submit" className="primary">
-          Unlock
-        </button>
-      </form>
-      <label>Practice is open to everyone. AI access lasts 12 hours.</label>
-    </details>
   );
 }
 const landingSamples = [
@@ -815,7 +770,6 @@ function landing() {
               {L("Try 60-second demo", "60-सेकंड डेमो", "60-sec demo")}
             </button>
           </div>
-          {accessPanel()}
         </div>
 
         <div className="workbench" aria-label="Interactive ML bug preview">
@@ -1273,7 +1227,7 @@ function game() {
                 )}
               </button>
             ) : (
-              <label>Unlock AI & voice to speak your answer.</label>
+              <label>Voice input is currently unavailable.</label>
             )}
           </>
         )}
@@ -1714,7 +1668,6 @@ function profile() {
   return (
     <div className="narrow">
       <h2>{setup ? "Make Tark yours" : "Settings & accessibility"}</h2>
-      {accessPanel()}
       <section>
         <h4>Language</h4>
         {chips(langs, p.lang, (i) => {
@@ -1777,10 +1730,8 @@ function profile() {
         )}
         <p>
           {configured
-            ? "Sarvam configured. Answers, recordings and selected notes are sent to Sarvam."
-            : locked
-              ? "Enter your Tark access code to unlock Sarvam AI."
-              : "Sarvam AI is currently unavailable."}
+            ? `Sarvam AI active. Answers, recordings and selected notes are sent to Sarvam.${hosted && dailyLimit ? ` Fair-use limit: ${dailyRemaining} of ${dailyLimit} calls left today (resets 00:00 IST).` : ""}`
+            : "Sarvam AI is currently unavailable."}
         </p>
         <div className="row">
           <button
@@ -2484,7 +2435,8 @@ function render() {
 api("state")
   .then((r) => {
     hosted = !!r.hosted;
-    locked = !!r.locked;
+    dailyLimit = Number(r.dailyLimit) || 0;
+    dailyRemaining = Number(r.dailyRemaining) || 0;
     if (hosted) {
       try {
         const saved = JSON.parse(
