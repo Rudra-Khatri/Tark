@@ -38,7 +38,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource/jetbrains-mono/500.css";
 import "./style.css";
-import { Guru } from "./Guru";
+import { Tark } from "./Tark";
 import { bank, subjects, subject, topics, levels } from "./bank";
 import { Q, api, broken, roots, mean, modes } from "./engine";
 
@@ -46,9 +46,9 @@ const root = createRoot(document.getElementById("root")!),
   langs = ["English", "हिन्दी", "Hinglish"],
   icons = [ScanSearch, Layers, GraduationCap, ShieldQuestion],
   descs = [
-    "Find the flaw in Guru’s claim.",
+    "Find the flaw in Tark’s claim.",
     "Repair the first wrong step.",
-    "Explain a concept to Guru.",
+    "Explain a concept to Tark.",
     "Calibrate five judgements.",
   ];
 let p: any = {
@@ -81,7 +81,7 @@ const modeLabel = (i) =>
   [
     L("Catch the Glitch", "गलती पकड़ो", "Glitch pakdo"),
     L("Broken Solution", "गलत चरण", "Step sudharo"),
-    L("Teach the AI", "गुरु को सिखाओ", "Guru ko sikhao"),
+    L("Teach the AI", "तर्क को सिखाओ", "Tark ko sikhao"),
     L("Trust or Doubt", "भरोसा या शक", "Bharosa ya shak"),
   ][i];
 const topicOf = (q) => q.custom || topics[q.t];
@@ -97,7 +97,7 @@ let hosted = false,
 function save() {
   if (hosted) {
     try {
-      localStorage.setItem("guru-profile-v1", JSON.stringify(p));
+      localStorage.setItem("tark-profile-v1", JSON.stringify(p));
     } catch {
       error = "Browser storage full. Progress could not be saved.";
     }
@@ -373,8 +373,8 @@ function next() {
   if (kind === "Demo" && !i && !p.mute && live())
     speak(
       L(
-        "Hi, I am Guru. I think x squared equals twenty five has only one solution, five. Can you check my work?",
-        "नमस्ते, मैं गुरु हूँ। एक्स का वर्ग पच्चीस है। मुझे लगता है कि सिर्फ पाँच इसका हल है। क्या यह सही है?",
+        "Hi, I am Tark. I think x squared equals twenty five has only one solution, five. Can you check my work?",
+        "नमस्ते, मैं तर्क हूँ। एक्स का वर्ग पच्चीस है। मुझे लगता है कि सिर्फ पाँच इसका हल है। क्या यह सही है?",
       ),
     );
   if (p.lang && live() && !q.steps && !q.page && !q.localized) {
@@ -444,7 +444,7 @@ function submit() {
     );
     if (live())
       wait(
-        "Guru is thinking…",
+        "Tark is thinking…",
         async () => (g.follow = (await ai("follow", { q, input })).text),
       );
     else render();
@@ -480,7 +480,7 @@ function submit() {
       if (!a.certain) {
         g.review = true;
         g.checks = [false, false, false];
-        error = "Guru is unsure. Compare with the reference.";
+        error = "Tark is unsure. Compare with the reference.";
         return;
       }
       const concise = a.text
@@ -645,9 +645,9 @@ function accessPanel() {
         <input
           name="code"
           type="password"
-          aria-label="AI access code"
+          aria-label="Tark access code"
           autoComplete="off"
-          placeholder="AI access code"
+          placeholder="Tark access code"
           required
           maxLength={128}
         />
@@ -675,9 +675,9 @@ function landing() {
           </h1>
           <p>
             {L(
-              "Meet Guru, an AI tutor who makes mistakes on purpose. Spot the glitch, explain your thinking and teach Guru what’s right.",
-              "गुरु जानबूझकर गलतियाँ करता है। गलती पहचानें, कारण समझाएँ और गुरु को सही जवाब सिखाएँ।",
-              "Guru kabhi jaanboojh kar galti karta hai. Glitch pakdo, apni reasoning batao aur Guru ko sikhao.",
+              "Meet Tark, an AI tutor who makes mistakes on purpose. Spot the glitch, explain your thinking and teach Tark what’s right.",
+              "तर्क जानबूझकर गलतियाँ करता है। गलती पहचानें, कारण समझाएँ और तर्क को सही जवाब सिखाएँ।",
+              "Tark kabhi jaanboojh kar galti karta hai. Glitch pakdo, apni reasoning batao aur Tark ko sikhao.",
             )}
           </p>
           <div className="row">
@@ -700,7 +700,7 @@ function landing() {
           <span className="scribble">±</span>
           <b>✦</b>
           <b>✧</b>
-          <Guru mood={example ? "surprised" : "confident"} />
+          <Tark mood={example ? "surprised" : "confident"} />
         </div>
       </div>
       <section className="sample">
@@ -712,7 +712,7 @@ function landing() {
         </div>
         <div className="between">
           <h3>
-            {L("Guru says", "गुरु कहता है", "Guru kehta hai")} “
+            {L("Tark says", "तर्क कहता है", "Tark kehta hai")} “
             {formula("x² = 25")}{" "}
             {L(
               "has only one solution",
@@ -834,7 +834,7 @@ function game() {
           </aside>
         )}
         <div className="teacher">
-          <Guru
+          <Tark
             mood={
               recording
                 ? "listening"
@@ -1024,7 +1024,7 @@ function game() {
               onClick={submit}
             >
               {teaching && !first
-                ? "Ask Guru"
+                ? "Ask Tark"
                 : L("Submit answer", "जवाब भेजें", "Submit karo")}
               <ArrowRight />
             </button>
@@ -1171,7 +1171,7 @@ function result() {
     <div className="narrow">
       <section>
         <div className="teacher">
-          <Guru mood={x.ok ? "celebrating" : "learning"} />
+          <Tark mood={x.ok ? "celebrating" : "learning"} />
           <div>
             <small>
               +{x.score} XP · {q.kind}
@@ -1180,7 +1180,7 @@ function result() {
               {x.ok
                 ? correct
                   ? L("Well reasoned!", "सही तर्क!", "Sahi logic!")
-                  : L("You taught Guru!", "गुरु ने सीख लिया!", "Guru seekh gaya!")
+                  : L("You taught Tark!", "तर्क ने सीख लिया!", "Tark seekh gaya!")
                 : L("Let’s revisit this", "फिर से समझें", "Dobara dekho")}
             </h2>
           </div>
@@ -1203,7 +1203,7 @@ function result() {
         <div className="takeaway">
           <small>
             {x.text.startsWith("Sarvam • ")
-              ? "Guru · Sarvam AI"
+              ? "Tark · Sarvam AI"
               : x.text.split(" • ")[0]}
           </small>
           {friendly(x) && <h3>{friendly(x)}</h3>}
@@ -1414,7 +1414,7 @@ function report() {
           <button className="primary" onClick={() => go("Home")}>
             Home <ArrowRight />
           </button>
-          <button onClick={() => go("Memory")}>Things You Taught Guru</button>
+          <button onClick={() => go("Memory")}>Things You Taught Tark</button>
         </div>
       </section>
     </div>
@@ -1454,7 +1454,7 @@ function profile() {
   const setup = screenName === "Welcome";
   return (
     <div className="narrow">
-      <h2>{setup ? "Make Guru yours" : "Settings & accessibility"}</h2>
+      <h2>{setup ? "Make Tark yours" : "Settings & accessibility"}</h2>
       {accessPanel()}
       <section>
         <h4>Language</h4>
@@ -1486,7 +1486,7 @@ function profile() {
         {Object.entries({
           light: "Light theme",
           motion: "Reduce motion",
-          mute: "Mute Guru",
+          mute: "Mute Tark",
           off: "Offline practice",
         }).map(([k, v]) => (
           <p key={k}>
@@ -1609,7 +1609,7 @@ function home() {
       <small>
         Class {p.grade} / {p.goal}
       </small>
-      <h2>{L("Ready to teach Guru?", "गुरु को सिखाएँ?", "Guru ko sikhaoge?")}</h2>
+      <h2>{L("Ready to teach Tark?", "तर्क को सिखाएँ?", "Tark ko sikhaoge?")}</h2>
       <div className="grid">
         <section>
           <small>
@@ -1712,10 +1712,10 @@ function notebook() {
       : stats().queue;
   return (
     <>
-      <h2>{mem ? "Things You Taught Guru" : "Mistake notebook"}</h2>
+      <h2>{mem ? "Things You Taught Tark" : "Mistake notebook"}</h2>
       <p>
         {mem
-          ? "Guru remembers corrections in your guest profile. The model is not retrained."
+          ? "Tark remembers corrections in your guest profile. The model is not retrained."
           : "Review after 1, 3, 7 and 14 days. High-confidence slips appear first."}
       </p>
       {!list.length && (
@@ -1809,7 +1809,7 @@ function analytics() {
             "Algebra Expert",
             "Misconception Hunter",
             "Perfect Explanation",
-            "Guru’s Teacher",
+            "Tark’s Teacher",
           ].map(
             (v, i) =>
               [
@@ -1992,7 +1992,7 @@ function render() {
               <i />
               <i />
             </span>
-            Glitch Guru
+            Tark
           </button>
           {!land && (
             <div className={"navlinks " + (menu ? "open" : "")}>
@@ -2099,7 +2099,7 @@ api("state")
       try {
         Object.assign(
           p,
-          JSON.parse(localStorage.getItem("guru-profile-v1") || "{}"),
+          JSON.parse(localStorage.getItem("tark-profile-v1") || "{}"),
         );
       } catch {}
     } else Object.assign(p, r.data);

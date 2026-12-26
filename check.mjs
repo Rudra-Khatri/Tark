@@ -99,7 +99,7 @@ try {
       : "Nahi, minus five bhi answer hoga because negative five squared is also 25.",
   );
   if (live) {
-    await p.waitForSelector('section small:text("Guru · Sarvam AI")');
+    await p.waitForSelector('section small:text("Tark · Sarvam AI")');
     await shot("feedback");
   }
   await btn("Next challenge");
@@ -145,7 +145,7 @@ try {
         if (!trust) await fill("Test response");
         await btn("Very confident");
         if (teach) {
-          await btn("Ask Guru");
+          await btn("Ask Tark");
           await fill("Second example");
         }
         await btn("Submit answer");

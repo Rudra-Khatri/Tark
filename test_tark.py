@@ -19,7 +19,7 @@ def test_isolation_and_outage(client):
     other=TestClient(server.app)
     assert client.get('/api/state').json()['data']=={}
     assert client.post('/api/state',json={}).status_code==403
-    headers={'X-Guru':'1'}
+    headers={'X-Tark':'1'}
     assert client.post('/api/state',headers=headers,json={'h':[1]}).status_code==200
     assert client.get('/api/state').json()['data']=={'h':[1]}
     assert other.get('/api/state').json()['data']=={}
@@ -29,7 +29,7 @@ def test_isolation_and_outage(client):
 def test_invalid_upload(client,monkeypatch):
     client.get('/api/state')
     monkeypatch.setattr(server,'key',True)
-    assert client.post('/api/pages',headers={'X-Guru':'1'},files={'file':('fake.jpg',b'not image')}).status_code==415
+    assert client.post('/api/pages',headers={'X-Tark':'1'},files={'file':('fake.jpg',b'not image')}).status_code==415
 
 @pytest.mark.parametrize('a,b,v',[('1/2','0.5',True),('1/2','3/6',True),('3 A','3 V',None),('3 A','3',False),('3 A','6/2 A',True),('x = ±5','-5, +5',True),('x = ±5','5',False),('x = ±7','±5',False),('3','1/0',None),('3','import os',None)])
 def test_equivalence(a,b,v):assert compare(a,b) is v

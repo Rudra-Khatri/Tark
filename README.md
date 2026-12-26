@@ -1,6 +1,6 @@
-# Glitch Guru
+# Tark
 
-**Think smarter than AI.** A Class 10 practice game for the Learn a New Skill track. Students check Guru’s claims, explain corrections in English, Hindi or Hinglish, and apply what they taught Guru.
+**Think smarter than AI.** A Class 10 practice game for the Learn a New Skill track. Students check Tark’s claims, explain corrections in English, Hindi or Hinglish, and apply what they taught Tark.
 
 ![Landing page](screenshots/landing.png)
 
@@ -8,7 +8,7 @@
 
 Use Python 3.12 with pip and Node 24 with npm. Extract the whole ZIP into a writable directory. For AI features, copy .env.example to .env and set SARVAM_API_KEY there. Keep the file private. The archive excludes keys, recordings, student data and the installed dependencies.
 
-On Windows double-click **Start Glitch Guru.cmd**. First run requires an internet connection to install Python packages. Open http://127.0.0.1:8248 and select **Try 60-Second Demo**. Leave the console open. Ctrl+C stops the server. If Python points to a managed environment without pip, use a standard Python 3.12 installation. The bundled dist directory lets judges skip the JavaScript build.
+On Windows double-click **Start Tark.cmd**. First run requires an internet connection to install Python packages. Open http://127.0.0.1:8248 and select **Try 60-Second Demo**. Leave the console open. Ctrl+C stops the server. If Python points to a managed environment without pip, use a standard Python 3.12 installation. The bundled dist directory lets judges skip the JavaScript build.
 
 For a clean source build on macOS or Linux, run the following from the extracted project.
 
@@ -55,11 +55,11 @@ flowchart LR
 
 ## Data and deployment
 
-001.sql is the idempotent initial migration. The server runs it on startup. Each random guest ID maps to a JSON snapshot containing preferences, attempts, translations and notes. SQLite uses guru.db or DB_PATH. For PostgreSQL set DATABASE_URL to a private PostgreSQL connection string with TLS. Back up the database before changes. Guest cookies are HttpOnly and same-site strict. Clearing the cookie disconnects the profile. Data is not end-to-end encrypted.
+001.sql is the idempotent initial migration. The server runs it on startup. Each random guest ID maps to a JSON snapshot containing preferences, attempts, translations and notes. SQLite uses tark.db or DB_PATH. For PostgreSQL set DATABASE_URL to a private PostgreSQL connection string with TLS. Back up the database before changes. Guest cookies are HttpOnly and same-site strict. Clearing the cookie disconnects the profile. Data is not end-to-end encrypted.
 
 ```sh
-docker build -t glitch-guru .
-docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v guru-data:/data glitch-guru
+docker build -t tark .
+docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v tark-data:/data tark
 ```
 
 For a private container host, build the Dockerfile, direct traffic to port 8000, set secrets in the host dashboard and mount a persistent volume at /data or use managed PostgreSQL. Terminate HTTPS at a trusted proxy. Set forwarded headers only from the proxy. Keep one worker for in-memory rate limits and audio caching. Check GET / for health. Microphone permission requires localhost or HTTPS.
@@ -74,9 +74,9 @@ See [verification notes](CHECKLIST.md) for coverage and limitations.
 
 ## GitHub and Vercel
 
-Use the repository root as the base and `main` as the production branch. Vercel reads [vercel.json](vercel.json), runs `npm run build`, serves `dist`, applies security headers and routes `/api/*` to the serverless function at `api/guru.mjs`. With Vercel Git integration enabled, each push to `main` triggers a production build. Keep preview deployments free of production secrets.
+Use the repository root as the base and `main` as the production branch. Vercel reads [vercel.json](vercel.json), runs `npm run build`, serves `dist`, applies security headers and routes `/api/*` to the serverless function at `api/tark.mjs`. With Vercel Git integration enabled, each push to `main` triggers a production build. Keep preview deployments free of production secrets.
 
-The hosted version uses same-origin Vercel Functions and browser-local progress. Guest practice does not require a code. Live AI requires `SARVAM_API_KEY` and a separate random `GURU_ACCESS_CODE` (at least 12 characters; 32+ recommended) in Vercel **Production** environment variables (never prefix secrets with `VITE_`). Redeploy after changing or rotating secrets. The browser receives a secure 12-hour `__Host-guru` (`HttpOnly; Secure; SameSite=Strict`) cookie; rotating `GURU_ACCESS_CODE` invalidates existing cookies immediately. Use a separate browser profile on shared devices. The upload limit is 4 MB on Vercel. Longer OCR jobs may hit the 30-second function timeout. In-memory rate limits only apply per warm serverless instance, so configure Vercel Firewall rate limiting and a Sarvam AI spend limit for production protection. The local Python version retains SQLite and SymPy; the hosted function uses structured grading without the Python symbolic cross-check.
+The hosted version uses same-origin Vercel Functions and browser-local progress. Guest practice does not require a code. Live AI requires `SARVAM_API_KEY` and a separate random `TARK_ACCESS_CODE` (at least 12 characters; 32+ recommended) in Vercel **Production** environment variables (never prefix secrets with `VITE_`). Redeploy after changing or rotating secrets. The browser receives a secure 12-hour `__Host-tark` (`HttpOnly; Secure; SameSite=Strict`) cookie; rotating `TARK_ACCESS_CODE` invalidates existing cookies immediately. Use a separate browser profile on shared devices. The upload limit is 4 MB on Vercel. Longer OCR jobs may hit the 30-second function timeout. In-memory rate limits only apply per warm serverless instance, so configure Vercel Firewall rate limiting and a Sarvam AI spend limit for production protection. The local Python version retains SQLite and SymPy; the hosted function uses structured grading without the Python symbolic cross-check.
 
 Run `node hosted.test.mjs` for the access gate and keep the JSON prompt schemas in `api/_lib/prompts.json` aligned with `server.py` when changing the grading contract.
 

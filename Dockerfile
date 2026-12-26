@@ -8,10 +8,10 @@ RUN npm run build
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt && useradd -m guru && mkdir /data && chown guru /data
+RUN pip install --no-cache-dir -r requirements.txt && useradd -m tark && mkdir /data && chown tark /data
 COPY server.py mathcheck.py 001.sql ./
 COPY --from=build /build/dist ./dist
-USER guru
-ENV DB_PATH=/data/guru.db
+USER tark
+ENV DB_PATH=/data/tark.db
 EXPOSE 8000
 CMD ["python","-m","uvicorn","server:app","--host","0.0.0.0","--port","8000","--no-access-log"]

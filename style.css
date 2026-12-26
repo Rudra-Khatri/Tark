@@ -313,7 +313,7 @@ footer {
   top: 4%;
   font-size: 22px;
 }
-.guru {
+.tark {
   display: block;
   width: 100%;
   overflow: visible;
@@ -443,7 +443,7 @@ label {
   max-width: 760px;
   margin: auto;
 }
-.teacher .guru {
+.teacher .tark {
   width: 150px;
   flex: none;
 }
@@ -667,7 +667,7 @@ main {
   .teacher {
     gap: 9px;
   }
-  .teacher .guru {
+  .teacher .tark {
     width: 80px;
   }
   .teacher h2 {

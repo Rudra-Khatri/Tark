@@ -4,17 +4,17 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/guru.mjs": {
+    "api/tark.mjs": {
       "maxDuration": 30
     }
   },
   "rewrites": [
-    { "source": "/api/state", "destination": "/api/guru?action=state" },
-    { "source": "/api/access", "destination": "/api/guru?action=access" },
-    { "source": "/api/listen", "destination": "/api/guru?action=listen" },
-    { "source": "/api/pages", "destination": "/api/guru?action=pages" },
-    { "source": "/api/speak", "destination": "/api/guru?action=speak" },
-    { "source": "/api/ai", "destination": "/api/guru?action=ai" }
+    { "source": "/api/state", "destination": "/api/tark?action=state" },
+    { "source": "/api/access", "destination": "/api/tark?action=access" },
+    { "source": "/api/listen", "destination": "/api/tark?action=listen" },
+    { "source": "/api/pages", "destination": "/api/tark?action=pages" },
+    { "source": "/api/speak", "destination": "/api/tark?action=speak" },
+    { "source": "/api/ai", "destination": "/api/tark?action=ai" }
   ],
   "headers": [
     {

@@ -1,11 +1,11 @@
-export function Guru({ mood = "confident" }) {
+export function Tark({ mood = "confident" }) {
   let happy = /learning|celebrating/.test(mood);
   return (
     <svg
       viewBox="0 0 480 375"
-      className={"guru " + mood}
+      className={"tark " + mood}
       role="img"
-      aria-label={"Guru " + mood}
+      aria-label={"Tark " + mood}
     >
       <defs>
         <linearGradient id="shell" x2=".35" y2="1">

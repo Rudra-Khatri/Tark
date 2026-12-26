@@ -78,7 +78,7 @@ export async function api(path: string, data?: any) {
       ? {
           method: "POST",
           headers: {
-            "X-Guru": "1",
+            "X-Tark": "1",
             ...(!(data instanceof FormData) && {
               "Content-Type": "application/json",
             }),
