@@ -77,6 +77,7 @@ let p: any = {
   rec: MediaRecorder,
   playing = false,
   pending = "",
+  landingTab = 0,
   mode = 0,
   pageIndex = 0,
   serial = 0;
@@ -660,37 +661,151 @@ function accessPanel() {
     </details>
   );
 }
+const landingSamples = [
+  {
+    label: "Eval",
+    bad: 'fraud_model: 99% acc (1% fraud) -> "ship"',
+    good: "baseline hits 99% acc, 0% recall -> check PR-AUC",
+    note: "Rare classes hide silent failures behind headline accuracy.",
+    mode: 0,
+    topic: 1,
+  },
+  {
+    label: "Attention",
+    bad: "weights = mask_zeros(softmax(scores))",
+    good: "weights = softmax(scores.masked_fill(mask, -inf))",
+    note: "Masking after softmax leaves rows summing below 1.",
+    mode: 1,
+    topic: 8,
+  },
+  {
+    label: "Training",
+    bad: "loss.backward(); optimizer.step()  # repeat",
+    good: "optimizer.zero_grad(); loss.backward(); optimizer.step()",
+    note: "PyTorch accumulates .grad across batches unless cleared.",
+    mode: 1,
+    topic: 6,
+  },
+];
+
 function landing() {
+  const sample = landingSamples[landingTab];
+  const tracks = [
+    {
+      name: "Foundations",
+      desc: "Leakage, evals, AdamW, backprop, embeddings",
+      count: "8 topics",
+    },
+    {
+      name: "LLMs & Transformers",
+      desc: "RoPE, GQA, FlashAttention, MoE, DPO, GRPO, RAG",
+      count: "4 topics",
+    },
+    {
+      name: "Modern Frontier",
+      desc: "LoRA, QLoRA, flow matching, agents, safety",
+      count: "4 topics",
+    },
+  ];
   return (
     <div className="landing">
-      <div className="landing-main">
-        <h1>
-          {L(
-            "Think smarter than AI.",
-            "AI से बेहतर सोचो।",
-            "AI se smarter socho.",
-          )}
-        </h1>
-        <p className="landing-lead">
-          {L(
-            "Learn modern ML by spotting flawed AI claims and explaining why.",
-            "गलत AI दावे पकड़कर और कारण समझाकर आधुनिक ML सीखें।",
-            "Galat AI claims pakad kar aur reason samjha kar modern ML seekho.",
-          )}
-        </p>
-        <div className="landing-actions">
-          <button
-            className="primary"
-            onClick={() => go(p.setup ? "Home" : "Welcome")}
-          >
-            {L("Start learning", "सीखना शुरू करें", "Shuru karo")} <ArrowRight />
-          </button>
-          <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
-            {L("Try 60-second demo", "60-सेकंड डेमो", "60-sec demo")}
-          </button>
+      <div className="landing-stage">
+        <div className="landing-copy">
+          <h1>
+            {L(
+              "Think smarter than AI.",
+              "AI से बेहतर सोचो।",
+              "AI se smarter socho.",
+            )}
+          </h1>
+          <p className="landing-lead">
+            {L(
+              "Learn modern ML by spotting flawed AI claims and explaining why.",
+              "गलत AI दावे पकड़कर और कारण समझाकर आधुनिक ML सीखें।",
+              "Galat AI claims pakad kar aur reason samjha kar modern ML seekho.",
+            )}
+          </p>
+          <div className="landing-actions">
+            <button
+              className="primary"
+              onClick={() => go(p.setup ? "Home" : "Welcome")}
+            >
+              {L("Start learning", "सीखना शुरू करें", "Shuru karo")}{" "}
+              <ArrowRight />
+            </button>
+            <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
+              {L("Try 60-second demo", "60-सेकंड डेमो", "60-sec demo")}
+            </button>
+          </div>
+          {accessPanel()}
         </div>
-        {accessPanel()}
+
+        <div className="spec-panel" aria-label="Example ML review">
+          <div className="spec-tabs" role="tablist" aria-label="ML examples">
+            {landingSamples.map((s, i) => (
+              <button
+                key={s.label}
+                role="tab"
+                aria-selected={landingTab === i}
+                className={
+                  "spec-tab " + (landingTab === i ? "is-active" : "")
+                }
+                onClick={() => {
+                  landingTab = i;
+                  render();
+                }}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <div className="spec-body">
+            <div className="spec-line is-bad">
+              <X />
+              <code>{sample.bad}</code>
+            </div>
+            <div className="spec-line is-good">
+              <Check />
+              <code>{sample.good}</code>
+            </div>
+            <p className="spec-note">{sample.note}</p>
+          </div>
+          <div className="spec-foot">
+            <span>16 topics · 64 checks · 4 modes</span>
+            <button
+              className="ghost-link"
+              onClick={() => {
+                p.t = sample.topic;
+                start(sample.mode);
+              }}
+            >
+              Try mode <ArrowRight />
+            </button>
+          </div>
+        </div>
       </div>
+
+      <div className="landing-tracks" aria-label="Curriculum tracks">
+        {tracks.map((tr, i) => (
+          <button
+            key={tr.name}
+            className="track-strip"
+            onClick={() => {
+              p.subject = i;
+              p.t = [0, 8, 12][i];
+              save();
+              go("Home");
+            }}
+          >
+            <div className="track-strip-head">
+              <strong>{tr.name}</strong>
+              <span>{tr.count}</span>
+            </div>
+            <p>{tr.desc}</p>
+          </button>
+        ))}
+      </div>
+
       <footer className="landing-footer">
         <span>Powered by</span>
         <SarvamLogo />
