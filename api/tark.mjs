@@ -104,6 +104,14 @@ const reply = (data, status = 200, extra = {}) =>
 
 const fail = (status = 422) => reply({ error: "Request unavailable" }, status);
 
+function validByok(raw) {
+  if (typeof raw !== "string") return "";
+  const v = raw.trim();
+  if (v.length < 16 || v.length > 256) return "";
+  if (!/^[\x21-\x7e]+$/.test(v)) return "";
+  return v;
+}
+
 export default {
   async fetch(req) {
     try {
@@ -112,7 +120,9 @@ export default {
         url.searchParams.get("action") || url.pathname.split("/").pop();
       if (!ROUTES.has(route)) return fail(404);
 
-      const key = process.env.SARVAM_API_KEY?.trim();
+      const serverKey = process.env.SARVAM_API_KEY?.trim() || "";
+      const byokKey = validByok(req.headers.get("x-sarvam-key") || "");
+      const key = byokKey || serverKey;
       const ready = !!key;
       const ip = clientIp(req);
 
@@ -121,7 +131,8 @@ export default {
         const used = getDailyUsage(ip, istDayKey());
         return reply({
           hosted: true,
-          configured: ready,
+          configured: !!serverKey,
+          byokSupported: true,
           dailyLimit: limit,
           dailyRemaining: Math.max(0, limit - used.count),
           dailyReset: nextIstMidnightIso(),
@@ -144,18 +155,22 @@ export default {
 
       if (!ready) return fail(503);
 
-      const quota = consumeDaily(ip, route);
-      const quotaHeaders = {
-        "X-RateLimit-Limit": String(quota.limit),
-        "X-RateLimit-Remaining": String(quota.remaining),
-        "X-RateLimit-Reset": quota.resetAt,
-      };
-      if (!quota.ok) {
-        return reply(
-          { error: "Daily limit reached", resetAt: quota.resetAt },
-          429,
-          quotaHeaders,
-        );
+      // BYOK users spend their own Sarvam credits, so skip the shared daily cap.
+      let quotaHeaders = {};
+      if (!byokKey) {
+        const quota = consumeDaily(ip, route);
+        quotaHeaders = {
+          "X-RateLimit-Limit": String(quota.limit),
+          "X-RateLimit-Remaining": String(quota.remaining),
+          "X-RateLimit-Reset": quota.resetAt,
+        };
+        if (!quota.ok) {
+          return reply(
+            { error: "Daily limit reached", resetAt: quota.resetAt },
+            429,
+            quotaHeaders,
+          );
+        }
       }
 
       async function call(path, body) {

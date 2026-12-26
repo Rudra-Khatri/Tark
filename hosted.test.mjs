@@ -59,4 +59,8 @@ const limited = await req("ai", { action: "other" }, ipHeader);
 assert.equal(limited.status, 429);
 assert.equal(limited.headers.get("x-ratelimit-remaining"), "0");
 
-console.log("Security, open access, and daily limits verified");
+// BYOK key bypasses the shared daily limit (still validates request schema)
+const byokHeader = { ...ipHeader, "x-sarvam-key": "sk_test_byok_1234567890" };
+assert.equal((await req("ai", { action: "other" }, byokHeader)).status, 422);
+
+console.log("Security, open access, daily limits, and BYOK verified");

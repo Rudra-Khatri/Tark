@@ -42,7 +42,7 @@ import { Tark } from "./Tark";
 import { TarkLogo } from "./TarkLogo";
 import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
-import { Q, api, broken, mean, modes } from "./engine";
+import { Q, api, broken, mean, modes, getByok, setByok } from "./engine";
 
 const root = createRoot(document.getElementById("root")!),
   langs = ["English", "हिन्दी", "Hinglish"],
@@ -91,7 +91,7 @@ const modeLabel = (i) =>
   ][i];
 const topicOf = (q) => q.custom || topics[q.t];
 const L = (en: string, hi: string, mix = en) => [en, hi, mix][p.lang],
-  live = () => configured,
+  live = () => configured || !!getByok(),
   day = 86400000,
   history = (): any[] => p.h;
 const ai = (action, data, lang = langs[p.lang]) =>
@@ -99,11 +99,31 @@ const ai = (action, data, lang = langs[p.lang]) =>
 let writes = Promise.resolve();
 let hosted = false,
   dailyLimit = 0,
-  dailyRemaining = 0;
+  dailyRemaining = 0,
+  userEmail = "",
+  authMode: "signin" | "register" = "signin",
+  authEmail = "",
+  byokDraft = "";
+const profileKey = (email = userEmail) =>
+  email ? "tark-profile-v1:" + email : "tark-profile-v1";
+const blankProfile = () => ({
+  lang: 0,
+  h: [],
+  notes: [],
+  translations: {},
+  subject: 0,
+  t: 0,
+  d: 0,
+  grade: 0,
+  goal: "Core intuition",
+  speed: 1,
+  light: false,
+  themeV: 2,
+});
 function save() {
   if (hosted) {
     try {
-      localStorage.setItem("tark-profile-v1", JSON.stringify(p));
+      localStorage.setItem(profileKey(), JSON.stringify(p));
     } catch {
       error = "Browser storage full. Progress could not be saved.";
     }
@@ -116,6 +136,42 @@ function save() {
       error = "Progress could not sync. Keep this tab open and retry.";
       render();
     });
+}
+function enterWithEmail(raw: string) {
+  const email = raw.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    error = "Enter a valid email address.";
+    render();
+    return;
+  }
+  userEmail = email;
+  authEmail = "";
+  try {
+    localStorage.setItem("tark-session-email", email);
+    const savedRaw = localStorage.getItem(profileKey(email));
+    if (savedRaw) {
+      const saved = JSON.parse(savedRaw);
+      p = { ...blankProfile(), ...saved, light: saved.themeV === 2 ? !!saved.light : false, themeV: 2 };
+      error = "";
+      go("Home");
+      return;
+    }
+  } catch {}
+  p = blankProfile();
+  save();
+  error = "";
+  go("Welcome");
+}
+function signOut() {
+  userEmail = "";
+  try {
+    localStorage.removeItem("tark-session-email");
+    const saved = JSON.parse(localStorage.getItem(profileKey("")) || "{}");
+    p = { ...blankProfile(), ...saved, light: saved.themeV === 2 ? !!saved.light : false, themeV: 2 };
+  } catch {
+    p = blankProfile();
+  }
+  go("landing");
 }
 async function wait(label, fn) {
   if (busy) return;
@@ -1663,11 +1719,179 @@ function generate() {
     ]);
   });
 }
+function auth() {
+  const isReg = authMode === "register";
+  return (
+    <div className="auth-stage">
+      <div className="auth-brand">
+        <TarkLogo size={54} />
+        <h1>{isReg ? "Create your profile." : "Welcome back."}</h1>
+        <p className="auth-lead">
+          {isReg
+            ? "Save your ML progress, mistake notebook, and spaced review under your email."
+            : "Pick up your spaced review, corrections, and track mastery right where you left off."}
+        </p>
+        <div className="auth-specs">
+          <span>64 ML checks</span>
+          <span>4 Sarvam models</span>
+          <span>BYOK ready</span>
+        </div>
+        <button className="ghost-link auth-skip" onClick={() => go("Home")}>
+          Continue as guest <ArrowRight />
+        </button>
+      </div>
+
+      <div className="auth-card">
+        <div className="auth-tabs" role="tablist" aria-label="Account mode">
+          <button
+            role="tab"
+            aria-selected={!isReg}
+            className={"auth-tab " + (!isReg ? "is-active" : "")}
+            onClick={() => {
+              authMode = "signin";
+              error = "";
+              render();
+            }}
+          >
+            Sign in
+          </button>
+          <button
+            role="tab"
+            aria-selected={isReg}
+            className={"auth-tab " + (isReg ? "is-active" : "")}
+            onClick={() => {
+              authMode = "register";
+              error = "";
+              render();
+            }}
+          >
+            Register
+          </button>
+        </div>
+
+        <form
+          className="auth-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            enterWithEmail(authEmail);
+          }}
+        >
+          <label htmlFor="tark-email">Email address</label>
+          <input
+            id="tark-email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="you@domain.com"
+            value={authEmail}
+            onChange={(e) => {
+              authEmail = e.target.value;
+              render();
+            }}
+          />
+          <button type="submit" className="primary wide">
+            {isReg ? "Create profile" : "Continue"} <ArrowRight />
+          </button>
+        </form>
+
+        <p className="auth-note">
+          Email-only local profile stored in this browser. No password, no
+          tracking, no spam.
+        </p>
+
+        <div className="auth-foot">
+          <span>Using your own Sarvam API key?</span>
+          <button className="ghost-link" onClick={() => go("Settings")}>
+            Configure BYOK <ArrowRight />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function profile() {
   const setup = screenName === "Welcome";
+  const hasByok = !!getByok();
   return (
     <div className="narrow">
       <h2>{setup ? "Make Tark yours" : "Settings & accessibility"}</h2>
+      {!setup && (
+        <section>
+          <h4>Profile</h4>
+          <div className="between">
+            <p className="profile-line">
+              {userEmail ? userEmail : "Guest profile (not signed in)"}
+            </p>
+            {userEmail ? (
+              <button onClick={signOut}>Sign out</button>
+            ) : (
+              <button onClick={() => go("Auth")}>
+                Sign in with email <ArrowRight />
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+      <section>
+        <h4>Sarvam API key (BYOK)</h4>
+        <p>
+          {hasByok
+            ? "Active in this tab. Requests use your key and bypass the shared daily limit."
+            : configured && hosted && dailyLimit
+              ? `Using hosted Tark AI (${dailyRemaining} of ${dailyLimit} calls left today, resets 00:00 IST). Paste your own key for unlimited runs.`
+              : configured
+                ? "Using server SARVAM_API_KEY. Paste a key here to override for this tab."
+                : "No server key configured. Paste your own Sarvam API key to enable live AI."}
+        </p>
+        <form
+          className="byok-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const val = byokDraft.trim();
+            if (val.length < 16 || !/^[\x21-\x7e]+$/.test(val)) {
+              error = "Enter a valid Sarvam API key.";
+              render();
+              return;
+            }
+            setByok(val);
+            byokDraft = "";
+            error = "";
+            render();
+          }}
+        >
+          <input
+            type="password"
+            aria-label="Sarvam API key"
+            autoComplete="off"
+            placeholder={hasByok ? "Key saved in this tab" : "Paste SARVAM_API_KEY"}
+            value={byokDraft}
+            onChange={(e) => {
+              byokDraft = e.target.value;
+              render();
+            }}
+          />
+          <button type="submit" className="primary">
+            Save key
+          </button>
+          {hasByok && (
+            <button
+              type="button"
+              onClick={() => {
+                setByok("");
+                byokDraft = "";
+                render();
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </form>
+        <label className="byok-note">
+          Stored only in sessionStorage for this browser tab. Never saved on our
+          server.
+        </label>
+      </section>
       <section>
         <h4>Language</h4>
         {chips(langs, p.lang, (i) => {
@@ -1729,9 +1953,11 @@ function profile() {
           (i) => (p.speed = [0.75, 1, 1.25, 1.5][i]),
         )}
         <p>
-          {configured
-            ? `Sarvam AI active. Answers, recordings and selected notes are sent to Sarvam.${hosted && dailyLimit ? ` Fair-use limit: ${dailyRemaining} of ${dailyLimit} calls left today (resets 00:00 IST).` : ""}`
-            : "Sarvam AI is currently unavailable."}
+          {live()
+            ? hasByok
+              ? "Sarvam AI active using your BYOK key for this tab."
+              : "Sarvam AI active. Answers, recordings and selected notes are sent to Sarvam."
+            : "Sarvam AI is unavailable. Add your own key above or try again later."}
         </p>
         <div className="row">
           <button
@@ -2307,8 +2533,10 @@ const nav: any = {
 };
 function render() {
   const land = screenName === "landing",
+    isAuth = screenName === "Auth",
     content = {
       landing,
+      Auth: auth,
       Home: home,
       Welcome: profile,
       Settings: profile,
@@ -2332,7 +2560,7 @@ function render() {
             <TarkLogo size={34} />
             <span>Tark</span>
           </button>
-          {!land && (
+          {!land && !isAuth && (
             <div className={"navlinks " + (menu ? "open" : "")}>
               {Object.entries(nav).map(([s, I]: any) => (
                 <button
@@ -2347,7 +2575,7 @@ function render() {
             </div>
           )}
           <div className="row tools">
-            {land ? (
+            {land || isAuth ? (
               <>
                 <Languages />
                 {select(p.lang, langs, (i) => (p.lang = i))}
@@ -2392,22 +2620,37 @@ function render() {
                 >
                   {p.light ? <Moon /> : <Sun />}
                 </button>
-                <button className="guest" onClick={() => go("Home")}>
-                  Dashboard <ArrowRight />
+                <button
+                  className="guest"
+                  onClick={() => go(userEmail ? "Home" : "Auth")}
+                >
+                  {userEmail ? "Dashboard" : "Sign in"} <ArrowRight />
                 </button>
               </>
+            )}
+            {isAuth && (
+              <button
+                aria-label="Switch theme"
+                onClick={() => {
+                  p.light = !p.light;
+                  save();
+                  render();
+                }}
+              >
+                {p.light ? <Moon /> : <Sun />}
+              </button>
             )}
           </div>
         </nav>
       </header>
-      <main className={land ? "is-landing" : ""}>
+      <main className={land || isAuth ? "is-landing" : ""}>
         <fieldset disabled={!!busy}>{content()}</fieldset>
-        {!land && (
+        {!land && !isAuth && (
           <footer className="app-footer">
             <span>Powered by</span>
             <SarvamLogo />
             <span className="sep">·</span>
-            <span>Guest</span>
+            <span>{userEmail || "Guest"}</span>
           </footer>
         )}
       </main>
@@ -2439,14 +2682,15 @@ api("state")
     dailyRemaining = Number(r.dailyRemaining) || 0;
     if (hosted) {
       try {
+        userEmail = localStorage.getItem("tark-session-email") || "";
         const saved = JSON.parse(
-          localStorage.getItem("tark-profile-v1") || "{}",
+          localStorage.getItem(profileKey(userEmail)) || "{}",
         );
         Object.assign(p, saved);
         if (saved.themeV !== 2) {
           p.light = false;
           p.themeV = 2;
-          localStorage.setItem("tark-profile-v1", JSON.stringify(p));
+          localStorage.setItem(profileKey(userEmail), JSON.stringify(p));
         }
       } catch {}
     } else {

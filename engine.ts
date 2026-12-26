@@ -160,7 +160,26 @@ export function broken(i: number, d: number): Q {
 export const mean = (a: number[]) =>
   a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
 
+const BYOK_SLOT = "tark-byok-key";
+
+export function getByok(): string {
+  try {
+    return sessionStorage.getItem(BYOK_SLOT) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setByok(key: string) {
+  try {
+    const clean = key.trim();
+    if (clean) sessionStorage.setItem(BYOK_SLOT, clean);
+    else sessionStorage.removeItem(BYOK_SLOT);
+  } catch {}
+}
+
 export async function api(path: string, data?: any) {
+  const byok = getByok();
   const r = await fetch(
     "/api/" + path,
     data
@@ -168,6 +187,7 @@ export async function api(path: string, data?: any) {
           method: "POST",
           headers: {
             "X-Tark": "1",
+            ...(byok && { "X-Sarvam-Key": byok }),
             ...(!(data instanceof FormData) && {
               "Content-Type": "application/json",
             }),
@@ -180,7 +200,7 @@ export async function api(path: string, data?: any) {
   if (!r.ok)
     throw Error(
       r.status === 429
-        ? "Limit reached. Try again later."
+        ? "Daily limit reached. Add your own Sarvam key in Settings or try again after 00:00 IST."
         : "Service unavailable. Please try again in a moment.",
     );
   return r.json();

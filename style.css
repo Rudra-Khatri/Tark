@@ -1225,6 +1225,203 @@ h3 {
   flex: none;
 }
 
+/* Auth page (email-only, brand-integrated split stage) */
+.auth-stage {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 440px);
+  align-items: center;
+  gap: 56px;
+  min-height: calc(100vh - 130px);
+  padding: 56px 0 64px;
+  animation: riseIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 480px;
+}
+
+.auth-brand .tark-mark {
+  margin-bottom: 28px;
+}
+
+.auth-brand h1 {
+  margin: 0;
+  font-size: clamp(38px, 5vw, 58px);
+  line-height: 1.03;
+  letter-spacing: -0.036em;
+  color: var(--text);
+}
+
+.auth-lead {
+  margin: 18px 0 32px;
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--dim);
+  max-width: 40ch;
+}
+
+.auth-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 16px 0 24px;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  font: 500 13px "JetBrains Mono", monospace;
+  color: var(--aqua);
+}
+
+.light .auth-specs {
+  color: var(--teal);
+}
+
+.auth-skip {
+  color: var(--dim);
+}
+
+.auth-card {
+  position: relative;
+  background:
+    radial-gradient(
+      340px 220px at 100% 0%,
+      color-mix(in srgb, var(--teal) 45%, transparent),
+      transparent 72%
+    ),
+    var(--panel);
+  border: 1px solid color-mix(in srgb, var(--cyan) 42%, var(--line));
+  border-radius: 18px;
+  padding: 30px;
+  box-shadow:
+    inset 0 1px 0 rgba(239, 242, 230, 0.09),
+    0 28px 72px -28px rgba(0, 0, 0, 0.65);
+}
+
+.light .auth-card {
+  background: #ffffff;
+  border-color: var(--line);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 20px 50px -24px rgba(23, 42, 58, 0.18);
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+
+.auth-tab {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dim);
+  box-shadow: inset 0 -2px 0 transparent;
+}
+
+.auth-tab:hover:enabled {
+  background: none;
+  color: var(--text);
+}
+
+.auth-tab.is-active {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-form label {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text);
+}
+
+.auth-form input,
+.byok-row input {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  font-size: 14.5px;
+  color: var(--text);
+}
+
+.auth-form input:focus,
+.byok-row input:focus {
+  border-color: var(--aqua);
+  outline: none;
+}
+
+.auth-form .primary {
+  margin-top: 8px;
+}
+
+.auth-note {
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--dim);
+}
+
+.auth-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.auth-foot .ghost-link {
+  color: var(--aqua);
+  font-size: 13px;
+}
+
+.light .auth-foot .ghost-link {
+  color: var(--teal);
+}
+
+.byok-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 10px;
+}
+
+.byok-row input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.byok-note {
+  display: block;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+.profile-line {
+  margin: 0;
+  color: var(--text);
+  font-weight: 500;
+}
+
 /* Home workspace */
 .home {
   display: flex;
@@ -2045,6 +2242,12 @@ pre {
 }
 
 @media (max-width: 1000px) {
+  .auth-stage {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    min-height: auto;
+    padding: 40px 0 48px;
+  }
   .hero-stage {
     grid-template-columns: 1fr;
     min-height: auto;
