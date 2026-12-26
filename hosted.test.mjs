@@ -75,6 +75,7 @@ const authReq = (action, json, extraHeaders = {}) =>
   );
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_ANON_KEY;
+delete process.env.SUPABASE_PUBLISHABLE_KEY;
 const meUnconf = await (await authReq("me")).json();
 assert.equal(meUnconf.configured, false);
 assert.equal(meUnconf.authenticated, false);

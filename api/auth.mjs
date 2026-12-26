@@ -105,7 +105,10 @@ function validPassword(raw) {
 
 function getConfig() {
   const rawUrl = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") || "";
-  const anonKey = process.env.SUPABASE_ANON_KEY?.trim() || "";
+  const anonKey =
+    process.env.SUPABASE_ANON_KEY?.trim() ||
+    process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    "";
   if (!rawUrl || !anonKey) return null;
   try {
     const parsed = new URL(rawUrl);
@@ -114,6 +117,11 @@ function getConfig() {
     return null;
   }
   return { base: rawUrl + "/auth/v1", anonKey };
+}
+
+function safeCode(res) {
+  const raw = String(res?.data?.error_code || res?.data?.code || "");
+  return /^[a-z0-9_]{1,40}$/i.test(raw) ? raw : "";
 }
 
 async function supa(cfg, path, { method = "POST", body, token } = {}) {
@@ -269,17 +277,57 @@ export default {
           body: { email, password: body.password },
         });
         if (!res.ok) {
-          const msg = String(res.data?.msg || res.data?.error_description || "");
+          const msg = String(
+            res.data?.msg ||
+              res.data?.error_description ||
+              res.data?.message ||
+              "",
+          );
+          const code = safeCode(res);
+          console.error("auth signup failed", res.status, code);
           if (/already registered|already exists/i.test(msg)) {
             return reply(
               { error: "An account with this email already exists. Sign in instead." },
               409,
             );
           }
-          if (res.status === 429) {
+          if (res.status === 429 || /rate_limit|too many/i.test(msg + code)) {
             return reply({ error: "Too many signups right now. Wait a moment." }, 429);
           }
-          return reply({ error: "Could not create account. Check your details." }, 400);
+          if (/sending confirmation|smtp|email.*send/i.test(msg + code)) {
+            return reply(
+              {
+                error:
+                  "Verification email failed to send. Check Custom SMTP settings in Supabase.",
+              },
+              502,
+            );
+          }
+          if (/invalid api key|unauthorized|invalid.*key/i.test(msg) || res.status === 401) {
+            return reply(
+              {
+                error: "Supabase API key mismatch. Check Vercel env vars.",
+              },
+              502,
+            );
+          }
+          if (/signup_disabled|signups not allowed|disabled/i.test(msg + code)) {
+            return reply(
+              { error: "Email signups are disabled in Supabase." },
+              403,
+            );
+          }
+          if (/weak_password|password/i.test(msg + code)) {
+            return reply({ error: "Please choose a stronger password." }, 422);
+          }
+          return reply(
+            {
+              error: code
+                ? `Could not create account (${code}).`
+                : "Could not create account. Check your details.",
+            },
+            400,
+          );
         }
         if (res.data?.access_token) {
           return reply(
