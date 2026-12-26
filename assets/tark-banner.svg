@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" fill="none">
+  <defs>
+    <radialGradient id="glowA" cx="82%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#004346" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#181D27" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="12%" cy="85%" r="50%">
+      <stop offset="0%" stop-color="#254D32" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#181D27" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D0DB97"/>
+      <stop offset="50%" stop-color="#09BC8A"/>
+      <stop offset="100%" stop-color="#75DDDD" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="320" rx="20" fill="#181D27"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glowA)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glowB)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="19.25" stroke="#253A47" stroke-width="1.5"/>
+
+  <!-- Subtle architectural sliced geometry on the right -->
+  <g transform="translate(880 34) scale(7.8)" opacity="0.14">
+    <polygon fill="#D0DB97" points="2,2 28,2 11.5,18.5 11.5,11 2,11"/>
+    <polygon fill="#69B578" points="30,4 30,11 23,11"/>
+    <polygon fill="#69B578" points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"/>
+  </g>
+
+  <!-- Crisp 45-deg Sliced T Mark -->
+  <g transform="translate(80 96) scale(3.2)">
+    <polygon fill="#D0DB97" points="2,2 28,2 11.5,18.5 11.5,11 2,11"/>
+    <polygon fill="#69B578" points="30,4 30,11 23,11"/>
+    <polygon fill="#69B578" points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"/>
+  </g>
+
+  <!-- Wordmark + crisp line -->
+  <text x="218" y="156" fill="#EFF2E6" font-family="Space Grotesk, Inter, system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" letter-spacing="-2.4">Tark</text>
+  <text x="220" y="202" fill="#9BB3B6" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="25" font-weight="400" letter-spacing="-0.2">Think smarter than AI.</text>
+
+  <!-- Bottom palette hairline -->
+  <rect x="80" y="256" width="220" height="3" rx="1.5" fill="url(#accentLine)"/>
+  <text x="80" y="282" fill="#75DDDD" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="500">64 ML challenges  ·  16 topics  ·  4 Sarvam AI models  ·  EN / हि / Hinglish</text>
+</svg>

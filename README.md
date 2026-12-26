@@ -1,36 +1,21 @@
 <p align="center">
-  <img src="assets/tark-logo.svg" width="68" height="68" alt="Tark logo" />
-</p>
-
-<h1 align="center">Tark</h1>
-
-<p align="center">
-  <strong>Think smarter than AI.</strong><br />
-  An interactive machine learning reasoning app from core foundations to frontier LLMs.
+  <a href="https://tark-weld-rho.vercel.app/">
+    <img src="assets/tark-banner.svg" alt="Tark: Think smarter than AI." width="100%" />
+  </a>
 </p>
 
 <p align="center">
-  <a href="https://tark-weld-rho.vercel.app/">https://tark-weld-rho.vercel.app/</a>
+  <a href="https://tark-weld-rho.vercel.app/">
+    <img src="https://img.shields.io/badge/Live_App-tark--weld--rho.vercel.app-D0DB97?style=for-the-badge&labelColor=181D27" alt="Live App" />
+  </a>
+  <img src="https://img.shields.io/badge/Sarvam_AI-4_Models-09BC8A?style=for-the-badge&labelColor=172A3A" alt="Sarvam AI" />
+  <img src="https://img.shields.io/badge/ML_Challenges-64-75DDDD?style=for-the-badge&labelColor=172A3A" alt="64 ML Challenges" />
+  <img src="https://img.shields.io/badge/Languages-EN_%7C_%E0%A4%B9%E0%A4%BF_%7C_Hinglish-69B578?style=for-the-badge&labelColor=172A3A" alt="Languages" />
 </p>
 
-## Brand identity
+An interactive machine learning reasoning app covering core foundations through modern LLMs, fine-tuning, reasoning, and production AI. Spot flawed AI claims, debug broken pipelines, explain why in English, Hindi, or Hinglish, and track your confidence calibration.
 
-Tark uses a geometric 45-degree sliced `T` mark representing cutting through a flawed claim to inspect the reasoning inside.
-
-| Role | Color | Hex |
-| --- | --- | --- |
-| Primary canvas (dark) | Shadow Grey | `#181D27` |
-| Panel surface | Deep Space Blue | `#172A3A` |
-| Raised / active surface | Dark Teal | `#004346` |
-| Secondary surface tint | Dark Spruce | `#254D32` |
-| Primary action & logo A | Vanilla Custard | `#D0DB97` |
-| Logo B & secondary accent | Emerald | `#69B578` |
-| Structural green | Fern | `#3A7D44` |
-| Info / math / code accent | Pearl Aqua | `#75DDDD` |
-| Borders & muted accents | Pacific Cyan | `#508991` |
-| Success / progress / mastery | Mint Leaf | `#09BC8A` |
-
-Typography uses `Space Grotesk` (display), `Inter` (UI/body), and `JetBrains Mono` (code, math, and tabular metrics), with a detached liquid-glass floating navbar and a dark-first theme paired with a harmonized light mode.
+**Live site:** https://tark-weld-rho.vercel.app/
 
 ## Sarvam AI integration
 
@@ -114,8 +99,8 @@ docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v tark-data:/data tark
 - `main.tsx`: React 19 UI, landing showcase, email-only auth, BYOK settings, dashboard, game loop, notebook, analytics, notes
 - `bank.ts`: 64 ML challenges across 16 topics and 3 tracks
 - `engine.ts`: broken ML pipelines, types, BYOK helper, API wrapper
-- `TarkLogo.tsx`, `SarvamLogo.tsx`, `assets/tark-logo.svg`: custom sliced T mark and official Sarvam AI logo
-- `style.css`: dual-palette dark/light tokens, liquid-glass navbar, auth stage, responsive layout
+- `TarkLogo.tsx`, `SarvamLogo.tsx`, `assets/`: custom sliced T mark, README banner, and official Sarvam AI logo
+- `style.css`: dark/light palette tokens, liquid-glass navbar, auth stage, responsive layout
 - `api/tark.mjs`, `api/_lib/prompts.json`: Vercel serverless API, rate/daily limits, BYOK support, prompt schemas
 - `server.py`, `mathcheck.py`: local FastAPI BYOK server and bounded metric check
 - `vercel.json`: build config, `/api/*` rewrites, security headers
@@ -129,3 +114,10 @@ node hosted.test.mjs   # CSRF/origin checks, open live access, daily limit, BYOK
 python -m pytest -q    # 64-item ML bank, metric equivalence, uploads, isolation
 npm run build          # TypeScript check and Vite production build
 ```
+
+<p align="center">
+  <br />
+  <img src="assets/tark-logo.svg" width="28" height="28" alt="Tark" />
+  <br />
+  <sub>Powered by Sarvam AI</sub>
+</p>
