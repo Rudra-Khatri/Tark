@@ -21,7 +21,7 @@ npm run build
 python -m uvicorn server:app --host 127.0.0.1 --port 8248 --no-access-log
 ```
 
-After source edits rerun npm run build. The API serves the built application from the same origin. Use Settings to force local text practice, change speed, reduce motion or choose the light theme. Offline means the installed local server and browser work without Sarvam or internet. A hosted copy needs its server.
+After source edits rerun `npm run build`. The API serves the built application from the same origin. Use Settings to change language, playback speed, reduce motion or choose the light theme.
 
 ## Demo path and learning design
 
@@ -32,7 +32,7 @@ See [the pitch and rehearsal guide](DEMO.md). Choose Doubt, explain why negative
 - The next practice level falls after a miss or two hints. It rises after a run of unassisted successes. The queue schedules misses after one day, then successful reviews at intervals of 3, 7 and 14 days. Misses reset the interval. High-confidence misses have priority.
 - The memory view retrieves successful corrections from guest history. No model training occurs. The dashboard uses the latest saved attempt data. The daily mix uses a day-based rotation with up to two previous misses.
 - bank.ts contains 64 authored items across 16 topics. Each has a task, reference, changed answer, rationale, clue and error class. The altered claim is the fault location. Topic, difficulty and progressive clues are derived at runtime. The topic and task define the learning objective. Extra broken solutions store their own first bad index. Reference-based live grading accepts equivalent answers. mathcheck.py compares small arithmetic expressions, units and pairs of roots without evaluating user code.
-- Offline, a narrow root pattern handles the demo. Other free-form answers use a transparent, student-scored checklist. Review and dispute are available for ambiguous grades. Scores are for practice and include self-assessments. They are unsuitable for formal assessment.
+- Review and dispute are available for ambiguous grades. Scores are for practice and include self-assessments when challenging a grade. They are unsuitable for formal assessment.
 
 ## Architecture and API boundaries
 

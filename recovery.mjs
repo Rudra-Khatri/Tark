@@ -57,7 +57,6 @@ try {
   await p.waitForSelector("text=Priority");
   await btn("Settings");
   await p.getByText("Reduce motion", { exact: true }).click();
-  await p.getByText("Offline practice", { exact: true }).first().click();
   await btn("Save & continue");
   await p.getByText("Broken Solution", { exact: true }).click();
   await btn("Expert");

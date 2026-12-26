@@ -32,4 +32,4 @@ A student can upload a page, check Document AI’s extraction and select a topic
 
 ## Rehearsal
 
-Use a new browser profile on localhost. Enable sound and grant microphone permission only when recording. If speech is unavailable, type the two corrections. The demo is self-paced. In offline review compare your reasoning with the displayed answer and tick only the matching criteria. Use a small, non-sensitive page for Notes and allow extra time for OCR.
+Use a new browser profile. Enable sound and grant microphone permission only when recording. If speech is unavailable, type the two corrections. The demo is self-paced. Use a small, non-sensitive page for Notes and allow extra time for OCR.

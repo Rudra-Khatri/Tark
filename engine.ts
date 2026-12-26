@@ -52,23 +52,6 @@ export function broken(i: number, d: number): Q {
     ][d],
   };
 }
-export function roots(q: Q, s: string) {
-  if (q.id > 1) return false;
-  let n = q.id ? 7 : 5;
-  s = s
-    .toLowerCase()
-    .replace(/five|पाँच|पांच|५|paanch/g, "5")
-    .replace(/seven|सात|७/g, "7")
-    .replace(/minus|negative|ऋण|माइनस|−/g, "-")
-    .replace(/plus or minus|\+\/?-/g, "±")
-    .replace(/\s/g, "");
-  return (
-    new RegExp("[-±]" + n + "(?![0-9.])").test(s) &&
-    /squar|square|वर्ग|गुणा|स्क्वायर|multiply|×|\*|²|\^2/.test(s) &&
-    s.includes(String(n * n)) &&
-    !/isnot|cannot|doesnot|गलतहै|only/.test(s)
-  );
-}
 export const mean = (a: number[]) =>
   a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
 export async function api(path: string, data?: any) {
@@ -92,7 +75,7 @@ export async function api(path: string, data?: any) {
     throw Error(
       r.status === 429
         ? "Limit reached. Try again later."
-        : "Service unavailable. Continue with text or offline practice.",
+        : "Service unavailable. Please try again in a moment.",
     );
   return r.json();
 }

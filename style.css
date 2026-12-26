@@ -379,13 +379,45 @@ section,
   color: var(--bad);
 }
 footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
   text-align: center;
   font-size: 13px;
   margin: 28px auto;
 }
 footer span {
   color: var(--v);
-  margin: 0 10px;
+  margin: 0 6px;
+}
+.sarvam-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+  vertical-align: middle;
+  transition: 0.18s;
+}
+.sarvam-badge:hover {
+  border-color: var(--dim);
+  transform: translateY(-1px);
+}
+.sarvam-mark {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.sarvam-wordmark {
+  height: 12px;
+  width: auto;
+  flex: none;
 }
 h2 {
   font-size: 36px;

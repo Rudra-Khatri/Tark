@@ -39,8 +39,9 @@ import "@fontsource-variable/space-grotesk";
 import "@fontsource/jetbrains-mono/500.css";
 import "./style.css";
 import { Tark } from "./Tark";
+import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels } from "./bank";
-import { Q, api, broken, roots, mean, modes } from "./engine";
+import { Q, api, broken, mean, modes } from "./engine";
 
 const root = createRoot(document.getElementById("root")!),
   langs = ["English", "हिन्दी", "Hinglish"],
@@ -86,7 +87,7 @@ const modeLabel = (i) =>
   ][i];
 const topicOf = (q) => q.custom || topics[q.t];
 const L = (en: string, hi: string, mix = en) => [en, hi, mix][p.lang],
-  live = () => configured && !p.off,
+  live = () => configured,
   day = 86400000,
   history = (): any[] => p.h;
 const ai = (action, data, lang = langs[p.lang]) =>
@@ -454,17 +455,16 @@ function submit() {
     finish(false, false, false, "Confidence check");
     return;
   }
-  const local = () => {
-    if (roots(q, input) && !g.correct)
-      finish(true, true, true, "Local pattern match • " + q.why);
-    else {
-      g.review = true;
-      g.checks = [false, false, false];
-      render();
-    }
+  const reviewFallback = () => {
+    g.review = true;
+    g.checks = [false, false, false];
+    render();
   };
   if (!live()) {
-    local();
+    error = locked
+      ? "Enter your Tark access code to unlock AI grading."
+      : "Sarvam AI is unavailable right now. Please try again later.";
+    render();
     return;
   }
   wait("Sarvam • Checking your reasoning…", async () => {
@@ -478,8 +478,7 @@ function submit() {
         selected: g.choice,
       });
       if (!a.certain) {
-        g.review = true;
-        g.checks = [false, false, false];
+        reviewFallback();
         error = "Tark is unsure. Compare with the reference.";
         return;
       }
@@ -495,8 +494,8 @@ function submit() {
         .join(" ");
       finish(a.reason, a.answer, a.clear, "Sarvam • " + concise);
     } catch (e) {
-      local();
-      error = e.message + " Using local review.";
+      reviewFallback();
+      error = e.message + " Compare with the reference below.";
     }
   });
 }
@@ -633,7 +632,6 @@ function accessPanel() {
               await api("access", { code });
               configured = true;
               locked = false;
-              p.off = false;
               save();
             } catch {
               error =
@@ -755,8 +753,7 @@ function landing() {
         )}
       </section>
       <footer>
-        Powered by Sarvam AI <span>•</span>{" "}
-        {live() ? "Voice & AI enabled" : "Offline practice"}
+        Powered by <SarvamLogo />
       </footer>
     </>
   );
@@ -943,7 +940,7 @@ function game() {
                 )}
               </button>
             ) : (
-              <label>Offline • text only</label>
+              <label>Unlock AI & voice to speak your answer.</label>
             )}
           </>
         )}
@@ -1487,7 +1484,6 @@ function profile() {
           light: "Light theme",
           motion: "Reduce motion",
           mute: "Mute Tark",
-          off: "Offline practice",
         }).map(([k, v]) => (
           <p key={k}>
             <label>
@@ -1513,10 +1509,10 @@ function profile() {
         )}
         <p>
           {configured
-            ? "Sarvam configured. Live mode sends your answers, recordings and selected notes to Sarvam."
+            ? "Sarvam configured. Answers, recordings and selected notes are sent to Sarvam."
             : locked
-              ? "Enter your access code to enable Sarvam."
-              : "Sarvam is not configured. Practice offline."}{" "}
+              ? "Enter your Tark access code to unlock Sarvam AI."
+              : "Sarvam AI is currently unavailable."}{" "}
           Class 10 starter material is available to all classes.
         </p>
         <div className="row">
@@ -2066,7 +2062,7 @@ function render() {
         <fieldset disabled={!!busy}>{content()}</fieldset>
         {!land && (
           <footer>
-            {live() ? "Sarvam AI enabled" : "Offline practice"} • Guest
+            Powered by <SarvamLogo /> <span>•</span> Guest
           </footer>
         )}
       </main>
