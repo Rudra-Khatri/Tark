@@ -31,6 +31,9 @@ import {
   Clock,
   Target,
   Menu,
+  Eye,
+  EyeOff,
+  Loader2,
 } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -101,8 +104,20 @@ let hosted = false,
   dailyLimit = 0,
   dailyRemaining = 0,
   userEmail = "",
-  authMode: "signin" | "register" = "signin",
+  authConfigured = false,
+  authMode: "signin" | "register" | "verify" = "signin",
   authEmail = "",
+  authPassword = "",
+  authConfirm = "",
+  authShowPw = false,
+  authOtp = ["", "", "", "", "", ""],
+  authBusy = false,
+  authSuccess = false,
+  authShake = false,
+  authError = "",
+  authInfo = "",
+  authCooldown = 0,
+  authTimer: any = null,
   byokDraft = "";
 const profileKey = (email = userEmail) =>
   email ? "tark-profile-v1:" + email : "tark-profile-v1";
@@ -120,6 +135,208 @@ const blankProfile = () => ({
   light: false,
   themeV: 2,
 });
+function stopAuthTimer() {
+  if (authTimer) {
+    clearInterval(authTimer);
+    authTimer = null;
+  }
+}
+function startResendCooldown(sec = 60) {
+  stopAuthTimer();
+  authCooldown = sec;
+  authTimer = setInterval(() => {
+    authCooldown = Math.max(0, authCooldown - 1);
+    if (!authCooldown) stopAuthTimer();
+    if (screenName === "Auth" && authMode === "verify") render();
+  }, 1000);
+}
+function pwStrength(pw: string) {
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+  if (/\d/.test(pw)) score++;
+  if (/[^a-zA-Z0-9]/.test(pw) || pw.length >= 12) score++;
+  return {
+    score,
+    label: ["Too weak", "Weak", "Fair", "Good", "Strong"][score],
+  };
+}
+async function authCall(action: string, payload?: any) {
+  const r = await fetch(
+    "/api/auth/" + action,
+    payload !== undefined
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Tark": "1" },
+          body: JSON.stringify(payload),
+        }
+      : { method: "GET" },
+  );
+  let data: any = {};
+  try {
+    data = await r.json();
+  } catch {}
+  return { ok: r.ok, status: r.status, data };
+}
+function finishSignedIn(email: string, isNew = false) {
+  userEmail = email.toLowerCase();
+  stopAuthTimer();
+  authPassword = "";
+  authConfirm = "";
+  authOtp = ["", "", "", "", "", ""];
+  authError = "";
+  authInfo = "";
+  try {
+    const savedRaw = localStorage.getItem(profileKey(userEmail));
+    if (savedRaw) {
+      const saved = JSON.parse(savedRaw);
+      p = {
+        ...blankProfile(),
+        ...saved,
+        light: saved.themeV === 2 ? !!saved.light : false,
+        themeV: 2,
+      };
+      go("Home");
+      return;
+    }
+  } catch {}
+  p = blankProfile();
+  save();
+  go(isNew ? "Welcome" : "Home");
+}
+function triggerOtpShake(msg: string) {
+  authError = msg;
+  authShake = true;
+  render();
+  setTimeout(() => {
+    authShake = false;
+    authOtp = ["", "", "", "", "", ""];
+    render();
+    (document.getElementById("otp-0") as HTMLInputElement | null)?.focus();
+  }, 460);
+}
+async function handleAuthSubmit() {
+  if (authBusy || authSuccess) return;
+  authError = "";
+  authInfo = "";
+  const email = authEmail.trim().toLowerCase();
+  if (authMode !== "verify") {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      authError = "Enter a valid email address.";
+      render();
+      return;
+    }
+    if (authMode === "register") {
+      if (authPassword.length < 8 || !/[a-zA-Z]/.test(authPassword) || !/\d/.test(authPassword)) {
+        authError = "Use 8+ characters with at least one letter and one number.";
+        render();
+        return;
+      }
+      if (authPassword !== authConfirm) {
+        authError = "Passwords do not match.";
+        render();
+        return;
+      }
+    } else if (!authPassword) {
+      authError = "Enter your password.";
+      render();
+      return;
+    }
+  }
+  const code = authOtp.join("");
+  if (authMode === "verify" && !/^\d{6}$/.test(code)) {
+    triggerOtpShake("Enter all 6 digits.");
+    return;
+  }
+  authBusy = true;
+  render();
+  try {
+    if (authMode === "signin") {
+      const res = await authCall("login", { email, password: authPassword });
+      authBusy = false;
+      if (!res.ok) {
+        if (res.data?.code === "unverified") {
+          authMode = "verify";
+          authOtp = ["", "", "", "", "", ""];
+          authInfo = "Enter the 6-digit verification code sent to your email.";
+          startResendCooldown(30);
+          render();
+          setTimeout(() => document.getElementById("otp-0")?.focus(), 80);
+          return;
+        }
+        authError = res.data?.error || "Could not sign in.";
+        render();
+        return;
+      }
+      authSuccess = true;
+      render();
+      setTimeout(() => {
+        authSuccess = false;
+        finishSignedIn(res.data?.user?.email || email, false);
+      }, 650);
+      return;
+    }
+    if (authMode === "register") {
+      const res = await authCall("signup", { email, password: authPassword });
+      authBusy = false;
+      if (!res.ok) {
+        authError = res.data?.error || "Could not create account.";
+        render();
+        return;
+      }
+      if (res.data?.needsVerification) {
+        authMode = "verify";
+        authOtp = ["", "", "", "", "", ""];
+        authInfo = `Sent a 6-digit code to ${email}.`;
+        startResendCooldown(60);
+        render();
+        setTimeout(() => document.getElementById("otp-0")?.focus(), 80);
+        return;
+      }
+      authSuccess = true;
+      render();
+      setTimeout(() => {
+        authSuccess = false;
+        finishSignedIn(res.data?.user?.email || email, true);
+      }, 650);
+      return;
+    }
+    // verify 6-digit OTP
+    const res = await authCall("verify", { email, code });
+    authBusy = false;
+    if (!res.ok) {
+      triggerOtpShake(res.data?.error || "Invalid or expired code.");
+      return;
+    }
+    authSuccess = true;
+    stopAuthTimer();
+    render();
+    setTimeout(() => {
+      authSuccess = false;
+      finishSignedIn(res.data?.user?.email || email, true);
+    }, 850);
+  } catch {
+    authBusy = false;
+    authError = "Network error. Please try again.";
+    render();
+  }
+}
+async function handleResendCode() {
+  if (authCooldown > 0 || authBusy) return;
+  authError = "";
+  authBusy = true;
+  render();
+  const res = await authCall("resend", { email: authEmail.trim().toLowerCase() });
+  authBusy = false;
+  if (!res.ok) {
+    authError = res.data?.error || "Could not resend code.";
+    render();
+    return;
+  }
+  authInfo = "A new 6-digit code has been sent.";
+  startResendCooldown(60);
+  render();
+}
 function save() {
   if (hosted) {
     try {
@@ -137,37 +354,18 @@ function save() {
       render();
     });
 }
-function enterWithEmail(raw: string) {
-  const email = raw.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    error = "Enter a valid email address.";
-    render();
-    return;
-  }
-  userEmail = email;
-  authEmail = "";
-  try {
-    localStorage.setItem("tark-session-email", email);
-    const savedRaw = localStorage.getItem(profileKey(email));
-    if (savedRaw) {
-      const saved = JSON.parse(savedRaw);
-      p = { ...blankProfile(), ...saved, light: saved.themeV === 2 ? !!saved.light : false, themeV: 2 };
-      error = "";
-      go("Home");
-      return;
-    }
-  } catch {}
-  p = blankProfile();
-  save();
-  error = "";
-  go("Welcome");
-}
-function signOut() {
+async function signOut() {
+  stopAuthTimer();
+  await authCall("logout", {}).catch(() => {});
   userEmail = "";
   try {
-    localStorage.removeItem("tark-session-email");
     const saved = JSON.parse(localStorage.getItem(profileKey("")) || "{}");
-    p = { ...blankProfile(), ...saved, light: saved.themeV === 2 ? !!saved.light : false, themeV: 2 };
+    p = {
+      ...blankProfile(),
+      ...saved,
+      light: saved.themeV === 2 ? !!saved.light : false,
+      themeV: 2,
+    };
   } catch {
     p = blankProfile();
   }
@@ -1720,6 +1918,9 @@ function generate() {
   });
 }
 function auth() {
+  const isReg = authMode === "register";
+  const isVerify = authMode === "verify";
+  const str = pwStrength(authPassword);
   return (
     <div className="auth-shell">
       <div className="auth-left">
@@ -1737,7 +1938,13 @@ function auth() {
           </svg>
         </div>
 
-        <button className="logo auth-logo" onClick={() => go("landing")}>
+        <button
+          className="logo auth-logo"
+          onClick={() => {
+            stopAuthTimer();
+            go("landing");
+          }}
+        >
           <TarkLogo size={32} />
           <span>Tark</span>
         </button>
@@ -1784,40 +1991,309 @@ function auth() {
           </button>
         </div>
 
-        <div className="auth-box">
-          <h2>{L("Continue to Tark", "तर्क में जाएँ", "Tark mein aao")}</h2>
-          <p className="auth-sub">
-            {L(
-              "Enter your email to start or pick up your profile.",
-              "नई या पुरानी प्रोफाइल के लिए ईमेल दर्ज करें।",
-              "Apni profile start ya resume karne ke liye email daalo.",
-            )}
-          </p>
+        <div className="auth-box" key={authMode}>
+          {!isVerify ? (
+            <>
+              <div className="auth-tabs" role="tablist" aria-label="Auth mode">
+                <button
+                  role="tab"
+                  aria-selected={!isReg}
+                  className={"auth-tab " + (!isReg ? "is-active" : "")}
+                  onClick={() => {
+                    authMode = "signin";
+                    authError = "";
+                    authInfo = "";
+                    render();
+                  }}
+                >
+                  Sign in
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={isReg}
+                  className={"auth-tab " + (isReg ? "is-active" : "")}
+                  onClick={() => {
+                    authMode = "register";
+                    authError = "";
+                    authInfo = "";
+                    render();
+                  }}
+                >
+                  Create account
+                </button>
+              </div>
 
-          <form
-            className="auth-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              enterWithEmail(authEmail);
-            }}
-          >
-            <input
-              id="tark-email"
-              type="email"
-              required
-              autoComplete="email"
-              aria-label="Email address"
-              placeholder="name@domain.com"
-              value={authEmail}
-              onChange={(e) => {
-                authEmail = e.target.value;
-                render();
-              }}
-            />
-            <button type="submit" className="primary wide auth-submit">
-              {L("Continue", "आगे बढ़ें", "Continue")} <ArrowRight />
-            </button>
-          </form>
+              <h2>{isReg ? "Create your account" : "Welcome back"}</h2>
+              <p className="auth-sub">
+                {isReg
+                  ? "We’ll send a 6-digit code to verify your email."
+                  : "Sign in with your verified email and password."}
+              </p>
+
+              {!authConfigured && (
+                <div className="auth-banner">
+                  Accounts are finishing setup on the server. Continue as guest
+                  to use Tark right now.
+                </div>
+              )}
+
+              <form
+                className="auth-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleAuthSubmit();
+                }}
+              >
+                <input
+                  id="tark-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  aria-label="Email address"
+                  placeholder="name@domain.com"
+                  value={authEmail}
+                  onChange={(e) => {
+                    authEmail = e.target.value;
+                    authError = "";
+                    render();
+                  }}
+                />
+
+                <div className="pw-field">
+                  <input
+                    id="tark-password"
+                    type={authShowPw ? "text" : "password"}
+                    required
+                    minLength={isReg ? 8 : 1}
+                    maxLength={128}
+                    autoComplete={isReg ? "new-password" : "current-password"}
+                    aria-label="Password"
+                    placeholder={isReg ? "Create password (8+ chars)" : "Password"}
+                    value={authPassword}
+                    onChange={(e) => {
+                      authPassword = e.target.value;
+                      authError = "";
+                      render();
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="pw-toggle"
+                    aria-label={authShowPw ? "Hide password" : "Show password"}
+                    onClick={() => {
+                      authShowPw = !authShowPw;
+                      render();
+                    }}
+                  >
+                    {authShowPw ? <EyeOff /> : <Eye />}
+                  </button>
+                </div>
+
+                {isReg && (
+                  <>
+                    <div className="pw-meter" aria-live="polite">
+                      <div className="pw-bars">
+                        {[1, 2, 3, 4].map((lvl) => (
+                          <i
+                            key={lvl}
+                            className={
+                              str.score >= lvl ? "on s" + str.score : ""
+                            }
+                          />
+                        ))}
+                      </div>
+                      <span className={"s" + str.score}>
+                        {authPassword ? str.label : "8+ chars, letter & number"}
+                      </span>
+                    </div>
+
+                    <input
+                      id="tark-confirm"
+                      type={authShowPw ? "text" : "password"}
+                      required
+                      maxLength={128}
+                      autoComplete="new-password"
+                      aria-label="Confirm password"
+                      placeholder="Confirm password"
+                      value={authConfirm}
+                      onChange={(e) => {
+                        authConfirm = e.target.value;
+                        authError = "";
+                        render();
+                      }}
+                    />
+                  </>
+                )}
+
+                {authError && (
+                  <p className="auth-err" role="alert">
+                    {authError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authBusy || authSuccess}
+                  className={
+                    "primary wide auth-submit" +
+                    (authSuccess ? " is-done" : "") +
+                    (authBusy ? " is-loading" : "")
+                  }
+                >
+                  {authSuccess ? (
+                    <>
+                      <Check /> {isReg ? "Account ready" : "Signed in"}
+                    </>
+                  ) : authBusy ? (
+                    <>
+                      <Loader2 className="spin" />{" "}
+                      {isReg ? "Sending code…" : "Signing in…"}
+                    </>
+                  ) : (
+                    <>
+                      {isReg ? "Create account" : "Continue"} <ArrowRight />
+                    </>
+                  )}
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <h2>Verify your email</h2>
+              <p className="auth-sub">
+                {authInfo || `Enter the 6-digit code sent to ${authEmail}.`}
+              </p>
+
+              <form
+                className="auth-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleAuthSubmit();
+                }}
+              >
+                <div
+                  className={
+                    "otp-row" +
+                    (authShake ? " is-shake" : "") +
+                    (authSuccess ? " is-verified" : "")
+                  }
+                  role="group"
+                  aria-label="6-digit verification code"
+                  onPaste={(e) => {
+                    const text = e.clipboardData
+                      .getData("text")
+                      .replace(/\D/g, "")
+                      .slice(0, 6);
+                    if (!text) return;
+                    e.preventDefault();
+                    authOtp = Array.from({ length: 6 }, (_, i) => text[i] || "");
+                    authError = "";
+                    render();
+                    const nextIdx = Math.min(5, text.length - 1);
+                    document.getElementById("otp-" + nextIdx)?.focus();
+                    if (text.length === 6) {
+                      setTimeout(() => handleAuthSubmit(), 120);
+                    }
+                  }}
+                >
+                  {authOtp.map((digit, i) => (
+                    <input
+                      key={i}
+                      id={"otp-" + i}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete={i === 0 ? "one-time-code" : "off"}
+                      maxLength={1}
+                      aria-label={`Digit ${i + 1}`}
+                      className={"otp-box" + (digit ? " is-filled" : "")}
+                      style={{ animationDelay: i * 45 + "ms" }}
+                      value={digit}
+                      disabled={authBusy || authSuccess}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "").slice(-1);
+                        authOtp[i] = val;
+                        authError = "";
+                        render();
+                        if (val && i < 5) {
+                          document.getElementById("otp-" + (i + 1))?.focus();
+                        }
+                        if (authOtp.every((d) => d.length === 1)) {
+                          setTimeout(() => handleAuthSubmit(), 100);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Backspace" && !authOtp[i] && i > 0) {
+                          e.preventDefault();
+                          authOtp[i - 1] = "";
+                          render();
+                          document.getElementById("otp-" + (i - 1))?.focus();
+                        } else if (e.key === "ArrowLeft" && i > 0) {
+                          document.getElementById("otp-" + (i - 1))?.focus();
+                        } else if (e.key === "ArrowRight" && i < 5) {
+                          document.getElementById("otp-" + (i + 1))?.focus();
+                        }
+                      }}
+                    />
+                  ))}
+                </div>
+
+                {authError && (
+                  <p className="auth-err" role="alert">
+                    {authError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authBusy || authSuccess || authOtp.some((d) => !d)}
+                  className={
+                    "primary wide auth-submit" +
+                    (authSuccess ? " is-done" : "") +
+                    (authBusy ? " is-loading" : "")
+                  }
+                >
+                  {authSuccess ? (
+                    <>
+                      <Check /> Verified
+                    </>
+                  ) : authBusy ? (
+                    <>
+                      <Loader2 className="spin" /> Verifying…
+                    </>
+                  ) : (
+                    <>
+                      Verify & continue <ArrowRight />
+                    </>
+                  )}
+                </button>
+              </form>
+
+              <div className="otp-actions">
+                <button
+                  className="auth-inline-link"
+                  disabled={authCooldown > 0 || authBusy}
+                  onClick={handleResendCode}
+                >
+                  {authCooldown > 0
+                    ? `Resend code in ${authCooldown}s`
+                    : "Resend code"}
+                </button>
+                <button
+                  className="auth-inline-link"
+                  onClick={() => {
+                    stopAuthTimer();
+                    authMode = "register";
+                    authOtp = ["", "", "", "", "", ""];
+                    authError = "";
+                    authInfo = "";
+                    render();
+                  }}
+                >
+                  Change email
+                </button>
+              </div>
+            </>
+          )}
 
           <div className="auth-divider">
             <span>or</span>
@@ -1825,16 +2301,26 @@ function auth() {
 
           <button
             className="auth-guest"
-            onClick={() => go("Home")}
+            onClick={() => {
+              stopAuthTimer();
+              go("Home");
+            }}
           >
-            {L("Continue as guest", "गेस्ट के रूप में आगे बढ़ें", "Guest ban kar chalo")}
+            {L(
+              "Continue as guest",
+              "गेस्ट के रूप में आगे बढ़ें",
+              "Guest ban kar chalo",
+            )}
           </button>
 
           <p className="auth-legal">
-            Stored locally in this browser. No password required.{" "}
+            Secured via Supabase Auth and HttpOnly cookies.{" "}
             <button
               className="auth-inline-link"
-              onClick={() => go("Settings")}
+              onClick={() => {
+                stopAuthTimer();
+                go("Settings");
+              }}
             >
               Use your own API key
             </button>
@@ -2700,14 +3186,22 @@ function render() {
     </>,
   );
 }
-api("state")
-  .then((r) => {
+Promise.all([
+  api("state"),
+  authCall("me").catch(() => ({ ok: false, data: { configured: false } })),
+])
+  .then(([r, a]) => {
     hosted = !!r.hosted;
     dailyLimit = Number(r.dailyLimit) || 0;
     dailyRemaining = Number(r.dailyRemaining) || 0;
+    authConfigured = !!a?.data?.configured;
+    if (a?.data?.authenticated && a?.data?.user?.email) {
+      userEmail = String(a.data.user.email).toLowerCase();
+    } else {
+      userEmail = "";
+    }
     if (hosted) {
       try {
-        userEmail = localStorage.getItem("tark-session-email") || "";
         const saved = JSON.parse(
           localStorage.getItem(profileKey(userEmail)) || "{}",
         );

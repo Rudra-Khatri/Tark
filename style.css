@@ -1499,12 +1499,313 @@ h3 {
   outline: none;
 }
 
+.auth-tabs {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+
+.auth-tab {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 11px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dim);
+  box-shadow: inset 0 -2px 0 transparent;
+  transition:
+    color 0.15s ease,
+    box-shadow 0.2s ease;
+}
+
+.auth-tab:hover:enabled {
+  background: none;
+  color: var(--text);
+}
+
+.auth-tab.is-active {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.auth-banner {
+  margin: -10px 0 18px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--teal) 45%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--cyan) 40%, var(--line));
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--aqua);
+}
+
+.light .auth-banner {
+  background: var(--raised);
+  color: var(--teal);
+}
+
+.pw-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pw-field input {
+  padding-right: 46px;
+}
+
+.pw-toggle {
+  position: absolute;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dim);
+}
+
+.pw-toggle:hover:enabled {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+.pw-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -2px 0 2px;
+}
+
+.pw-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  flex: 1;
+}
+
+.pw-bars i {
+  display: block;
+  height: 4px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  transition: background-color 0.22s ease;
+}
+
+.pw-bars i.on.s1 {
+  background: var(--bad);
+}
+
+.pw-bars i.on.s2 {
+  background: #d8a657;
+}
+
+.pw-bars i.on.s3 {
+  background: var(--emerald);
+}
+
+.pw-bars i.on.s4 {
+  background: var(--mint);
+}
+
+.pw-meter span {
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.pw-meter span.s1 {
+  color: var(--bad);
+}
+
+.pw-meter span.s2 {
+  color: #d8a657;
+}
+
+.pw-meter span.s3 {
+  color: var(--emerald);
+}
+
+.pw-meter span.s4 {
+  color: var(--mint);
+}
+
+.auth-err {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bad);
+  animation: fadeSwap 0.2s ease-out both;
+}
+
 .auth-submit {
-  margin-top: 0;
+  margin-top: 2px;
   height: 48px;
   padding: 0 18px;
   border-radius: 12px;
   font-size: 15px;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.auth-submit.is-done {
+  background: var(--mint) !important;
+  color: #0e1714 !important;
+  transform: scale(1.01);
+}
+
+.spin {
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 6-digit animated OTP verification */
+.otp-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+
+.otp-box {
+  width: 100%;
+  height: 56px;
+  padding: 0 !important;
+  text-align: center;
+  font: 600 22px/1 "JetBrains Mono", monospace !important;
+  font-variant-numeric: tabular-nums;
+  border-radius: 12px !important;
+  background: color-mix(in srgb, var(--panel) 62%, var(--bg)) !important;
+  border: 1.5px solid var(--line-strong) !important;
+  color: var(--text) !important;
+  animation: otpEnter 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.15s ease;
+}
+
+.otp-box:focus {
+  border-color: var(--aqua) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--aqua) 22%, transparent) !important;
+  transform: translateY(-2px) scale(1.03);
+  outline: none;
+}
+
+.otp-box.is-filled {
+  background: color-mix(in srgb, var(--teal) 52%, var(--bg)) !important;
+  border-color: color-mix(in srgb, var(--aqua) 60%, var(--line)) !important;
+  animation: digitPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.otp-row.is-shake {
+  animation: shakeError 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.otp-row.is-shake .otp-box {
+  border-color: var(--bad) !important;
+}
+
+.otp-row.is-verified .otp-box {
+  border-color: var(--mint) !important;
+  background: color-mix(in srgb, var(--mint) 20%, var(--bg)) !important;
+  animation: otpWave 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.otp-row.is-verified .otp-box:nth-child(2) {
+  animation-delay: 50ms;
+}
+.otp-row.is-verified .otp-box:nth-child(3) {
+  animation-delay: 100ms;
+}
+.otp-row.is-verified .otp-box:nth-child(4) {
+  animation-delay: 150ms;
+}
+.otp-row.is-verified .otp-box:nth-child(5) {
+  animation-delay: 200ms;
+}
+.otp-row.is-verified .otp-box:nth-child(6) {
+  animation-delay: 250ms;
+}
+
+.otp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.otp-actions button:disabled {
+  color: var(--dim);
+  text-decoration: none;
+  cursor: default;
+}
+
+@keyframes otpEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes digitPop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes shakeError {
+  10%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  80% {
+    transform: translateX(4px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-6px);
+  }
+  40%,
+  60% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes otpWave {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.05);
+  }
+  100% {
+    transform: none;
+  }
 }
 
 .auth-divider {

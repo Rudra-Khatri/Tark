@@ -63,4 +63,29 @@ assert.equal(limited.headers.get("x-ratelimit-remaining"), "0");
 const byokHeader = { ...ipHeader, "x-sarvam-key": "sk_test_byok_1234567890" };
 assert.equal((await req("ai", { action: "other" }, byokHeader)).status, 422);
 
-console.log("Security, open access, daily limits, and BYOK verified");
+// Auth API checks (Supabase proxy)
+import auth from "./api/auth.mjs";
+const authReq = (action, json, extraHeaders = {}) =>
+  auth.fetch(
+    new Request("https://example.invalid/api/auth/" + action, {
+      method: json !== undefined ? "POST" : "GET",
+      body: json !== undefined ? JSON.stringify(json) : undefined,
+      headers: { "X-Tark": "1", ...extraHeaders },
+    }),
+  );
+delete process.env.SUPABASE_URL;
+delete process.env.SUPABASE_ANON_KEY;
+const meUnconf = await (await authReq("me")).json();
+assert.equal(meUnconf.configured, false);
+assert.equal(meUnconf.authenticated, false);
+assert.equal((await authReq("signup", { email: "a@b.co", password: "Password1" })).status, 503);
+assert.equal((await authReq("unknown")).status, 404);
+assert.equal(
+  (await authReq("login", {}, { origin: "https://evil.invalid" })).status,
+  403,
+);
+const outRes = await authReq("logout", {});
+assert.equal(outRes.status, 200);
+assert.match(outRes.headers.get("set-cookie") || "", /Max-Age=0/);
+
+console.log("Security, open access, daily limits, BYOK, and auth proxy verified");

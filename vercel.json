@@ -6,6 +6,9 @@
   "functions": {
     "api/tark.mjs": {
       "maxDuration": 30
+    },
+    "api/auth.mjs": {
+      "maxDuration": 15
     }
   },
   "rewrites": [
@@ -13,7 +16,13 @@
     { "source": "/api/listen", "destination": "/api/tark?action=listen" },
     { "source": "/api/pages", "destination": "/api/tark?action=pages" },
     { "source": "/api/speak", "destination": "/api/tark?action=speak" },
-    { "source": "/api/ai", "destination": "/api/tark?action=ai" }
+    { "source": "/api/ai", "destination": "/api/tark?action=ai" },
+    { "source": "/api/auth/me", "destination": "/api/auth?action=me" },
+    { "source": "/api/auth/signup", "destination": "/api/auth?action=signup" },
+    { "source": "/api/auth/verify", "destination": "/api/auth?action=verify" },
+    { "source": "/api/auth/resend", "destination": "/api/auth?action=resend" },
+    { "source": "/api/auth/login", "destination": "/api/auth?action=login" },
+    { "source": "/api/auth/logout", "destination": "/api/auth?action=logout" }
   ],
   "headers": [
     {

@@ -1,0 +1,369 @@
+const ACTIONS = new Set(["me", "signup", "verify", "resend", "login", "logout"]);
+const ACCESS_COOKIE = "__Host-tark-at";
+const REFRESH_COOKIE = "__Host-tark-rt";
+const ACCESS_MAX_AGE = 3600;
+const REFRESH_MAX_AGE = 7 * 86400;
+const rateBuckets = new Map();
+
+function clientIp(req) {
+  return (
+    req.headers.get("x-real-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "local"
+  );
+}
+
+function allowRate(key, limit, windowMs) {
+  const now = Date.now();
+  if (rateBuckets.size > 2000) {
+    for (const [k, v] of rateBuckets) {
+      if (v.reset <= now) rateBuckets.delete(k);
+    }
+  }
+  const entry = rateBuckets.get(key);
+  if (!entry || entry.reset <= now) {
+    rateBuckets.set(key, { count: 1, reset: now + windowMs });
+    return true;
+  }
+  if (entry.count >= limit) return false;
+  entry.count += 1;
+  return true;
+}
+
+function parseCookies(header) {
+  const out = {};
+  if (!header) return out;
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = decodeURIComponent(v);
+  }
+  return out;
+}
+
+function cookieHeader(name, value, maxAge) {
+  return (
+    name +
+    "=" +
+    encodeURIComponent(value) +
+    "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" +
+    maxAge
+  );
+}
+
+function clearCookies() {
+  return [cookieHeader(ACCESS_COOKIE, "", 0), cookieHeader(REFRESH_COOKIE, "", 0)];
+}
+
+function sessionCookies(accessToken, refreshToken, expiresIn) {
+  const headers = [
+    cookieHeader(
+      ACCESS_COOKIE,
+      accessToken,
+      Math.max(60, Math.min(86400, Number(expiresIn) || ACCESS_MAX_AGE)),
+    ),
+  ];
+  if (refreshToken) {
+    headers.push(cookieHeader(REFRESH_COOKIE, refreshToken, REFRESH_MAX_AGE));
+  }
+  return headers;
+}
+
+function reply(data, status = 200, setCookies = []) {
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  for (const c of setCookies) headers.append("Set-Cookie", c);
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+async function readJson(req, maxBytes = 4096) {
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) throw 413;
+  const raw = await req.text();
+  if (Buffer.byteLength(raw) > maxBytes) throw 413;
+  return JSON.parse(raw);
+}
+
+function validEmail(raw) {
+  if (typeof raw !== "string") return "";
+  const email = raw.trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return "";
+  }
+  return email;
+}
+
+function validPassword(raw) {
+  if (typeof raw !== "string") return false;
+  return raw.length >= 8 && raw.length <= 128 && /[a-zA-Z]/.test(raw) && /\d/.test(raw);
+}
+
+function getConfig() {
+  const rawUrl = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") || "";
+  const anonKey = process.env.SUPABASE_ANON_KEY?.trim() || "";
+  if (!rawUrl || !anonKey) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return null;
+  } catch {
+    return null;
+  }
+  return { base: rawUrl + "/auth/v1", anonKey };
+}
+
+async function supa(cfg, path, { method = "POST", body, token } = {}) {
+  const headers = {
+    apikey: cfg.anonKey,
+    "Content-Type": "application/json",
+  };
+  if (token) headers.Authorization = "Bearer " + token;
+  const r = await fetch(cfg.base + path, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(12000),
+  });
+  let data = null;
+  try {
+    data = await r.json();
+  } catch {}
+  return { ok: r.ok, status: r.status, data };
+}
+
+function safeUser(u) {
+  if (!u || typeof u !== "object" || !u.email) return null;
+  return {
+    id: String(u.id || ""),
+    email: String(u.email),
+    verified: !!u.email_confirmed_at,
+  };
+}
+
+export default {
+  async fetch(req) {
+    try {
+      const url = new URL(req.url);
+      const action =
+        url.searchParams.get("action") || url.pathname.split("/").pop();
+      if (!ACTIONS.has(action)) return reply({ error: "Not found" }, 404);
+
+      const cfg = getConfig();
+      const cookies = parseCookies(req.headers.get("cookie") || "");
+
+      if (action === "me" && req.method === "GET") {
+        if (!cfg) {
+          return reply({ configured: false, authenticated: false, user: null });
+        }
+        const at = cookies[ACCESS_COOKIE] || "";
+        const rt = cookies[REFRESH_COOKIE] || "";
+        if (!at && !rt) {
+          return reply({ configured: true, authenticated: false, user: null });
+        }
+        if (at) {
+          const check = await supa(cfg, "/user", { method: "GET", token: at });
+          if (check.ok && check.data?.email) {
+            return reply({
+              configured: true,
+              authenticated: true,
+              user: safeUser(check.data),
+            });
+          }
+        }
+        if (rt) {
+          const refreshed = await supa(cfg, "/token?grant_type=refresh_token", {
+            body: { refresh_token: rt },
+          });
+          if (refreshed.ok && refreshed.data?.access_token) {
+            return reply(
+              {
+                configured: true,
+                authenticated: true,
+                user: safeUser(refreshed.data.user),
+              },
+              200,
+              sessionCookies(
+                refreshed.data.access_token,
+                refreshed.data.refresh_token || rt,
+                refreshed.data.expires_in,
+              ),
+            );
+          }
+        }
+        return reply(
+          { configured: true, authenticated: false, user: null },
+          200,
+          clearCookies(),
+        );
+      }
+
+      const fetchSite = req.headers.get("sec-fetch-site");
+      const origin = req.headers.get("origin");
+      if (
+        req.method !== "POST" ||
+        req.headers.get("x-tark") !== "1" ||
+        (fetchSite && fetchSite !== "same-origin") ||
+        (origin && origin !== url.origin)
+      ) {
+        return reply({ error: "Forbidden" }, 403);
+      }
+
+      const ip = clientIp(req);
+      if (action === "logout") {
+        const at = cookies[ACCESS_COOKIE] || "";
+        if (cfg && at) {
+          await supa(cfg, "/logout", { token: at }).catch(() => {});
+        }
+        return reply({ ok: true }, 200, clearCookies());
+      }
+
+      if (!cfg) {
+        return reply({ error: "Account auth is not configured yet." }, 503);
+      }
+
+      if (action === "resend") {
+        if (!allowRate("resend:" + ip, 5, 300000)) {
+          return reply({ error: "Too many code requests. Wait a minute." }, 429);
+        }
+        const body = await readJson(req);
+        const email = validEmail(body?.email);
+        if (!email) return reply({ error: "Enter a valid email address." }, 422);
+        const res = await supa(cfg, "/resend", {
+          body: { type: "signup", email },
+        });
+        if (!res.ok) {
+          const code = res.status === 429 ? 429 : 400;
+          return reply(
+            {
+              error:
+                res.status === 429
+                  ? "Please wait before requesting another code."
+                  : "Could not resend code. Check the email and try again.",
+            },
+            code,
+          );
+        }
+        return reply({ ok: true });
+      }
+
+      if (!allowRate("auth:" + ip, 20, 300000)) {
+        return reply({ error: "Too many attempts. Try again shortly." }, 429);
+      }
+
+      const body = await readJson(req);
+      const email = validEmail(body?.email);
+      if (!email) return reply({ error: "Enter a valid email address." }, 422);
+
+      if (action === "signup") {
+        if (!validPassword(body?.password)) {
+          return reply(
+            { error: "Use at least 8 characters with a letter and a number." },
+            422,
+          );
+        }
+        const res = await supa(cfg, "/signup", {
+          body: { email, password: body.password },
+        });
+        if (!res.ok) {
+          const msg = String(res.data?.msg || res.data?.error_description || "");
+          if (/already registered|already exists/i.test(msg)) {
+            return reply(
+              { error: "An account with this email already exists. Sign in instead." },
+              409,
+            );
+          }
+          if (res.status === 429) {
+            return reply({ error: "Too many signups right now. Wait a moment." }, 429);
+          }
+          return reply({ error: "Could not create account. Check your details." }, 400);
+        }
+        if (res.data?.access_token) {
+          return reply(
+            {
+              ok: true,
+              needsVerification: false,
+              user: safeUser(res.data.user),
+            },
+            200,
+            sessionCookies(
+              res.data.access_token,
+              res.data.refresh_token,
+              res.data.expires_in,
+            ),
+          );
+        }
+        return reply({ ok: true, needsVerification: true, email });
+      }
+
+      if (action === "verify") {
+        const token = typeof body?.code === "string" ? body.code.trim() : "";
+        if (!/^\d{6}$/.test(token)) {
+          return reply({ error: "Enter the 6-digit verification code." }, 422);
+        }
+        const res = await supa(cfg, "/verify", {
+          body: { type: "signup", email, token },
+        });
+        if (!res.ok || !res.data?.access_token) {
+          return reply(
+            { error: "Invalid or expired code. Check your email or resend." },
+            res.status === 429 ? 429 : 400,
+          );
+        }
+        return reply(
+          { ok: true, user: safeUser(res.data.user) },
+          200,
+          sessionCookies(
+            res.data.access_token,
+            res.data.refresh_token,
+            res.data.expires_in,
+          ),
+        );
+      }
+
+      if (action === "login") {
+        const password = typeof body?.password === "string" ? body.password : "";
+        if (!password || password.length > 128) {
+          return reply({ error: "Enter your password." }, 422);
+        }
+        const res = await supa(cfg, "/token?grant_type=password", {
+          body: { email, password },
+        });
+        if (!res.ok || !res.data?.access_token) {
+          const msg = String(res.data?.error_description || res.data?.msg || "");
+          if (/not confirmed/i.test(msg)) {
+            return reply(
+              {
+                error: "Verify your email with the 6-digit code first.",
+                code: "unverified",
+              },
+              403,
+            );
+          }
+          if (res.status === 429) {
+            return reply({ error: "Too many login attempts. Wait a moment." }, 429);
+          }
+          return reply({ error: "Incorrect email or password." }, 401);
+        }
+        return reply(
+          { ok: true, user: safeUser(res.data.user) },
+          200,
+          sessionCookies(
+            res.data.access_token,
+            res.data.refresh_token,
+            res.data.expires_in,
+          ),
+        );
+      }
+
+      return reply({ error: "Not found" }, 404);
+    } catch (e) {
+      if (e === 413) return reply({ error: "Payload too large." }, 413);
+      if (e instanceof SyntaxError) return reply({ error: "Invalid request." }, 422);
+      return reply({ error: "Auth service unavailable." }, 502);
+    }
+  },
+};
