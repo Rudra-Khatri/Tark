@@ -46,6 +46,15 @@
   color-scheme: light;
 }
 
+html {
+  background: var(--bg);
+  color-scheme: dark;
+}
+
+html.light {
+  color-scheme: light;
+}
+
 html,
 body,
 #root {

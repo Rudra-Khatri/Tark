@@ -63,6 +63,8 @@ let p: any = {
     grade: 10,
     goal: "Concept mastery",
     speed: 1,
+    light: false,
+    themeV: 2,
   },
   screenName = "landing",
   busy = "",
@@ -2038,12 +2040,23 @@ api("state")
     locked = !!r.locked;
     if (hosted) {
       try {
-        Object.assign(
-          p,
-          JSON.parse(localStorage.getItem("tark-profile-v1") || "{}"),
+        const saved = JSON.parse(
+          localStorage.getItem("tark-profile-v1") || "{}",
         );
+        Object.assign(p, saved);
+        if (saved.themeV !== 2) {
+          p.light = false;
+          p.themeV = 2;
+          localStorage.setItem("tark-profile-v1", JSON.stringify(p));
+        }
       } catch {}
-    } else Object.assign(p, r.data);
+    } else {
+      Object.assign(p, r.data);
+      if (r.data?.themeV !== 2) {
+        p.light = false;
+        p.themeV = 2;
+      }
+    }
     configured = r.configured;
     render();
   })
