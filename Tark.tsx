@@ -31,8 +31,8 @@ export function Tark({ mood = "confident" }) {
         />
         <g transform="rotate(7 240 160)">
           <path d="M235 95V46" stroke="#9999ab" strokeWidth="9" />
-          <circle cx="235" cy="42" r="14" fill="#c2f970" />
-          <rect x="93" y="127" width="286" height="76" rx="28" fill="#9983ff" />
+          <circle cx="235" cy="42" r="14" fill="#D0DB97" />
+          <rect x="93" y="127" width="286" height="76" rx="28" fill="#3A7D44" />
           <rect
             x="115"
             y="72"
@@ -62,7 +62,7 @@ export function Tark({ mood = "confident" }) {
             strokeLinecap="round"
           />
           <g
-            stroke="#c2f970"
+            stroke="#D0DB97"
             strokeWidth="15"
             strokeLinecap="round"
             fill="none"
@@ -89,7 +89,7 @@ export function Tark({ mood = "confident" }) {
             />
           </g>
           <path
-            stroke="#9d8cff"
+            stroke="#69B578"
             strokeWidth="5"
             d="M164 178l-4 9m13 -9l-4 9m120 -9l-4 9m13 -9l-4 9"
           />
@@ -100,11 +100,11 @@ export function Tark({ mood = "confident" }) {
             d="M112 229l111 22 104 -22 -2 62 -101 32 -108 -32Z"
           />
           <path
-            fill="#9d8cff"
+            fill="#254D32"
             d="M105 239l117 23 111 -21 -3 72 -108 21 -113 -27Z"
           />
           <path d="M222 262v72" />
-          <path d="M139 266l32 7m-31 5l19 4" stroke="#edeaff" />
+          <path d="M139 266l32 7m-31 5l19 4" stroke="#D0DB97" />
         </g>
         <rect
           x="83"
@@ -116,7 +116,7 @@ export function Tark({ mood = "confident" }) {
           transform="rotate(-15 100 275)"
         />
         <g transform="rotate(30 361 235)">
-          <path fill="#c2f970" d="M349 160l12 -37 13 37v140h-25Z" />
+          <path fill="#D0DB97" d="M349 160l12 -37 13 37v140h-25Z" />
           <path d="M349 165h24M349 280h24" />
           <rect
             x="331"

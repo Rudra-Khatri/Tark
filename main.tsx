@@ -74,7 +74,6 @@ let p: any = {
   rec: MediaRecorder,
   playing = false,
   pending = "",
-  example = "",
   mode = 0,
   pageIndex = 0,
   serial = 0;
@@ -659,103 +658,40 @@ function accessPanel() {
 }
 function landing() {
   return (
-    <>
-      <div className="hero">
-        <div>
-          <small>
-            <span className="dot" /> CBSE • CLASS 10
-          </small>
-          <h1>
-            {L("Think smarter", "सोचो और भी", "Socho aur bhi")}
-            <br />
-            {L("than ", "", "")}
-            <em>{L("AI.", "तेज़।", "smart.")}</em>
-          </h1>
-          <p>
-            {L(
-              "Meet Tark, an AI tutor who makes mistakes on purpose. Spot the glitch, explain your thinking and teach Tark what’s right.",
-              "तर्क जानबूझकर गलतियाँ करता है। गलती पहचानें, कारण समझाएँ और तर्क को सही जवाब सिखाएँ।",
-              "Tark kabhi jaanboojh kar galti karta hai. Glitch pakdo, apni reasoning batao aur Tark ko sikhao.",
-            )}
-          </p>
-          <div className="row">
-            <button
-              className="primary"
-              onClick={() => go(p.setup ? "Home" : "Welcome")}
-            >
-              {L("Start learning", "सीखना शुरू करें", "Shuru karo")} <ArrowRight />
-            </button>
-            <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
-              <Play />
-              Try 60-Second Demo
-            </button>
-          </div>
-          {accessPanel()}
-        </div>
-        <div className="art">
-          <span className="scribble">√25</span>
-          <span className="scribble">x²</span>
-          <span className="scribble">±</span>
-          <b>✦</b>
-          <b>✧</b>
-          <Tark mood={example ? "surprised" : "confident"} />
-        </div>
-      </div>
-      <section className="sample">
-        <div className="between">
-          <small>
-            <ScanSearch /> QUICK CHECK
-          </small>
-          <label>Mathematics · Quadratics</label>
-        </div>
-        <div className="between">
-          <h3>
-            {L("Tark says", "तर्क कहता है", "Tark kehta hai")} “
-            {formula("x² = 25")}{" "}
-            {L(
-              "has only one solution",
-              "का सिर्फ एक हल है",
-              "ka sirf ek solution hai",
-            )}
-            , {formula("x = 5")}.”
-          </h3>
-          {!example ? (
-            chips(
-              [
-                <>
-                  <Check />
-                  Trust
-                </>,
-                <>
-                  <X />
-                  Doubt
-                </>,
-              ],
-              -1,
-              (i) => (example = i ? "Good catch!" : "Look again."),
-            )
-          ) : (
-            <button
-              onClick={() => {
-                example = "";
-                render();
-              }}
-            >
-              <RotateCcw />
-              Reset
-            </button>
+    <div className="landing">
+      <div className="landing-main">
+        <h1>
+          {L(
+            "Think smarter than AI.",
+            "AI से बेहतर सोचो।",
+            "AI se smarter socho.",
           )}
+        </h1>
+        <p className="landing-lead">
+          {L(
+            "Spot flawed Class 10 maths and science claims. Explain why.",
+            "कक्षा 10 गणित और विज्ञान की गलतियाँ पकड़ें और कारण समझाएँ।",
+            "Class 10 maths aur science ke galat claims pakdo aur reason samjhao.",
+          )}
+        </p>
+        <div className="landing-actions">
+          <button
+            className="primary"
+            onClick={() => go(p.setup ? "Home" : "Welcome")}
+          >
+            {L("Start learning", "सीखना शुरू करें", "Shuru karo")} <ArrowRight />
+          </button>
+          <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
+            {L("Try 60-second demo", "60-सेकंड डेमो", "60-sec demo")}
+          </button>
         </div>
-        {example && (
-          <p className="green">
-            {example} (−5)² = 25 too. Both +5 and −5 work.
-          </p>
-        )}
-      </section>
-      <footer>
-        Powered by <SarvamLogo />
+        {accessPanel()}
+      </div>
+      <footer className="landing-footer">
+        <span>Powered by</span>
+        <SarvamLogo />
       </footer>
-    </>
+    </div>
   );
 }
 
@@ -1984,9 +1920,15 @@ function render() {
       <header inert={!!busy}>
         <nav>
           <button className="logo" onClick={() => go("landing")}>
-            <span>
-              <i />
-              <i />
+            <span className="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+                <path
+                  d="M6 7h12M12 7v11"
+                  stroke="currentColor"
+                  strokeWidth="2.75"
+                  strokeLinecap="square"
+                />
+              </svg>
             </span>
             Tark
           </button>
@@ -2058,11 +2000,14 @@ function render() {
           </div>
         </nav>
       </header>
-      <main>
+      <main className={land ? "is-landing" : ""}>
         <fieldset disabled={!!busy}>{content()}</fieldset>
         {!land && (
-          <footer>
-            Powered by <SarvamLogo /> <span>•</span> Guest
+          <footer className="app-footer">
+            <span>Powered by</span>
+            <SarvamLogo />
+            <span className="sep">·</span>
+            <span>Guest</span>
           </footer>
         )}
       </main>
