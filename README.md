@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://tark-weld-rho.vercel.app/">
-    <img src="assets/tark-banner.svg?v=2" alt="Tark: Think smarter than AI." width="100%" />
+    <img src="assets/banner.svg" alt="Tark: Think smarter than AI." width="100%" />
   </a>
 </p>
 
