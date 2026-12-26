@@ -1,4 +1,4 @@
-export function TarkLogo({ size = 24 }: { size?: number }) {
+export function TarkLogo({ size = 34 }: { size?: number }) {
   return (
     <svg
       className="tark-mark"
@@ -10,10 +10,13 @@ export function TarkLogo({ size = 24 }: { size?: number }) {
     >
       <polygon
         fill="var(--logo-a)"
-        points="4,4 26.6,4 12,18.6 12,12 4,12"
+        points="2,2 28,2 11.5,18.5 11.5,11 2,11"
       />
-      <polygon fill="var(--logo-b)" points="28,5.4 28,12 21.4,12" />
-      <polygon fill="var(--logo-b)" points="20,13.4 20,28 12,28 12,21.4" />
+      <polygon fill="var(--logo-b)" points="30,4 30,11 23,11" />
+      <polygon
+        fill="var(--logo-b)"
+        points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"
+      />
     </svg>
   );
 }

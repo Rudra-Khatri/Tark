@@ -1923,7 +1923,7 @@ function render() {
       <header inert={!!busy}>
         <nav>
           <button className="logo" onClick={() => go("landing")}>
-            <TarkLogo size={24} />
+            <TarkLogo size={34} />
             <span>Tark</span>
           </button>
           {!land && (

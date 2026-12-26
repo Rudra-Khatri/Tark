@@ -26,7 +26,7 @@
   --good: #69b578;
   --bad: #dc766a;
   --logo-a: #d0db97;
-  --logo-b: #3a7d44;
+  --logo-b: #69b578;
   color-scheme: dark;
 }
 
@@ -46,7 +46,7 @@
   --good: #254d32;
   --bad: #b03a2e;
   --logo-a: #254d32;
-  --logo-b: #69b578;
+  --logo-b: #3a7d44;
   color-scheme: light;
 }
 
@@ -277,11 +277,11 @@ h3 {
 }
 
 .logo {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.03em;
   padding: 0;
-  gap: 8px;
+  gap: 10px;
   color: var(--text);
 }
 
@@ -849,11 +849,11 @@ pre {
     min-height: 64px;
   }
   .logo {
-    font-size: 18px;
+    font-size: 20px;
   }
   .tark-mark {
-    width: 21px;
-    height: 21px;
+    width: 28px;
+    height: 28px;
   }
   .tools {
     gap: 2px;
