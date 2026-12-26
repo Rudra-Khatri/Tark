@@ -39,6 +39,7 @@ import "@fontsource-variable/space-grotesk";
 import "@fontsource/jetbrains-mono/500.css";
 import "./style.css";
 import { Tark } from "./Tark";
+import { TarkLogo } from "./TarkLogo";
 import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels } from "./bank";
 import { Q, api, broken, mean, modes } from "./engine";
@@ -1922,17 +1923,8 @@ function render() {
       <header inert={!!busy}>
         <nav>
           <button className="logo" onClick={() => go("landing")}>
-            <span className="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
-                <path
-                  d="M6 7h12M12 7v11"
-                  stroke="currentColor"
-                  strokeWidth="2.75"
-                  strokeLinecap="square"
-                />
-              </svg>
-            </span>
-            Tark
+            <TarkLogo size={24} />
+            <span>Tark</span>
           </button>
           {!land && (
             <div className={"navlinks " + (menu ? "open" : "")}>

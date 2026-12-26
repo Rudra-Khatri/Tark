@@ -25,6 +25,8 @@
   --accent-ink: #181d27;
   --good: #69b578;
   --bad: #dc766a;
+  --logo-a: #d0db97;
+  --logo-b: #3a7d44;
   color-scheme: dark;
 }
 
@@ -43,6 +45,8 @@
   --accent-ink: #eff2e6;
   --good: #254d32;
   --bad: #b03a2e;
+  --logo-a: #254d32;
+  --logo-b: #69b578;
   color-scheme: light;
 }
 
@@ -277,7 +281,7 @@ h3 {
   font-weight: 700;
   letter-spacing: -0.03em;
   padding: 0;
-  gap: 9px;
+  gap: 8px;
   color: var(--text);
 }
 
@@ -285,15 +289,9 @@ h3 {
   background: none;
 }
 
-.brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: var(--accent);
-  color: var(--accent-ink);
+.tark-mark {
+  display: block;
+  flex: none;
 }
 
 /* Landing (front page) */
@@ -853,9 +851,9 @@ pre {
   .logo {
     font-size: 18px;
   }
-  .brand-mark {
-    width: 24px;
-    height: 24px;
+  .tark-mark {
+    width: 21px;
+    height: 21px;
   }
   .tools {
     gap: 2px;
