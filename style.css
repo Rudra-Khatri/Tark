@@ -516,7 +516,6 @@ button.btn-danger:hover:enabled {
   overflow: hidden;
   z-index: 0;
   padding: 7px 14px;
-  border-radius: var(--r-sm);
   color: var(--ink-2);
   font-size: 14px;
   text-decoration: none;
