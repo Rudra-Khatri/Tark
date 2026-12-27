@@ -23,10 +23,12 @@ const GREEK: Array<[string, string]> = [
   ["γ", "gamma"],
   ["δ", "delta"],
   ["Δ", "delta "],
+  ["∂", "partial "],
   ["ε", "epsilon"],
   ["ϵ", "epsilon"],
   ["λ", "lambda"],
   ["μ", "mu"],
+  ["σ'", "sigma prime"],
   ["σ", "sigma"],
   ["Σ", "sum of "],
   ["π", "pi"],
@@ -43,6 +45,7 @@ const HYPHEN_ACRONYMS: Array<[RegExp, string]> = [
   [/\bPR-AUC\b/g, "P R A U C"],
   [/\bROC-AUC\b/g, "R O C A U C"],
   [/\bF1-score\b/gi, "F 1 score"],
+  [/\blog-probs?\b/gi, (m) => (m.toLowerCase().endsWith("s") ? "log probabilities" : "log probability")] as any,
 ];
 
 const ACRONYMS: Array<[RegExp, string]> = [
@@ -51,6 +54,7 @@ const ACRONYMS: Array<[RegExp, string]> = [
   [/\bMSE\b/g, "M S E"],
   [/\bMAE\b/g, "M A E"],
   [/\bBCE\b/g, "B C E"],
+  [/\bRMSE\b/g, "R M S E"],
   [/\bRLHF\b/g, "R L H F"],
   [/\bGRPO\b/g, "G R P O"],
   [/\bDPO\b/g, "D P O"],
@@ -59,6 +63,7 @@ const ACRONYMS: Array<[RegExp, string]> = [
   [/\bLoRA\b/g, "Lora"],
   [/\bQLoRA\b/g, "Q Lora"],
   [/\bNF4\b/g, "N F 4"],
+  [/\bFP32\b/g, "F P 32"],
   [/\bFP16\b/g, "F P 16"],
   [/\bFP8\b/g, "F P 8"],
   [/\bBF16\b/g, "B F 16"],
@@ -103,11 +108,18 @@ const ACRONYMS: Array<[RegExp, string]> = [
   [/\bLLMs\b/g, "L L Ms"],
   [/\bLLM\b/g, "L L M"],
   [/\bMLP\b/g, "M L P"],
+  [/\bCNN\b/g, "C N N"],
+  [/\bRNN\b/g, "R N N"],
+  [/\bNLP\b/g, "N L P"],
   [/\bGPUs\b/g, "G P Us"],
   [/\bGPU\b/g, "G P U"],
   [/\bCPU\b/g, "C P U"],
   [/\bTPU\b/g, "T P U"],
   [/\bAPI\b/g, "A P I"],
+  [/\bURL\b/g, "U R L"],
+  [/\bSQL\b/g, "S Q L"],
+  [/\bHTML\b/g, "H T M L"],
+  [/\bRGB\b/g, "R G B"],
   [/\bCSV\b/g, "C S V"],
   [/\bJSON\b/g, "J son"],
   [/\bPDFs\b/g, "P D Fs"],
@@ -116,6 +128,8 @@ const ACRONYMS: Array<[RegExp, string]> = [
   [/\bMRI\b/g, "M R I"],
   [/\bJPEG\b/g, "J peg"],
   [/\bRMS\b/g, "R M S"],
+  [/\bNaN\b/g, "not a number"],
+  [/\bOOM\b/g, "out of memory"],
   [/\bLR\b/g, "learning rate"],
   [/\bKL\b/g, "K L"],
   [/\bML\b/g, "M L"],
@@ -125,6 +139,46 @@ const ACRONYMS: Array<[RegExp, string]> = [
   [/\bIDs\b/g, "I Ds"],
   [/\bID\b/g, "I D"],
 ];
+
+function speakAbbreviations(s: string, hindi: boolean): string {
+  return (
+    s
+      // Latin & prose abbreviations MUST run BEFORE dotted-identifier / decimal rules
+      .replace(/\be\.\s*g\.?(?=\s|,|;|:|\)|$)/gi, hindi ? "jaise," : "for example,")
+      .replace(/\bi\.\s*e\.?(?=\s|,|;|:|\)|$)/gi, hindi ? "yaani," : "that is,")
+      .replace(/\bet\s+al\.?(?=\s|,|;|:|\)|$)/gi, "and others")
+      .replace(/\betc\.(?=\s|,|;|:|\)|$)/gi, hindi ? "aadi" : "etcetera")
+      .replace(/\betc\b/gi, hindi ? "aadi" : "etcetera")
+      .replace(/\bvs\.(?=\s|$)/gi, "versus")
+      .replace(/\bvs\b/gi, "versus")
+      .replace(/\bcf\.(?=\s)/gi, "compare")
+      .replace(/\bapprox\.?(?=\s|$)/gi, hindi ? "lagbhag" : "approximately")
+      .replace(/\bavg\.?(?=\s|$)/gi, "average")
+      .replace(/\bstd\.?(?=\s|,|;|:|\)|$)/g, "standard deviation")
+      .replace(/\bw\/o\b/gi, "without")
+      .replace(/\bw\//gi, "with ")
+      .replace(/\bn\/a\b/gi, "not applicable")
+      .replace(/\bfig\.(?=\s*\d)/gi, "figure")
+      .replace(/\beq\.(?=\s*\d)/gi, "equation")
+      .replace(/\bsec\.(?=\s*\d)/gi, "section")
+      .replace(/\bno\.(?=\s*\d)/gi, "number")
+      .replace(/\bvol\.(?=\s*\d)/gi, "volume")
+      .replace(/\bch\.(?=\s*\d)/gi, "chapter")
+      .replace(/\bseq\s+len\b/gi, "sequence length")
+      .replace(/\bparams\b/gi, "parameters")
+      .replace(/\bparam\b/gi, "parameter")
+      .replace(/\bctx\b/gi, "context")
+      .replace(/\bprobs\b/gi, "probabilities")
+      .replace(/\bprob\b/gi, "probability")
+      .replace(/\bvals\b/gi, "values")
+      .replace(/\bval\b/gi, "validation")
+      .replace(/\bidx\b/gi, "index")
+      .replace(/\bevals\b/gi, "evaluations")
+      .replace(/(?<!\.)\beval\b(?!\s*\()/gi, "evaluation")
+      .replace(/\bP(\d{2})\s*\/\s*P(\d{2})\b/g, "P $1 and P $2")
+      .replace(/\bP(90|95|99|50)\b/g, "P $1")
+  );
+}
 
 function speakLatex(expr: string): string {
   return expr
@@ -165,7 +219,7 @@ function speakLatex(expr: string): string {
 function speakCodeIdentifiers(s: string): string {
   return (
     s
-      // Strip inline Python comments into a spoken pause
+      // Strip inline Python comments into a natural pause
       .replace(/\s+#\s*/g, ", ")
       // Common PyTorch / ML calls & dotted attributes
       .replace(/\btorch\.no_grad\(\)/g, "torch no grad")
@@ -177,14 +231,17 @@ function speakCodeIdentifiers(s: string): string {
       .replace(/\boptimizer\.zero_grad\(\)/g, "optimizer dot zero grad")
       .replace(/\boptimizer\.step\(\)/g, "optimizer dot step")
       .replace(/\bloss\.backward\(\)/g, "loss dot backward")
-      .replace(/\bmodel\.eval\(\)/g, "model dot eval")
-      .replace(/\bmodel\.train\(\)/g, "model dot train")
+      .replace(/\bmodel\.eval\(\)/g, "model dot eval mode")
+      .replace(/\bmodel\.train\(\)/g, "model dot train mode")
       .replace(/\.requires_grad_\(\s*False\s*\)/g, " freeze gradients")
+      .replace(/\.requires_grad\s*=\s*True\b/g, " requires grad true")
       .replace(/\.masked_fill\(/g, " masked fill of ")
       .replace(/\bref_model\b/g, "reference model")
       .replace(/\bd_model\b/g, "d model")
       .replace(/\bd_k\b/g, "d sub k")
       .replace(/\bv_t\b/g, "v sub t")
+      .replace(/\bnum_classes\b/g, "number of classes")
+      .replace(/\binput_ids\b/g, "input I Ds")
       .replace(/\baccum_steps\b/g, "accumulation steps")
       .replace(/\btop_p\b/g, "top p")
       .replace(/\btop_k\b/g, "top k")
@@ -199,11 +256,31 @@ function speakCodeIdentifiers(s: string): string {
       .replace(/\[1:\]/g, " from index 1 onward")
       // Dotted identifiers (e.g. x.shape, a.mean, (x).mean())
       .replace(/\)\.([A-Za-z_][A-Za-z0-9_]*)/g, ") dot $1")
-      .replace(/\b([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)/g, "$1 dot $2")
+      .replace(
+        /\b([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)/g,
+        "$1 dot $2",
+      )
       // Snake_case identifiers
       .replace(/\b([a-zA-Z]+)_([a-zA-Z0-9_]+)\b/g, (_, a, b) =>
         `${a} ${b.replaceAll("_", " ")}`,
       )
+      // Function-call English phrasing before stripping parens
+      .replace(/\bO\(\s*N²\s*\)/g, "big O of N squared")
+      .replace(/\bO\(\s*log\s*N\s*\)/gi, "big O of log N")
+      .replace(/\bO\(\s*([^)]+)\s*\)/g, "big O of $1")
+      .replace(/\bln\(\s*([^)]+)\s*\)/g, "natural log of $1")
+      .replace(/\blog\(\s*([^)]+)\s*\)/g, "log of $1")
+      .replace(/\bsqrt\(\s*([^)]+)\s*\)/g, "square root of $1")
+      .replace(/\bexp\(\s*([^)]+)\s*\)/g, "e to the $1")
+      .replace(/\bsoftmax\(\s*([^)]+)\s*\)/g, "softmax of $1")
+      .replace(/\bmax\(\s*([^)]+)\s*\)/g, "max of $1")
+      .replace(/\bmin\(\s*([^)]+)\s*\)/g, "min of $1")
+      .replace(/\brange\(\s*([^)]+)\s*\)/g, "range of $1")
+      .replace(/\bsqueeze\(\s*([^)]+)\s*\)/g, "squeeze $1")
+      .replace(/σ'\(\s*([^)]+)\s*\)/g, "sigma prime of $1")
+      .replace(/\b([fFgGhH])\(\s*([xtn])\s*\)/g, "$1 of $2")
+      // Single-element tuple shape: (32,) -> 32
+      .replace(/\(\s*(\d+)\s*,\s*\)/g, "$1")
       .replace(/\(\s*\)/g, "")
   );
 }
@@ -223,17 +300,15 @@ function expandMagnitude(num: string, unit: string): string {
   return `${num} ${word}`;
 }
 
-function speakDecimal(intPart: string, fracPart: string, hindi: boolean): string {
-  const pt = hindi ? " point " : " point ";
-  // Spell decimals with leading zeros or 3+ digits digit-by-digit ("0.01" -> "0 point 0 1")
+function speakDecimal(intPart: string, fracPart: string): string {
   if (fracPart.startsWith("0") || fracPart.length >= 3) {
-    return `${intPart}${pt}${[...fracPart].join(" ")}`;
+    return `${intPart} point ${[...fracPart].join(" ")}`;
   }
-  return `${intPart}${pt}${fracPart}`;
+  return `${intPart} point ${fracPart}`;
 }
 
 /**
- * Converts ML, math, numeric-range, symbol, LaTeX, and code notation
+ * Converts ML, math, abbreviations, numeric ranges, symbols, LaTeX, and code
  * into natural human-spoken phrasing before sending text to TTS.
  */
 export function toSpokenText(raw: string, hindi = false): string {
@@ -243,6 +318,7 @@ export function toSpokenText(raw: string, hindi = false): string {
 
   let s = raw
     .replace(/\r?\n+/g, ". ")
+    .replace(/…|\.{3,}/g, ", ")
     // Power operator before stripping markdown asterisks
     .replace(/\*\*\s*2\b/g, " squared")
     .replace(/\*\*\s*3\b/g, " cubed")
@@ -253,12 +329,15 @@ export function toSpokenText(raw: string, hindi = false): string {
     .replace(/[“”]/g, '"')
     .replace(/[’‘]/g, "'");
 
-  // Hyphenated acronyms before prose hyphen stripping
+  // Abbreviations FIRST so "e.g." / "i.e." / "vs." / "std" never hit dotted-code regex
+  s = speakAbbreviations(s, hindi);
+
+  // Hyphenated acronyms / compounds before prose hyphen stripping
   for (const [re, spoken] of HYPHEN_ACRONYMS) {
-    s = s.replace(re, spoken);
+    s = s.replace(re, spoken as any);
   }
 
-  // Code/PyTorch expressions before generic operator rewrites
+  // Code / PyTorch expressions before generic operator rewrites
   s = speakCodeIdentifiers(s);
 
   // Explicit tensor / math shorthand patterns
@@ -273,13 +352,15 @@ export function toSpokenText(raw: string, hindi = false): string {
     .replace(/([A-Za-z0-9.]+)\s*\^\s*\(\s*([^)]+)\s*\)/g, "$1 to the power of $2")
     .replace(/([A-Za-z0-9.]+)\s*\^\s*([−-]?[A-Za-z0-9]+)/g, "$1 to the power of $2")
     .replace(/Δ\s*W/g, "delta W")
+    .replace(/\bdL\s*\/\s*dx\b/g, "d L by d x")
+    .replace(/\b2MKN\b/g, "2 times M times K times N")
     .replace(
       /√\s*([A-Za-z0-9_]+(?:\s+sub\s+[A-Za-z0-9]+)?)/g,
       "square root of $1",
     )
     .replace(/√/g, "square root of ");
 
-  // Superscripts (x², N², 10⁻⁶, etc.)
+  // Superscripts (x², N², 10⁻⁶, 0.25¹⁰)
   s = s
     .replace(/²/g, " squared")
     .replace(/³/g, " cubed")
@@ -332,9 +413,13 @@ export function toSpokenText(raw: string, hindi = false): string {
     .replace(/\b(\d+(?:\.\d+)?)\s*GiB\b/g, "$1 gibibytes")
     .replace(/\b(\d+(?:\.\d+)?)\s*GB\b/g, "$1 gigabytes")
     .replace(/\b(\d+(?:\.\d+)?)\s*MB\b/g, "$1 megabytes")
+    .replace(/\b(\d+(?:\.\d+)?)\s*KB\b/g, "$1 kilobytes")
+    .replace(/\b(\d+(?:\.\d+)?)\s*TB\b/g, "$1 terabytes")
     .replace(/\b(\d+(?:\.\d+)?)([kKmMbBtT])\b(?![a-zA-Z])/g, (_, n, u) =>
       expandMagnitude(n, u),
-    );
+    )
+    // Spaced algebra coefficients (2P, 2d, 2D, 3D)
+    .replace(/\b(\d+)([dDP])\b/g, "$1 $2");
 
   // Percentages
   s = s.replace(/(\d+(?:\.\d+)?)\s*%/g, hindi ? "$1 pratishat" : "$1 percent");
@@ -344,7 +429,15 @@ export function toSpokenText(raw: string, hindi = false): string {
     s = s.replaceAll(sym, word);
   }
 
-  // Ratios, A/B, spaced division, parenthesized division, and word slashes
+  // Spoken common fractions before general ratios
+  s = s
+    .replace(/(?<![\d.])1\s*\/\s*2(?![\d.])/g, "one half")
+    .replace(/(?<![\d.])1\s*\/\s*3(?![\d.])/g, "one third")
+    .replace(/(?<![\d.])2\s*\/\s*3(?![\d.])/g, "two thirds")
+    .replace(/(?<![\d.])1\s*\/\s*4(?![\d.])/g, "one quarter")
+    .replace(/(?<![\d.])3\s*\/\s*4(?![\d.])/g, "three quarters");
+
+  // Ratios, A/B, spaced/parenthesized division, and word slashes
   s = s
     .replace(/\b(\d+)\s*\/\s*(\d+)\b/g, "$1 to $2")
     .replace(/\bA\/B\b/g, "A B")
@@ -356,15 +449,18 @@ export function toSpokenText(raw: string, hindi = false): string {
     .replace(/\s*\/\s*/g, " over ");
 
   // Explicit decimals so TTS never swallows "." as a sentence pause
-  // (e.g. "0.2" -> "0 point 2", "0.01" -> "0 point 0 1")
-  s = s.replace(/\b(\d+)\.(\d+)\b/g, (_, a, b) => speakDecimal(a, b, hindi));
+  s = s.replace(/\b(\d+)\.(\d+)\b/g, (_, a, b) => speakDecimal(a, b));
 
-  // Math & comparison operators
+  // Math, symbols, & comparison operators
   s = s
     .replace(/−∞|-∞|\binf\b/g, (m) =>
       m.startsWith("−") || m.startsWith("-") ? "negative infinity" : "infinity",
     )
     .replace(/∞/g, "infinity")
+    .replace(/#(\d+)/g, "number $1")
+    .replace(/\s*&\s*/g, " and ")
+    .replace(/\s*@\s*/g, " at ")
+    .replace(/=>/g, hindi ? " deta hai " : " gives ")
     .replace(/==/g, " equals ")
     .replace(/!=|≠/g, " is not equal to ")
     .replace(/<=|≤/g, " less than or equal to ")
@@ -383,7 +479,7 @@ export function toSpokenText(raw: string, hindi = false): string {
     .replace(/\s+[−-]\s+/g, " minus ")
     .replace(/−/g, " minus ")
     .replace(/=/g, " equals ")
-    .replace(/\s+\+\s+/g, " plus ")
+    .replace(/\s*\+\s*/g, " plus ")
     .replace(/\s+<\s+/g, " less than ")
     .replace(/\s+>\s+/g, " greater than ")
     // Em/en-dash prose pauses
@@ -403,6 +499,7 @@ export function toSpokenText(raw: string, hindi = false): string {
     .replace(/\s+([,.!?;:])/g, "$1")
     .replace(/,\s*,+/g, ", ")
     .replace(/\.\s*\.+/g, ". ")
+    .replace(/,\s*\./g, ".")
     .replace(/^\s*[,;.]+\s*/, "")
     .replace(/\s{2,}/g, " ")
     .trim();

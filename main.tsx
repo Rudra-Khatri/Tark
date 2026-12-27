@@ -42,6 +42,7 @@ import "./style.css";
 import { Tark } from "./Tark";
 import { LossSurface } from "./LossSurface";
 import { ProofLoupe } from "./ProofLoupe";
+import { Tutorial } from "./Tutorial";
 import { TarkLogo } from "./TarkLogo";
 import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
@@ -72,6 +73,7 @@ const blankProfile = () => ({
   goal: "Core intuition",
   speed: 1,
   light: true,
+  tourDone: false,
   themeV: THEME_VERSION,
 });
 
@@ -170,6 +172,7 @@ let authInfo = "";
 let authCooldown = 0;
 let authTimer: any = null;
 let showSignOut = false;
+let showTour = false;
 let byokDraft = "";
 
 const L = (en: string, hi: string, mix = en) => [en, hi, mix][p.lang];
@@ -513,6 +516,9 @@ function go(s: string) {
   if (enteringHome && dashRevealPending) {
     dashRevealPending = false;
     triggerDashSkeleton(420);
+    if (!p.tourDone && !history().length) {
+      showTour = true;
+    }
   }
   render();
   window.scrollTo(0, 0);
@@ -3033,6 +3039,17 @@ function auth() {
   );
 }
 
+function finishTour(startDemoAfter = false) {
+  showTour = false;
+  p.tourDone = true;
+  save();
+  if (startDemoAfter) {
+    start(0, "Demo", bank.slice(0, 2));
+  } else {
+    render();
+  }
+}
+
 function profile() {
   const setup = screenName === "Welcome";
   const hasByok = !!getByok();
@@ -3042,6 +3059,26 @@ function profile() {
         <h2>{setup ? "Make Tark yours" : "Settings & accessibility"}</h2>
         <p>Configure language, track focus, voice, and your Sarvam API key.</p>
       </div>
+      {!setup && (
+        <div className="surface-panel">
+          <div className="between">
+            <div>
+              <h4>Interactive tutorial</h4>
+              <p className="profile-line">
+                Walk through Tark's critique loop, rubric, confidence tracking, and modes.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                showTour = true;
+                render();
+              }}
+            >
+              <Play /> Replay tour
+            </button>
+          </div>
+        </div>
+      )}
       {!setup && (
         <div className="surface-panel">
           <div className="between">
@@ -3584,9 +3621,12 @@ function home() {
           {h.length === 0 && (
             <button
               className="home-index-link"
-              onClick={() => start(0, "Demo", bank.slice(0, 2))}
+              onClick={() => {
+                showTour = true;
+                render();
+              }}
             >
-              <Play /> Try 60s demo
+              <Play /> Take tour
             </button>
           )}
           {h.length > 0 && activeTab === "recent" && (
@@ -4522,6 +4562,18 @@ function render() {
             </div>
           </div>
         </div>
+      )}
+      {showTour && !dashHolding && !inDemo && !isAuth && !land && (
+        <Tutorial
+          lang={p.lang}
+          onLangChange={(nextLang) => {
+            p.lang = nextLang;
+            save();
+            render();
+          }}
+          onComplete={() => finishTour(false)}
+          onStartDemo={() => finishTour(true)}
+        />
       )}
     </>,
   );
