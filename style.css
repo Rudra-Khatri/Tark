@@ -1867,13 +1867,13 @@ textarea:focus {
 }
 
 .sb-link svg {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   color: var(--ink-3);
 }
 
 .sb-link:hover:enabled {
-  background: var(--surface-subtle);
+  background: transparent;
   border-color: transparent;
   color: var(--ink);
 }
@@ -1883,14 +1883,15 @@ textarea:focus {
 }
 
 .sb-link.is-active {
-  background: var(--surface-subtle);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
   color: var(--ink);
-  font-weight: 600;
-  box-shadow: inset 2.5px 0 0 var(--accent);
+  font-weight: 700;
 }
 
 .sb-link.is-active svg {
-  color: var(--accent);
+  color: var(--ink);
 }
 
 .sidebar-bottom {
@@ -3122,7 +3123,7 @@ summary {
 
   .sb-link.is-active {
     background: transparent;
-    box-shadow: inset 0 2px 0 var(--accent);
+    box-shadow: none;
   }
 
   .app-main {

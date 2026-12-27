@@ -3704,6 +3704,62 @@ function notes() {
   );
 }
 
+function ActiveNavIcon({ name }: { name: string }) {
+  if (name === "Home") {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12.68 2.86a1 1 0 0 0-1.36 0l-8.1 7.42A1 1 0 0 0 3 11.02V20a2 2 0 0 0 2 2h4.25v-5.75A1.25 1.25 0 0 1 10.5 15h3a1.25 1.25 0 0 1 1.25 1.25V22H19a2 2 0 0 0 2-2v-8.98a1 1 0 0 0-.32-.74l-8-7.42Z" />
+      </svg>
+    );
+  }
+  if (name === "Practice") {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z"
+        />
+        <circle cx="12" cy="12" r="3.6" />
+      </svg>
+    );
+  }
+  if (name === "Notebook") {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M6.8 2.5A2.8 2.8 0 0 0 4 5.3v13.4a2.8 2.8 0 0 0 2.8 2.8h10.4a2.8 2.8 0 0 0 2.8-2.8V5.3a2.8 2.8 0 0 0-2.8-2.8H6.8ZM8 7.5a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1Zm0 4a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1Zm1 3a1 1 0 1 0 0 2h3.5a1 1 0 1 0 0-2H9Z"
+        />
+      </svg>
+    );
+  }
+  if (name === "Memory") {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M9.5 3.2A3.1 3.1 0 0 0 6.5 5.6a3 3 0 0 0-2.3 2.9c0 .4.08.78.23 1.13A3.2 3.2 0 0 0 3 12.3a3.2 3.2 0 0 0 1.4 2.65A3.1 3.1 0 0 0 7.2 19a3.1 3.1 0 0 0 4 1.65V4.05A3.1 3.1 0 0 0 9.5 3.2Z" />
+        <path d="M14.5 3.2a3.1 3.1 0 0 0-1.7.85v16.6A3.1 3.1 0 0 0 16.8 19a3.1 3.1 0 0 0 2.8-4.05A3.2 3.2 0 0 0 21 12.3a3.2 3.2 0 0 0-1.43-2.67c.15-.35.23-.73.23-1.13a3 3 0 0 0-2.3-2.9 3.1 3.1 0 0 0-3-2.4Z" />
+      </svg>
+    );
+  }
+  if (name === "Notes") {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12.74 3.06a1 1 0 0 0-1.48 0l-4.5 5a1 1 0 0 0 .74 1.67h2.75v4.97a1.75 1.75 0 1 0 3.5 0V9.73h2.75a1 1 0 0 0 .74-1.67l-4.5-5Z" />
+        <path d="M4.2 15.2a1.1 1.1 0 0 1 1.1 1.1v1.4a1.2 1.2 0 0 0 1.2 1.2h11a1.2 1.2 0 0 0 1.2-1.2v-1.4a1.1 1.1 0 1 1 2.2 0v1.4a3.4 3.4 0 0 1-3.4 3.4h-11a3.4 3.4 0 0 1-3.4-3.4v-1.4a1.1 1.1 0 0 1 1.1-1.1Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="3.8" y="12.5" width="4.2" height="8" rx="1.4" />
+      <rect x="9.9" y="3.5" width="4.2" height="17" rx="1.4" />
+      <rect x="16" y="8.2" width="4.2" height="12.3" rx="1.4" />
+    </svg>
+  );
+}
+
 const navItems: { key: string; label: string; Icon: any; hideSm?: boolean }[] = [
   { key: "Home", label: "Home", Icon: House },
   { key: "Practice", label: "Practice", Icon: Target },
@@ -3891,21 +3947,25 @@ function render() {
               </button>
             </div>
             <nav className="sidebar-nav">
-              {navItems.map(({ key, label, Icon, hideSm }) => (
-                <button
-                  key={key}
-                  aria-label={label}
-                  className={
-                    "sb-link" +
-                    (key === screenName ? " is-active" : "") +
-                    (hideSm ? " sb-link-hide-sm" : "")
-                  }
-                  onClick={() => go(key)}
-                >
-                  <Icon />
-                  <span>{label}</span>
-                </button>
-              ))}
+              {navItems.map(({ key, label, Icon, hideSm }) => {
+                const active = key === screenName;
+                return (
+                  <button
+                    key={key}
+                    aria-label={label}
+                    aria-current={active ? "page" : undefined}
+                    className={
+                      "sb-link" +
+                      (active ? " is-active" : "") +
+                      (hideSm ? " sb-link-hide-sm" : "")
+                    }
+                    onClick={() => go(key)}
+                  >
+                    {active ? <ActiveNavIcon name={key} /> : <Icon />}
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </nav>
             <div className="sidebar-bottom">
               {(quotaLoading || dashHolding) && !getByok() ? (
