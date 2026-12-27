@@ -95,6 +95,7 @@ let hosted = false;
 let dailyLimit = 0;
 let dailyRemaining = 0;
 let quotaScope: "account" | "guest" = "guest";
+let quotaLoading = true;
 let quotaSeq = 0;
 
 onQuota((lim, rem) => {
@@ -106,6 +107,7 @@ onQuota((lim, rem) => {
 
 async function refreshQuota(expectAccount = !!userEmail, retries = 1) {
   const seq = ++quotaSeq;
+  quotaLoading = true;
   try {
     const r = await api("state");
     if (seq !== quotaSeq) return;
@@ -113,18 +115,25 @@ async function refreshQuota(expectAccount = !!userEmail, retries = 1) {
     dailyLimit = Number(r.dailyLimit) || 0;
     dailyRemaining = Number(r.dailyRemaining) || 0;
     quotaScope = r.quotaScope === "account" ? "account" : "guest";
-    render();
     if (expectAccount && quotaScope !== "account" && retries > 0) {
       setTimeout(() => {
         if (seq === quotaSeq && userEmail) refreshQuota(true, retries - 1);
       }, 500);
+      render();
+      return;
     }
+    quotaLoading = false;
+    render();
   } catch {
-    if (seq === quotaSeq && retries > 0) {
+    if (seq !== quotaSeq) return;
+    if (retries > 0) {
       setTimeout(() => {
         if (seq === quotaSeq) refreshQuota(expectAccount, retries - 1);
       }, 600);
+      return;
     }
+    quotaLoading = false;
+    render();
   }
 }
 let userEmail = "";
@@ -310,6 +319,10 @@ async function handleAuthSubmit() {
         return;
       }
       authSuccess = true;
+      quotaScope = "guest";
+      dailyLimit = 0;
+      dailyRemaining = 0;
+      quotaLoading = true;
       refreshQuota(true, 2);
       render();
       setTimeout(() => {
@@ -336,6 +349,10 @@ async function handleAuthSubmit() {
         return;
       }
       authSuccess = true;
+      quotaScope = "guest";
+      dailyLimit = 0;
+      dailyRemaining = 0;
+      quotaLoading = true;
       refreshQuota(true, 2);
       render();
       setTimeout(() => {
@@ -352,6 +369,10 @@ async function handleAuthSubmit() {
     }
     authSuccess = true;
     stopAuthTimer();
+    quotaScope = "guest";
+    dailyLimit = 0;
+    dailyRemaining = 0;
+    quotaLoading = true;
     refreshQuota(true, 2);
     render();
     setTimeout(() => {
@@ -2832,7 +2853,143 @@ function picker() {
   );
 }
 
+function homeSkeleton() {
+  const barHeights = ["30%", "52%", "24%", "68%", "40%", "28%", "84%"];
+  return (
+    <div
+      className="home-grid"
+      role="status"
+      aria-busy="true"
+      aria-label="Loading dashboard"
+    >
+      <div className="home-feed">
+        <div className="home-header">
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <span className="skel skel-title" />
+            <span className="skel skel-sub skel-d1" />
+          </div>
+          <div className="home-cta-row">
+            <span className="skel skel-btn skel-d1" />
+            <span className="skel skel-btn-sm skel-d2" />
+          </div>
+        </div>
+
+        <div className="home-tabs" aria-hidden="true">
+          <span className="skel skel-tab" />
+          <span className="skel skel-tab skel-d1" style={{ width: 92 }} />
+        </div>
+
+        <article className="featured-claim" aria-hidden="true">
+          <div className="claim-meta">
+            <span className="skel skel-meta-l" />
+            <span className="skel skel-meta-r skel-d1" />
+          </div>
+          <span className="skel skel-q1 skel-d1" />
+          <span className="skel skel-q2 skel-d2" />
+          <span className="skel is-red skel-redline skel-d2" />
+          <div className="claim-actions">
+            <span className="skel skel-btn skel-d3" style={{ width: 176 }} />
+            <span className="skel skel-meta-r skel-d4" />
+          </div>
+        </article>
+
+        <div className="mode-strip" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <div className="mode-tile" key={i}>
+              <span className={"skel skel-icon skel-d" + i} />
+              <span className={"skel skel-mode-lbl skel-d" + i} />
+            </div>
+          ))}
+        </div>
+
+        <div className="log-section" aria-hidden="true">
+          <span
+            className="skel skel-meta-r skel-d1"
+            style={{ marginBottom: 12, height: 15 }}
+          />
+          <div className="log-list">
+            {[0, 1, 2].map((i) => (
+              <div className="log-row" key={i}>
+                <div style={{ flex: 1 }}>
+                  <span className={"skel skel-log-title skel-d" + (i + 1)} />
+                  <span className={"skel skel-log-sub skel-d" + (i + 1)} />
+                </div>
+                <span className={"skel skel-score skel-d" + (i + 2)} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <aside className="home-rail" aria-hidden="true">
+        <div className="rail-block">
+          <div className="rail-head">
+            <span className="skel skel-pill" style={{ width: 52 }} />
+            <span className="skel skel-pill" style={{ width: 38 }} />
+          </div>
+          <div>
+            <span className="skel skel-xp skel-d1" />
+            <span className="skel skel-xp-sub skel-d2" />
+          </div>
+          <div className="week-bars">
+            {barHeights.map((h, i) => (
+              <div className="week-col" key={i}>
+                <div className="week-track">
+                  <i
+                    className={"skel skel-wbar skel-d" + (i % 4)}
+                    style={{ height: h }}
+                  />
+                </div>
+                <span className="skel" style={{ width: 8, height: 10 }} />
+              </div>
+            ))}
+          </div>
+          <div className="row">
+            <span className="skel skel-btn skel-d2" style={{ flex: 1, height: 38 }} />
+            <span className="skel skel-btn-sm skel-d3" style={{ width: 64, height: 38 }} />
+          </div>
+        </div>
+
+        <div className="rail-block">
+          <span className="skel skel-meta-r skel-d1" style={{ width: 96 }} />
+          <div className="quick-topics">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div className="quick-topic-btn" key={i}>
+                <span
+                  className={"skel skel-row-l skel-d" + (i % 4)}
+                  style={{ width: [62, 50, 76, 68, 74, 66][i] + "%" }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rail-block">
+          <div className="rail-head">
+            <span className="skel skel-pill" style={{ width: 74 }} />
+            <span className="skel skel-pill skel-d1" />
+          </div>
+          <div className="rail-stack">
+            {[0, 1, 2, 3].map((i) => (
+              <div className="rail-stack-row" key={i}>
+                <span className={"skel skel-row-s skel-d" + i} />
+                <span
+                  className={"skel skel-row-s skel-d" + (i + 1)}
+                  style={{ width: 88 }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
 function home() {
+  if (quotaLoading && homeTab === "focus") {
+    return homeSkeleton();
+  }
   const { due, by, acc, master, xp } = stats();
   const h = history();
   const t = by.at(-1)?.t ?? p.t;
@@ -2847,7 +3004,7 @@ function home() {
     { name: "Fine-tuning & adapters", t: 12 },
   ];
   return (
-    <div className="home-grid">
+    <div className="home-grid home-reveal">
       <div className="home-feed">
         <div className="home-header">
           <div>
@@ -3127,13 +3284,17 @@ function home() {
           <div className="rail-head">
             <h4>Sarvam AI</h4>
             <button className="link-btn" onClick={() => go("Settings")}>
-              <small>
-                {getByok()
-                  ? "BYOK"
-                  : hosted && dailyLimit
-                    ? `${dailyRemaining}/${dailyLimit}`
-                    : "Settings"}
-              </small>
+              {quotaLoading && !getByok() ? (
+                <span className="skel skel-pill" aria-label="Loading quota" />
+              ) : (
+                <small>
+                  {getByok()
+                    ? "BYOK"
+                    : hosted && dailyLimit
+                      ? `${dailyRemaining}/${dailyLimit}`
+                      : "Settings"}
+                </small>
+              )}
             </button>
           </div>
           <div className="rail-stack">
@@ -3685,24 +3846,32 @@ function render() {
               ))}
             </nav>
             <div className="sidebar-bottom">
-              {hosted && dailyLimit > 0 && (
-                <div className="sb-quota">
-                  <span>
-                    {getByok()
-                      ? "BYOK active"
-                      : `${dailyRemaining}/${dailyLimit} daily calls`}
-                  </span>
-                  <div className="sb-quota-bar">
-                    <i
-                      style={{
-                        width: getByok()
-                          ? "100%"
-                          : Math.round((dailyRemaining / dailyLimit) * 100) +
-                            "%",
-                      }}
-                    />
-                  </div>
+              {quotaLoading && !getByok() ? (
+                <div className="sb-quota" aria-hidden="true">
+                  <span className="skel skel-sb-label" />
+                  <span className="skel skel-sb-bar skel-d1" />
                 </div>
+              ) : (
+                hosted &&
+                dailyLimit > 0 && (
+                  <div className="sb-quota">
+                    <span>
+                      {getByok()
+                        ? "BYOK active"
+                        : `${dailyRemaining}/${dailyLimit} daily calls`}
+                    </span>
+                    <div className="sb-quota-bar">
+                      <i
+                        style={{
+                          width: getByok()
+                            ? "100%"
+                            : Math.round((dailyRemaining / dailyLimit) * 100) +
+                              "%",
+                        }}
+                      />
+                    </div>
+                  </div>
+                )
               )}
               <div className="sb-account-row">
                 <button
@@ -3831,6 +4000,8 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
+render();
+
 Promise.all([
   api("state"),
   authCall("me").catch(() => ({ ok: false, data: { configured: false } })),
@@ -3840,6 +4011,7 @@ Promise.all([
     dailyLimit = Number(r.dailyLimit) || 0;
     dailyRemaining = Number(r.dailyRemaining) || 0;
     quotaScope = r.quotaScope === "account" ? "account" : "guest";
+    quotaLoading = false;
     authConfigured = !!a?.data?.configured;
     if (a?.data?.authenticated && a?.data?.user?.email) {
       userEmail = String(a.data.user.email).toLowerCase();
@@ -3869,6 +4041,7 @@ Promise.all([
     render();
   })
   .catch(() => {
+    quotaLoading = false;
     error = "Local server unreachable. Changes may not persist.";
     render();
   });

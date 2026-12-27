@@ -3209,6 +3209,228 @@ summary {
   padding: 36px 0 24px;
 }
 
+/* =========================================================
+   DASHBOARD SKELETON — GPU-composited optical sweep (zero paint thrash)
+   ========================================================= */
+:root {
+  --skel-base: #e7e8e1;
+  --skel-sheen: rgba(255, 255, 255, 0.72);
+  --skel-red: #f6e4e3;
+  --skel-red-sheen: rgba(255, 255, 255, 0.55);
+}
+
+html.dark {
+  --skel-base: #1b1f27;
+  --skel-sheen: rgba(255, 255, 255, 0.085);
+  --skel-red: #2a1c1d;
+  --skel-red-sheen: rgba(240, 100, 92, 0.14);
+}
+
+.skel {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--skel-base);
+}
+
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--skel-sheen) 48%,
+    transparent 100%
+  );
+  will-change: transform;
+  animation: skelSweep 1.35s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.skel.is-red {
+  background: var(--skel-red);
+}
+
+.skel.is-red::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--skel-red-sheen) 50%,
+    transparent 100%
+  );
+}
+
+.skel-d1::after {
+  animation-delay: 0.07s;
+}
+
+.skel-d2::after {
+  animation-delay: 0.14s;
+}
+
+.skel-d3::after {
+  animation-delay: 0.21s;
+}
+
+.skel-d4::after {
+  animation-delay: 0.28s;
+}
+
+.skel-pill {
+  width: 44px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.skel-title {
+  width: min(320px, 78%);
+  height: 36px;
+  border-radius: 6px;
+}
+
+.skel-sub {
+  width: min(260px, 68%);
+  height: 15px;
+  margin-top: 10px;
+}
+
+.skel-btn {
+  width: 148px;
+  height: 40px;
+  border-radius: var(--r-sm);
+}
+
+.skel-btn-sm {
+  width: 112px;
+  height: 40px;
+  border-radius: var(--r-sm);
+}
+
+.skel-tab {
+  width: 72px;
+  height: 16px;
+  margin-bottom: 12px;
+}
+
+.skel-meta-l {
+  width: 146px;
+  height: 13px;
+}
+
+.skel-meta-r {
+  width: 124px;
+  height: 13px;
+}
+
+.skel-q1 {
+  width: 92%;
+  height: 24px;
+  margin-bottom: 8px;
+}
+
+.skel-q2 {
+  width: 68%;
+  height: 24px;
+  margin-bottom: 16px;
+}
+
+.skel-redline {
+  width: 100%;
+  height: 42px;
+  border-radius: var(--r-sm);
+  margin-bottom: 18px;
+}
+
+.skel-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.skel-mode-lbl {
+  width: 82%;
+  height: 14px;
+}
+
+.skel-log-title {
+  width: 132px;
+  height: 15px;
+}
+
+.skel-log-sub {
+  width: min(320px, 75%);
+  height: 13px;
+  margin-top: 6px;
+}
+
+.skel-score {
+  width: 64px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  flex: none;
+}
+
+.skel-xp {
+  width: 124px;
+  height: 34px;
+  border-radius: 6px;
+}
+
+.skel-xp-sub {
+  width: 148px;
+  height: 13px;
+  margin-top: 8px;
+}
+
+.skel-wbar {
+  width: 10px;
+  border-radius: 2px;
+}
+
+.skel-row-l {
+  width: 66%;
+  height: 14px;
+}
+
+.skel-row-s {
+  width: 78px;
+  height: 13px;
+}
+
+.skel-sb-label {
+  width: 112px;
+  height: 13px;
+}
+
+.skel-sb-bar {
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.home-reveal {
+  animation: dashReveal 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes skelSweep {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes dashReveal {
+  from {
+    opacity: 0.72;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
