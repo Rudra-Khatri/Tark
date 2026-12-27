@@ -97,8 +97,10 @@ let dailyRemaining = 0;
 let quotaScope: "account" | "guest" = "guest";
 
 onQuota((lim, rem) => {
+  if (dailyLimit === lim && dailyRemaining === rem) return;
   dailyLimit = lim;
   dailyRemaining = rem;
+  render();
 });
 
 function refreshQuota() {
@@ -202,6 +204,7 @@ function finishSignedIn(email: string, isNew = false) {
   authOtp = ["", "", "", "", "", ""];
   authError = "";
   authInfo = "";
+  refreshQuota();
   try {
     const savedRaw = localStorage.getItem(profileKey(userEmail));
     if (savedRaw) {
@@ -218,7 +221,6 @@ function finishSignedIn(email: string, isNew = false) {
   } catch {}
   p = blankProfile();
   save();
-  refreshQuota();
   go(isNew ? "Welcome" : "Home");
 }
 
