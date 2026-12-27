@@ -1150,7 +1150,7 @@ function landing() {
               </button>
             </div>
           </div>
-          <LossSurface />
+          <LossSurface reduceMotion={p.motion} lang={p.lang} />
         </section>
 
         <section className="example-section" id="examples">
@@ -2240,7 +2240,7 @@ function auth() {
         </div>
 
         <div className="auth-art">
-          <LossSurface />
+          <LossSurface reduceMotion={p.motion} lang={p.lang} />
           <p>{L("Catch the flaw. Prove why.", "गलती पकड़ो। कारण साबित करो।", "Galti pakdo. Reason prove karo.")}</p>
         </div>
         <div className="auth-left-credit">

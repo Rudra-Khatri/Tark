@@ -673,11 +673,54 @@ main.is-auth > fieldset {
 }
 
 .loss-surface {
-  display: block;
+  position: relative;
   width: 100%;
   --plot-line: var(--accent);
   --plot-ground: var(--canvas);
   color: var(--ink-2);
+}
+
+.loss-plot {
+  display: block;
+  width: 100%;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+
+.loss-plot:active {
+  cursor: grabbing;
+}
+
+.loss-plot:focus-visible,
+.plot-tools button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.plot-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.plot-tools svg {
+  width: 16px;
+  height: 16px;
+}
+
+.plot-tools button {
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.plot-tools button:hover:enabled {
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
 .loss-surface text {
