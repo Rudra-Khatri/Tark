@@ -1470,13 +1470,23 @@ function landing() {
                 className="hero-gate"
                 onClick={() => start(0, "Demo", bank.slice(0, 2))}
               >
+                <span className="hero-gate-bg" aria-hidden="true">
+                  <span className="hero-gate-scan" />
+                </span>
+                <span className="hero-gate-frame" aria-hidden="true" />
                 <span className="hero-gate-bars" aria-hidden="true">
+                  <i />
                   <i />
                   <i />
                   <i />
                 </span>
                 <span className="hero-gate-label">
-                  {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
+                  <span className="hero-gate-text">
+                    {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
+                  </span>
+                  <span className="hero-gate-text is-hover" aria-hidden="true">
+                    {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
+                  </span>
                 </span>
                 <span className="hero-gate-scrub" aria-hidden="true" />
               </button>
