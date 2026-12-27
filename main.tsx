@@ -2070,49 +2070,55 @@ function auth() {
                   handleAuthSubmit();
                 }}
               >
-                <input
-                  id="tark-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  aria-label="Email address"
-                  placeholder="name@domain.com"
-                  value={authEmail}
-                  onChange={(e) => {
-                    authEmail = e.target.value;
-                    authError = "";
-                    render();
-                  }}
-                />
-
-                <div className="pw-field">
+                <div className="field-group">
+                  <label htmlFor="tark-email">Email</label>
                   <input
-                    id="tark-password"
-                    type={authShowPw ? "text" : "password"}
+                    id="tark-email"
+                    type="email"
                     required
-                    minLength={isReg ? 8 : 1}
-                    maxLength={128}
-                    autoComplete={isReg ? "new-password" : "current-password"}
-                    aria-label="Password"
-                    placeholder={isReg ? "Create password (8+ chars)" : "Password"}
-                    value={authPassword}
+                    autoComplete="email"
+                    placeholder="name@domain.com"
+                    value={authEmail}
                     onChange={(e) => {
-                      authPassword = e.target.value;
+                      authEmail = e.target.value;
                       authError = "";
                       render();
                     }}
                   />
-                  <button
-                    type="button"
-                    className="pw-toggle"
-                    aria-label={authShowPw ? "Hide password" : "Show password"}
-                    onClick={() => {
-                      authShowPw = !authShowPw;
-                      render();
-                    }}
-                  >
-                    {authShowPw ? <EyeOff /> : <Eye />}
-                  </button>
+                </div>
+
+                <div className="field-group">
+                  <label htmlFor="tark-password">Password</label>
+                  <div className="pw-field">
+                    <input
+                      id="tark-password"
+                      type={authShowPw ? "text" : "password"}
+                      required
+                      minLength={isReg ? 8 : 1}
+                      maxLength={128}
+                      autoComplete={
+                        isReg ? "new-password" : "current-password"
+                      }
+                      placeholder={isReg ? "8+ chars, letter & number" : "Enter password"}
+                      value={authPassword}
+                      onChange={(e) => {
+                        authPassword = e.target.value;
+                        authError = "";
+                        render();
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="pw-toggle"
+                      aria-label={authShowPw ? "Hide password" : "Show password"}
+                      onClick={() => {
+                        authShowPw = !authShowPw;
+                        render();
+                      }}
+                    >
+                      {authShowPw ? <EyeOff /> : <Eye />}
+                    </button>
+                  </div>
                 </div>
 
                 {isReg && (
@@ -2129,25 +2135,27 @@ function auth() {
                         ))}
                       </div>
                       <span className={"s" + str.score}>
-                        {authPassword ? str.label : "8+ chars, letter & number"}
+                        {authPassword ? str.label : "Strength"}
                       </span>
                     </div>
 
-                    <input
-                      id="tark-confirm"
-                      type={authShowPw ? "text" : "password"}
-                      required
-                      maxLength={128}
-                      autoComplete="new-password"
-                      aria-label="Confirm password"
-                      placeholder="Confirm password"
-                      value={authConfirm}
-                      onChange={(e) => {
-                        authConfirm = e.target.value;
-                        authError = "";
-                        render();
-                      }}
-                    />
+                    <div className="field-group">
+                      <label htmlFor="tark-confirm">Confirm password</label>
+                      <input
+                        id="tark-confirm"
+                        type={authShowPw ? "text" : "password"}
+                        required
+                        maxLength={128}
+                        autoComplete="new-password"
+                        placeholder="Re-enter password"
+                        value={authConfirm}
+                        onChange={(e) => {
+                          authConfirm = e.target.value;
+                          authError = "";
+                          render();
+                        }}
+                      />
+                    </div>
                   </>
                 )}
 
