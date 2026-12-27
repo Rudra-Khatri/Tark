@@ -40,6 +40,7 @@ import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { Tark } from "./Tark";
 import { LossSurface } from "./LossSurface";
+import { ProofLoupe } from "./ProofLoupe";
 import { TarkLogo } from "./TarkLogo";
 import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
@@ -1378,11 +1379,7 @@ function landing() {
                 <>
                   <span className="hero-line">
                     <span>
-                      <span className="hero-flaw">
-                        <span className="hero-flaw-top">गलती</span>
-                        <span className="hero-flaw-bot" aria-hidden="true">गलती</span>
-                        <span className="hero-flaw-plane" aria-hidden="true" />
-                      </span>{" "}
+                      <ProofLoupe word="गलती" restX={0.5} restY={0.56} reduceMotion={p.motion} />{" "}
                       लॉन्च से
                     </span>
                   </span>
@@ -1394,11 +1391,7 @@ function landing() {
                 <>
                   <span className="hero-line">
                     <span>
-                      <span className="hero-flaw">
-                        <span className="hero-flaw-top">Galti</span>
-                        <span className="hero-flaw-bot" aria-hidden="true">Galti</span>
-                        <span className="hero-flaw-plane" aria-hidden="true" />
-                      </span>{" "}
+                      <ProofLoupe word="Galti" restX={0.52} restY={0.55} reduceMotion={p.motion} />{" "}
                       ship hone
                     </span>
                   </span>
@@ -1411,11 +1404,7 @@ function landing() {
                   <span className="hero-line">
                     <span>
                       Catch the{" "}
-                      <span className="hero-flaw">
-                        <span className="hero-flaw-top">flaw</span>
-                        <span className="hero-flaw-bot" aria-hidden="true">flaw</span>
-                        <span className="hero-flaw-plane" aria-hidden="true" />
-                      </span>
+                      <ProofLoupe word="flaw" restX={0.56} restY={0.55} reduceMotion={p.motion} />
                     </span>
                   </span>
                   <span className="hero-line is-second">
