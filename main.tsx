@@ -81,7 +81,7 @@ let audio: HTMLAudioElement;
 let rec: MediaRecorder;
 let playing = false;
 let landingTab = 0;
-let landingQuiz = true;
+let landingRevealed = false;
 let landingPicked = -1;
 let landingMode = 0;
 let homeTab: "focus" | "topics" = "focus";
@@ -933,88 +933,99 @@ function listen(s: string, source = "main", hindi = !!p.lang) {
 
 const landingSamples = [
   {
-    label: "Eval Trap",
-    file: "metrics.py",
-    prompt: "1% fraud rate. Can we ship this accuracy check?",
-    badLine: 3,
-    goodLine: 4,
+    label: "Metrics",
+    prompt:
+      "Only 1% of transactions are fraudulent. A model gets 99% accuracy. Is it ready to ship?",
     lines: [
-      { n: 1, t: "code", c: "y_true = test_labels  # 1% fraud" },
-      { n: 2, t: "code", c: "acc = accuracy_score(y_true, y_pred)  # 0.99" },
-      { n: 3, t: "bad", c: 'return "ship"  # 0.99 >= 0.95' },
-      { n: 4, t: "good", c: "return check_recall_and_pr_auc(y_true, y_prob)" },
+      "y_true = test_labels  # 1% fraud",
+      "acc = accuracy_score(y_true, y_pred)",
+      "ship = acc >= 0.95",
     ],
+    badLine: 3,
+    fix: "ship = meets_precision_and_recall_targets(y_true, y_pred)",
     verdict:
-      "Always predicting legit scores 99% accuracy and 0% recall. Track recall and PR-AUC.",
-    score: [30, 35, 25, 10],
+      "A model that calls every transaction legitimate scores 99% accuracy and misses every fraud. Check recall and precision before shipping.",
     mode: 0,
     topic: 1,
   },
   {
-    label: "Causal Mask",
-    file: "attention.py",
-    prompt: "Find the line that breaks probability rows in causal attention.",
-    badLine: 3,
-    goodLine: 4,
+    label: "Attention",
+    prompt:
+      "Future tokens are masked, but the attention weights no longer sum to one. Where did the probability go?",
     lines: [
-      { n: 1, t: "code", c: "scores = (Q @ K.T) / math.sqrt(d_k)" },
-      { n: 2, t: "code", c: "future = torch.triu(ones, diagonal=1).bool()" },
-      { n: 3, t: "bad", c: "weights = softmax(scores).masked_fill(future, 0)" },
-      { n: 4, t: "good", c: "weights = softmax(scores.masked_fill(future, -inf))" },
+      "scores = (Q @ K.T) / math.sqrt(d_k)",
+      "future = torch.triu(ones, diagonal=1).bool()",
+      "weights = softmax(scores).masked_fill(future, 0)",
     ],
+    badLine: 3,
+    fix: "weights = softmax(scores.masked_fill(future, -inf))",
     verdict:
-      "Masking after softmax leaves rows summing below 1. Mask logits to −∞ before softmax.",
-    score: [30, 35, 25, 10],
+      "Masking after softmax discards probability mass. Set future logits to negative infinity first so the remaining weights sum to one.",
     mode: 1,
     topic: 8,
   },
   {
-    label: "PyTorch Loop",
-    file: "train.py",
-    prompt: "Why do gradient updates explode across steps?",
-    badLine: 2,
-    goodLine: 1,
+    label: "PyTorch",
+    prompt:
+      "Each batch should update the model independently. Why are gradients from earlier batches affecting this update?",
     lines: [
-      { n: 1, t: "good", c: "optimizer.zero_grad(set_to_none=True)" },
-      { n: 2, t: "bad", c: "# missing zero_grad — .grad keeps accumulating" },
-      { n: 3, t: "code", c: "loss = F.cross_entropy(model(x), y)" },
-      { n: 4, t: "code", c: "loss.backward(); optimizer.step()" },
+      "loss = F.cross_entropy(model(x), y)",
+      "loss.backward()",
+      "optimizer.step()",
     ],
+    badLine: 2,
+    fix: "optimizer.zero_grad()\nloss.backward()",
     verdict:
-      "PyTorch sums gradients into .grad by default. Clear gradients before every backward pass.",
-    score: [30, 35, 25, 10],
+      "PyTorch adds each new gradient to the previous one. Clear the old gradients before calling backward on this batch.",
     mode: 1,
     topic: 6,
   },
   {
-    label: "LoRA Delta",
-    file: "adapter.py",
-    prompt: "Spot what breaks scaling when changing adapter rank r.",
-    badLine: 3,
-    goodLine: 4,
+    label: "LoRA",
+    prompt:
+      "The adapter uses standard LoRA scaling. Why do the model’s predictions change when we merge the weights?",
     lines: [
-      { n: 1, t: "code", c: "W.requires_grad_(False)  # frozen base" },
-      { n: 2, t: "code", c: "delta = B @ A  # low-rank r" },
-      { n: 3, t: "bad", c: "merged = W + delta  # dropped alpha/r scale" },
-      { n: 4, t: "good", c: "merged = W + (alpha / r) * delta" },
+      "W.requires_grad_(False)  # frozen base",
+      "delta = B @ A",
+      "merged = W + delta",
     ],
+    badLine: 3,
+    fix: "merged = W + (alpha / r) * delta",
     verdict:
-      "Changing rank r without α/r rescaling shifts the update magnitude unpredictably.",
-    score: [30, 35, 25, 10],
+      "Standard LoRA scales the adapter update by α/r. The merged weights need the same factor to preserve the model’s output.",
     mode: 0,
     topic: 12,
   },
 ];
 
+// Highlight the small, authored Python samples without injecting HTML.
+function sampleCode(code: string) {
+  return code
+    .split(/(#.*|\b(?:True|False|inf|\d+(?:\.\d+)?)\b|\b\w+(?=\())/g)
+    .map((token, i) => {
+      if (i % 2 === 0) return token;
+      const kind = token.startsWith("#")
+        ? "comment"
+        : /^(True|False|inf|\d)/.test(token)
+          ? "literal"
+          : "function";
+      return (
+        <span className={"syntax-" + kind} key={i}>
+          {token}
+        </span>
+      );
+    });
+}
+
 const modePreviews = [
   {
     name: "Catch the Glitch",
     summary:
-      "Tark mixes sound ML statements with subtle failures. Decide Trust or Doubt, then defend your reasoning in English, Hindi, or Hinglish.",
+      "Decide whether you trust an ML claim and explain why. Your reasoning earns up to 35 of the 100 points.",
     bars: [
       { label: "Detection", val: 30, max: 35 },
       { label: "Reasoning", val: 35, max: 35 },
-      { label: "Answer", val: 25, max: 35 },
+      { label: "Correction", val: 25, max: 35 },
       { label: "Clarity", val: 10, max: 35 },
     ],
   },
@@ -1108,10 +1119,8 @@ function landing() {
     { name: "LLMs & Transformers", range: [8, 12] },
     { name: "Modern Frontier", range: [12, 16] },
   ];
-  const quizSolved = !landingQuiz || landingPicked === sample.badLine;
-  const visibleLines = landingQuiz && !quizSolved
-    ? sample.lines.filter((l) => l.t !== "good")
-    : sample.lines;
+  const found = landingPicked === sample.badLine;
+  const showFix = found || landingRevealed;
 
   return (
     <div className="landing">
@@ -1153,230 +1162,121 @@ function landing() {
           <LossSurface reduceMotion={p.motion} lang={p.lang} />
         </section>
 
-        <section className="example-section" id="examples">
+        <section className="example-section" id="examples" aria-labelledby="example-title">
           <div className="example-intro">
-            <h2>{L("Which line is wrong?", "कौन सी लाइन गलत है?", "Kaunsi line galat hai?")}</h2>
-            <p>
-              {L(
-                "Pick a line to check your intuition. Then compare your reasoning with the fix.",
-                "किसी लाइन को चुनें और अपने तर्क की तुलना सही जवाब से करें।",
-                "Ek line chuno aur apna logic fix se compare karo.",
-              )}
-            </p>
-          </div>
-          <div className="bench" aria-label="Interactive ML proof bench">
-            <div className="bench-bar">
-              <div className="bench-tabs" role="tablist" aria-label="Examples">
-                {landingSamples.map((s, i) => (
-                  <button
-                    key={s.label}
-                    role="tab"
-                    aria-selected={landingTab === i}
-                    className={
-                      "bench-tab" + (landingTab === i ? " is-active" : "")
-                    }
-                    onClick={() => {
-                      landingTab = i;
-                      landingQuiz = true;
-                      landingPicked = -1;
-                      render();
-                    }}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-              <span className="bench-file">{sample.file}</span>
+            <h2 id="example-title">
+              {L("Pick the faulty line", "गलत लाइन चुनें", "Galat line chuno")}
+            </h2>
+            <p aria-live="polite">{sample.prompt}</p>
+            <div className="bench-tabs" role="group" aria-label="Code examples">
+              {landingSamples.map((item, i) => (
+                <button
+                  key={item.label}
+                  className="bench-tab"
+                  aria-pressed={landingTab === i}
+                  onClick={() => {
+                    landingTab = i;
+                    landingRevealed = false;
+                    landingPicked = -1;
+                    render();
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
+          </div>
 
-            <div className="bench-prompt">
-              <p>{sample.prompt}</p>
+          <div className="bench">
+            <div className="bench-code" key={sample.label} role="group" aria-label="Choose the faulty line">
+              {sample.lines.map((code, i) => {
+                const n = i + 1;
+                const faulty = showFix && n === sample.badLine;
+                const missed = !showFix && n === landingPicked;
+                return (
+                  <React.Fragment key={n}>
+                    <button
+                      type="button"
+                      className={"bench-line" + (faulty ? " is-bad" : missed ? " is-missed" : "")}
+                      disabled={showFix}
+                      aria-label={`Line ${n}${faulty ? ", faulty" : ""}, ${code}`}
+                      onClick={() => {
+                        landingPicked = n;
+                        render();
+                      }}
+                    >
+                      <span className="bench-ln">{faulty ? "−" : n}</span>
+                      <code>{faulty ? code : sampleCode(code)}</code>
+                    </button>
+                    {faulty && (
+                      <div className="bench-line is-good">
+                        <span className="bench-ln">+</span>
+                        <code>{sample.fix}</code>
+                      </div>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+            <div className="bench-verdict" role="status">
+              {showFix ? (
+                <p>
+                  {found && <strong>Correct. </strong>}
+                  {sample.verdict}
+                </p>
+              ) : landingPicked > 0 ? (
+                <p>Line {landingPicked} is fine. Try another line.</p>
+              ) : null}
+            </div>
+            <div className="bench-actions">
               <button
-                className="bench-mode-toggle"
+                className="link-btn"
                 onClick={() => {
-                  if (landingQuiz && !quizSolved) {
-                    landingQuiz = false;
-                  } else {
-                    landingQuiz = true;
-                  }
+                  landingRevealed = !showFix;
                   landingPicked = -1;
                   render();
                 }}
               >
-                {landingQuiz && !quizSolved ? (
-                  <>
-                    <Eye /> Reveal fix
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw /> Spot it yourself
-                  </>
-                )}
+                {showFix ? <><RotateCcw /> Try again</> : "Reveal fix"}
               </button>
-            </div>
-
-            <div
-              className="bench-code"
-              key={sample.file + (landingQuiz ? "-q" : "-r")}
-            >
-              {visibleLines.map((line) => {
-                const interactive = landingQuiz && !quizSolved;
-                const pickedWrong =
-                  interactive &&
-                  landingPicked === line.n &&
-                  line.n !== sample.badLine;
-                const showState = !interactive;
-                return (
-                  <button
-                    key={line.n}
-                    type="button"
-                    disabled={!interactive}
-                    className={
-                      "bench-line" +
-                      (interactive ? " is-interactive" : "") +
-                      (pickedWrong ? " is-picked-bad" : "") +
-                      (showState && line.t === "bad" ? " is-bad" : "") +
-                      (showState && line.t === "good" ? " is-good" : "")
-                    }
-                    onClick={() => {
-                      if (!interactive) return;
-                      landingPicked = line.n;
-                      render();
-                    }}
-                  >
-                    <span className="bench-ln">{line.n}</span>
-                    <span className="bench-sig">
-                      {showState && line.t === "bad"
-                        ? "−"
-                        : showState && line.t === "good"
-                          ? "+"
-                          : " "}
-                    </span>
-                    <code>{line.c}</code>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="bench-verdict">
-              <p aria-live="polite">
-                {landingQuiz && !quizSolved ? (
-                  landingPicked === -1 ? (
-                    <>Select a line to check it.</>
-                  ) : (
-                    <>
-                      <span className="bench-status-bad">
-                        Line {landingPicked} holds up.
-                      </span>{" "}
-                      Try another line.
-                    </>
-                  )
-                ) : (
-                  <>
-                    {landingQuiz && quizSolved && (
-                      <span className="bench-status-good">Exact catch. </span>
-                    )}
-                    {sample.verdict}
-                  </>
-                )}
-              </p>
-              <div className="bench-rubric">
-                <div className="bench-scores">
-                  <span>
-                    Detection <b>{sample.score[0]}</b>
-                  </span>
-                  <span>
-                    Reasoning <b>{sample.score[1]}</b>
-                  </span>
-                  <span>
-                    Answer <b>{sample.score[2]}</b>
-                  </span>
-                  <span>
-                    Clarity <b>{sample.score[3]}</b>
-                  </span>
-                </div>
-                <button
-                  className="link-btn"
-                  onClick={() => {
-                    p.t = sample.topic;
-                    start(sample.mode);
-                  }}
-                >
-                  Open challenge <ArrowRight />
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="plate-section" aria-label="Evaluation rubric">
-          <div className="rubric-band">
-            <div>
-              <h2>How Tark scores your answer</h2>
-              <p>
-                You earn up to 100 points. Explaining why the model fails carries the most weight.
-              </p>
-            </div>
-            <div className="rubric-meters">
-              {[
-                { name: "Detection / Concept", val: 30 },
-                { name: "Reasoning", val: 35 },
-                { name: "Corrected answer", val: 25 },
-                { name: "Clarity", val: 10 },
-              ].map((m) => (
-                <div className="rubric-meter" key={m.name}>
-                  <div className="rubric-meter-top">
-                    <span>{m.name}</span>
-                    <span>{m.val}</span>
-                  </div>
-                  <div className="meter-track">
-                    <i style={{ width: (m.val / 35) * 100 + "%" }} />
-                  </div>
-                </div>
-              ))}
+              <button
+                className="link-btn"
+                onClick={() => {
+                  p.t = sample.topic;
+                  start(sample.mode);
+                }}
+              >
+                Open challenge <ArrowRight />
+              </button>
             </div>
           </div>
         </section>
 
         <section className="band-section" id="modes" aria-label="Practice modes">
           <div className="band-head">
-            <h2>Four ways to test your judgement</h2>
-            <p>
-              Switch between spotting flawed claims, debugging pipelines,
-              teaching concepts back, and calibrating confidence.
-            </p>
+            <h2>Four ways to practice</h2>
           </div>
           <div className="modes-split">
-            <div className="mode-list" role="tablist" aria-label="Modes">
-              {modePreviews.map((mp, i) => {
-                const Icon = modeIcons[i];
-                return (
-                  <button
-                    key={mp.name}
-                    role="tab"
-                    aria-selected={landingMode === i}
-                    className={
-                      "mode-item" + (landingMode === i ? " is-active" : "")
-                    }
-                    onClick={() => {
-                      landingMode = i;
-                      render();
-                    }}
-                  >
-                    <div>
-                      <strong>{mp.name}</strong>
-                      <span>{modeSummaries[i]}</span>
-                    </div>
-                    <Icon />
-                  </button>
-                );
-              })}
+            <div className="mode-list" role="group" aria-label="Practice modes">
+              {modePreviews.map((mp, i) => (
+                <button
+                  key={mp.name}
+                  aria-pressed={landingMode === i}
+                  className="mode-item"
+                  onClick={() => {
+                    landingMode = i;
+                    render();
+                  }}
+                >
+                  {mp.name}
+                  <ArrowRight />
+                </button>
+              ))}
             </div>
 
             <div className="mode-stage" key={activeMode.name}>
               <div>
-                <h3>{activeMode.name}</h3>
-                <p>{activeMode.summary}</p>
+                <p aria-live="polite">{activeMode.summary}</p>
               </div>
               {activeMode.bars && (
                 <div className="viz-bars">
