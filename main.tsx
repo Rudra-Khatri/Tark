@@ -1019,9 +1019,13 @@ function listen(s: string, source = "main", hindi = !!p.lang) {
 
 const landingSamples = [
   {
-    label: "Metrics",
-    prompt:
+    id: "metrics",
+    label: ["Metrics", "मेट्रिक्स", "Metrics"],
+    prompt: [
       "Only 1% of transactions are fraudulent. A model gets 99% accuracy. Is it ready to ship?",
+      "केवल 1% लेनदेन फ्रॉड हैं। एक मॉडल की accuracy 99% है। क्या यह लॉन्च के लिए तैयार है?",
+      "Sirf 1% transactions fraud hain. Ek model ki accuracy 99% hai. Kya yeh ship karne layak hai?",
+    ],
     lines: [
       "y_true = test_labels  # 1% fraud",
       "acc = accuracy_score(y_true, y_pred)",
@@ -1029,15 +1033,22 @@ const landingSamples = [
     ],
     badLine: 3,
     fix: "ship = meets_precision_and_recall_targets(y_true, y_pred)",
-    verdict:
+    verdict: [
       "A model that calls every transaction legitimate scores 99% accuracy and misses every fraud. Check recall and precision before shipping.",
+      "हर लेनदेन को सही बताने वाला मॉडल भी 99% accuracy पाता है और हर फ्रॉड छोड़ देता है। लॉन्च से पहले recall और precision जाँचें।",
+      "Har transaction ko legit bolne wala model bhi 99% accuracy dega aur saara fraud miss karega. Ship karne se pehle recall aur precision check karo.",
+    ],
     mode: 0,
     topic: 1,
   },
   {
-    label: "Attention",
-    prompt:
+    id: "attention",
+    label: ["Attention", "अटेंशन", "Attention"],
+    prompt: [
       "Future tokens are masked, but the attention weights no longer sum to one. Where did the probability go?",
+      "भविष्य के tokens को mask किया गया है, पर attention weights का योग अब 1 नहीं है। Probability कहाँ गई?",
+      "Future tokens mask kiye hain, par attention weights ka sum ab 1 nahi hai. Probability kahan gayi?",
+    ],
     lines: [
       "scores = (Q @ K.T) / math.sqrt(d_k)",
       "future = torch.triu(ones, diagonal=1).bool()",
@@ -1045,15 +1056,22 @@ const landingSamples = [
     ],
     badLine: 3,
     fix: "weights = softmax(scores.masked_fill(future, -inf))",
-    verdict:
+    verdict: [
       "Masking after softmax discards probability mass. Set future logits to negative infinity first so the remaining weights sum to one.",
+      "Softmax के बाद mask करने से probability घट जाती है। पहले भविष्य के logits को −∞ करें ताकि बाकी weights का योग 1 रहे।",
+      "Softmax ke baad mask karne se probability gayab ho jaati hai. Pehle future logits ko −∞ set karo taaki baaki weights ka sum 1 rahe.",
+    ],
     mode: 1,
     topic: 8,
   },
   {
-    label: "PyTorch",
-    prompt:
+    id: "pytorch",
+    label: ["PyTorch", "PyTorch", "PyTorch"],
+    prompt: [
       "Each batch should update the model independently. Why are gradients from earlier batches affecting this update?",
+      "हर batch को मॉडल को स्वतंत्र रूप से update करना चाहिए। पिछले batches के gradients इस update पर असर क्यों डाल रहे हैं?",
+      "Har batch ko model independently update karna chahiye. Pichhle batches ke gradients is update ko affect kyun kar rahe hain?",
+    ],
     lines: [
       "loss = F.cross_entropy(model(x), y)",
       "loss.backward()",
@@ -1061,15 +1079,22 @@ const landingSamples = [
     ],
     badLine: 2,
     fix: "optimizer.zero_grad()\nloss.backward()",
-    verdict:
+    verdict: [
       "PyTorch adds each new gradient to the previous one. Clear the old gradients before calling backward on this batch.",
+      "PyTorch हर नए gradient को पुराने में जोड़ता जाता है। इस batch पर backward चलाने से पहले पुराने gradients साफ़ करें।",
+      "PyTorch naye gradient ko purane mein add karta hai. Is batch par backward call karne se pehle purane gradients clear karo.",
+    ],
     mode: 1,
     topic: 6,
   },
   {
-    label: "LoRA",
-    prompt:
+    id: "lora",
+    label: ["LoRA", "LoRA", "LoRA"],
+    prompt: [
       "The adapter uses standard LoRA scaling. Why do the model’s predictions change when we merge the weights?",
+      "Adapter में मानक LoRA scaling है। Weights को merge करने पर मॉडल के predictions क्यों बदल जाते हैं?",
+      "Adapter mein standard LoRA scaling hai. Weights merge karte hi model ke predictions kyun badal jaate hain?",
+    ],
     lines: [
       "W.requires_grad_(False)  # frozen base",
       "delta = B @ A",
@@ -1077,11 +1102,39 @@ const landingSamples = [
     ],
     badLine: 3,
     fix: "merged = W + (alpha / r) * delta",
-    verdict:
+    verdict: [
       "Standard LoRA scales the adapter update by α/r. The merged weights need the same factor to preserve the model’s output.",
+      "मानक LoRA में adapter update को α/r से scale किया जाता है। आउटपुट वैसा ही रखने के लिए merge करते समय वही गुणक लगाएँ।",
+      "Standard LoRA adapter update ko α/r se scale karta hai. Output same rakhne ke liye merge karte waqt bhi wahi factor lagao.",
+    ],
     mode: 0,
     topic: 12,
   },
+];
+
+const topicTranslations: [string, string, string][] = [
+  ["Data & splits", "डेटा और splits", "Data & splits"],
+  ["Metrics & evals", "मेट्रिक्स और evals", "Metrics & evals"],
+  ["Loss & optimization", "लॉस और ऑप्टिमाइज़ेशन", "Loss & optimization"],
+  ["Regularization & generalization", "नियमितीकरण और सामान्यीकरण", "Regularization & generalization"],
+  ["Classical ML", "क्लासिकल ML", "Classical ML"],
+  ["Neural net mechanics", "न्यूरल नेट की कार्यप्रणाली", "Neural net mechanics"],
+  ["Training & debugging", "ट्रेनिंग और डिबगिंग", "Training & debugging"],
+  ["Embeddings & similarity", "एम्बेडिंग और समानता", "Embeddings & similarity"],
+  ["Attention & transformers", "अटेंशन और ट्रांसफ़ॉर्मर", "Attention & transformers"],
+  ["Scaling & efficiency", "स्केलिंग और दक्षता", "Scaling & efficiency"],
+  ["Post-training & alignment", "पोस्ट-ट्रेनिंग और अलाइनमेंट", "Post-training & alignment"],
+  ["Inference & RAG", "इन्फ़रेंस और RAG", "Inference & RAG"],
+  ["Fine-tuning & adapters", "फ़ाइन-ट्यूनिंग और एडाप्टर", "Fine-tuning & adapters"],
+  ["Multimodal & generative", "मल्टीमॉडल और जनरेटिव", "Multimodal & generative"],
+  ["Reasoning & agents", "तर्क और एजेंट्स", "Reasoning & agents"],
+  ["Safety & production", "सुरक्षा और प्रोडक्शन", "Safety & production"],
+];
+
+const trackTranslations: [string, string, string][] = [
+  ["Foundations", "बुनियादी सिद्धांत", "Foundations"],
+  ["LLMs & Transformers", "LLM और ट्रांसफ़ॉर्मर", "LLMs & Transformers"],
+  ["Modern Frontier", "आधुनिक फ्रंटियर", "Modern Frontier"],
 ];
 
 // Highlight the small, authored Python samples without injecting HTML.
@@ -1105,49 +1158,93 @@ function sampleCode(code: string) {
 
 const modePreviews = [
   {
-    name: "Catch the Glitch",
-    summary:
+    name: ["Catch the Glitch", "Catch the Glitch", "Catch the Glitch"],
+    summary: [
       "Decide whether you trust an ML claim and explain why. Your reasoning earns up to 35 of the 100 points.",
+      "तय करें कि ML दावे पर भरोसा है या नहीं और कारण बताएँ। आपके तर्क से 100 में से 35 अंक मिलते हैं।",
+      "Decide karo ML claim par bharosa hai ya nahi aur reason batao. Reasoning ke 100 mein se 35 points milte hain.",
+    ],
     bars: [
-      { label: "Detection", val: 30, max: 35 },
-      { label: "Reasoning", val: 35, max: 35 },
-      { label: "Correction", val: 25, max: 35 },
-      { label: "Clarity", val: 10, max: 35 },
+      { label: ["Detection", "पहचान", "Detection"], val: 30, max: 35 },
+      { label: ["Reasoning", "तर्क", "Reasoning"], val: 35, max: 35 },
+      { label: ["Correction", "सुधार", "Correction"], val: 25, max: 35 },
+      { label: ["Clarity", "स्पष्टता", "Clarity"], val: 10, max: 35 },
     ],
   },
   {
-    name: "Broken Solution",
-    summary:
+    name: ["Broken Solution", "गलत चरण", "Step sudharo"],
+    summary: [
       "Step through PyTorch loops, causal attention blocks, DPO setups, and data pipelines. Flag the earliest line that corrupts training or eval.",
+      "PyTorch loops, causal attention, DPO और डेटा पाइपलाइन के चरण जाँचें। सबसे पहले बिगड़ने वाली लाइन पकड़ें।",
+      "PyTorch loops, causal attention, DPO aur data pipelines step-by-step check karo. Pehli galat line pakdo.",
+    ],
     steps: [
-      { code: "01", text: "Load raw CSV (10k rows)", bad: false },
-      { code: "02", text: "Fit StandardScaler on all 10k rows", bad: true },
-      { code: "03", text: "Split 80% train / 20% test", bad: false },
+      {
+        code: "01",
+        text: [
+          "Load raw CSV (10k rows)",
+          "कच्चा CSV लोड करें (10k पंक्तियाँ)",
+          "Raw CSV load karo (10k rows)",
+        ],
+        bad: false,
+      },
+      {
+        code: "02",
+        text: [
+          "Fit StandardScaler on all 10k rows",
+          "सभी 10k पंक्तियों पर StandardScaler फ़िट करें",
+          "Saari 10k rows par StandardScaler fit karo",
+        ],
+        bad: true,
+      },
+      {
+        code: "03",
+        text: [
+          "Split 80% train / 20% test",
+          "80% train / 20% test में बाँटें",
+          "80% train / 20% test split karo",
+        ],
+        bad: false,
+      },
     ],
   },
   {
-    name: "Teach the AI",
-    summary:
+    name: ["Teach the AI", "तर्क को सिखाओ", "Tark ko sikhao"],
+    summary: [
       "Explain an ML concept in your own words, answer a targeted Socratic follow-up from Sarvam-105B, and save the lesson into Tark’s memory.",
+      "अपने शब्दों में ML अवधारणा समझाएँ, Sarvam-105B के सवाल का जवाब दें और वह सबक तर्क की मेमोरी में सहेजें।",
+      "Apne words mein ML concept samjhao, Sarvam-105B ke Socratic follow-up ka jawab do aur lesson Tark ki memory mein save karo.",
+    ],
     turns: [
       {
-        role: "You",
-        text: "GRPO removes the critic network by normalizing rewards across a group of rollouts.",
+        role: ["You", "आप", "Aap"],
+        text: [
+          "GRPO removes the critic network by normalizing rewards across a group of rollouts.",
+          "GRPO कई rollouts के समूह में rewards को normalize करके अलग critic नेटवर्क हटा देता है।",
+          "GRPO rollouts ke ek group mein rewards normalize karke alag critic network hata deta hai.",
+        ],
       },
       {
-        role: "Tark",
-        text: "What breaks when every rollout in a group scores identically?",
+        role: ["Tark", "तर्क", "Tark"],
+        text: [
+          "What breaks when every rollout in a group scores identically?",
+          "अगर समूह के सभी rollouts को एक जैसा स्कोर मिले तो क्या टूटता है?",
+          "Agar ek group ke saare rollouts ko identical score mile toh kya break hoga?",
+        ],
       },
     ],
   },
   {
-    name: "Trust or Doubt",
-    summary:
+    name: ["Trust or Doubt", "भरोसा या शक", "Bharosa ya shak"],
+    summary: [
       "Five rapid-fire claims with confidence tags. Surface where high certainty hides blind spots on real failure modes.",
+      "आत्मविश्वास टैग के साथ पाँच तेज़ दावे। देखें कि कहाँ ज़्यादा भरोसा असली गलतियाँ छिपा देता है।",
+      "Confidence tags ke saath paanch rapid-fire claims. Pakdo ki kahan zyada certainty blind spots chhupa deti hai.",
+    ],
     calib: [
-      { label: "Unsure", pct: 48 },
-      { label: "Fairly sure", pct: 74 },
-      { label: "Very sure", pct: 92 },
+      { label: ["Unsure", "पक्का नहीं", "Unsure"], pct: 48 },
+      { label: ["Fairly sure", "कुछ भरोसा", "Kaafi sure"], pct: 74 },
+      { label: ["Very sure", "पूरा भरोसा", "Bilkul sure"], pct: 92 },
     ],
   },
 ];
@@ -1203,7 +1300,7 @@ function calibCta(kind: "nav" | "hero" | "close") {
       type="button"
       disabled
       aria-busy="true"
-      aria-label="Checking session"
+      aria-label={L("Checking session", "सेशन जाँचा जा रहा है", "Session check ho raha hai")}
       className={"calib-btn is-" + kind}
     >
       <span className="calib-dot" aria-hidden="true" />
@@ -1278,11 +1375,15 @@ function landing() {
             <h2 id="example-title">
               {L("Pick the faulty line", "गलत लाइन चुनें", "Galat line chuno")}
             </h2>
-            <p aria-live="polite">{sample.prompt}</p>
-            <div className="bench-tabs" role="group" aria-label="Code examples">
+            <p aria-live="polite">{sample.prompt[p.lang]}</p>
+            <div
+              className="bench-tabs"
+              role="group"
+              aria-label={L("Code examples", "कोड उदाहरण", "Code examples")}
+            >
               {landingSamples.map((item, i) => (
                 <button
-                  key={item.label}
+                  key={item.id}
                   className="bench-tab"
                   aria-pressed={landingTab === i}
                   onClick={() => {
@@ -1292,23 +1393,23 @@ function landing() {
                     render();
                   }}
                 >
-                  {item.label}
+                  {item.label[p.lang]}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="bench" data-anim={sample.label.toLowerCase()}>
+          <div className="bench" data-anim={sample.id}>
             <div
               className={
                 "bench-code" +
                 (showFix ? " has-fix" : "") +
                 (found ? " is-solved" : "")
               }
-              data-anim={sample.label.toLowerCase()}
-              key={sample.label}
+              data-anim={sample.id}
+              key={sample.id}
               role="group"
-              aria-label="Choose the faulty line"
+              aria-label={L("Choose the faulty line", "गलत लाइन चुनें", "Galat line chuno")}
             >
               <span className="bench-scan-beam" aria-hidden="true" />
               <span className="bench-rail-fx" aria-hidden="true" />
@@ -1326,7 +1427,7 @@ function landing() {
                         (faulty ? " is-bad" : missed ? " is-missed" : "")
                       }
                       disabled={showFix}
-                      aria-label={`Line ${n}${faulty ? ", faulty" : ""}, ${code}`}
+                      aria-label={`${L("Line", "लाइन", "Line")} ${n}${faulty ? L(", faulty", ", गलत", ", galat") : ""}, ${code}`}
                       onClick={() => {
                         landingPicked = n;
                         render();
@@ -1342,7 +1443,7 @@ function landing() {
                     {faulty && (
                       <div
                         className="bench-line is-good"
-                        key={"fix-" + sample.label}
+                        key={"fix-" + sample.id}
                       >
                         <span className="bench-ln">+</span>
                         <code>
@@ -1359,13 +1460,19 @@ function landing() {
               role="status"
             >
               {showFix ? (
-                <p key={"v-" + sample.label + "-" + found}>
-                  {found && <strong>Correct. </strong>}
-                  {sample.verdict}
+                <p key={"v-" + sample.id + "-" + found}>
+                  {found && (
+                    <strong>{L("Correct. ", "सही। ", "Sahi. ")}</strong>
+                  )}
+                  {sample.verdict[p.lang]}
                 </p>
               ) : landingPicked > 0 ? (
                 <p key={"m-" + landingPicked}>
-                  Line {landingPicked} is fine. Try another line.
+                  {L(
+                    `Line ${landingPicked} is fine. Try another line.`,
+                    `लाइन ${landingPicked} सही है। कोई दूसरी लाइन चुनें।`,
+                    `Line ${landingPicked} sahi hai. Dusri line try karo.`,
+                  )}
                 </p>
               ) : null}
             </div>
@@ -1378,7 +1485,13 @@ function landing() {
                   render();
                 }}
               >
-                {showFix ? <><RotateCcw /> Try again</> : "Reveal fix"}
+                {showFix ? (
+                  <>
+                    <RotateCcw /> {L("Try again", "फिर कोशिश करें", "Dobara try karo")}
+                  </>
+                ) : (
+                  L("Reveal fix", "सही समाधान देखें", "Fix dikhao")
+                )}
               </button>
               <button
                 className="link-btn"
@@ -1387,21 +1500,36 @@ function landing() {
                   start(sample.mode);
                 }}
               >
-                Open challenge <ArrowRight />
+                {L("Open challenge", "चुनौती खोलें", "Challenge kholo")}{" "}
+                <ArrowRight />
               </button>
             </div>
           </div>
         </section>
 
-        <section className="band-section" id="modes" aria-label="Practice modes">
+        <section
+          className="band-section"
+          id="modes"
+          aria-label={L("Practice modes", "अभ्यास के तरीके", "Practice modes")}
+        >
           <div className="band-head">
-            <h2>Four ways to practice</h2>
+            <h2>
+              {L(
+                "Four ways to practice",
+                "अभ्यास के चार तरीके",
+                "Practice ke chaar tarike",
+              )}
+            </h2>
           </div>
           <div className="modes-split">
-            <div className="mode-list" role="group" aria-label="Practice modes">
+            <div
+              className="mode-list"
+              role="group"
+              aria-label={L("Practice modes", "अभ्यास के तरीके", "Practice modes")}
+            >
               {modePreviews.map((mp, i) => (
                 <button
-                  key={mp.name}
+                  key={mp.name[0]}
                   aria-pressed={landingMode === i}
                   className="mode-item"
                   onClick={() => {
@@ -1409,21 +1537,21 @@ function landing() {
                     render();
                   }}
                 >
-                  {mp.name}
+                  {mp.name[p.lang]}
                   <ArrowRight />
                 </button>
               ))}
             </div>
 
-            <div className="mode-stage" key={activeMode.name}>
+            <div className="mode-stage" key={activeMode.name[0]}>
               <div>
-                <p aria-live="polite">{activeMode.summary}</p>
+                <p aria-live="polite">{activeMode.summary[p.lang]}</p>
               </div>
               {activeMode.bars && (
                 <div className="viz-bars">
                   {activeMode.bars.map((b) => (
-                    <div className="viz-bar-row" key={b.label}>
-                      <span>{b.label}</span>
+                    <div className="viz-bar-row" key={b.label[0]}>
+                      <span>{b.label[p.lang]}</span>
                       <div className="viz-track">
                         <i style={{ width: (b.val / b.max) * 100 + "%" }} />
                       </div>
@@ -1440,8 +1568,8 @@ function landing() {
                       key={st.code}
                     >
                       <code>{st.code}</code>
-                      <span>{st.text}</span>
-                      {st.bad && <em>bug</em>}
+                      <span>{st.text[p.lang]}</span>
+                      {st.bad && <em>{L("bug", "गलती", "bug")}</em>}
                     </div>
                   ))}
                 </div>
@@ -1451,12 +1579,12 @@ function landing() {
                   {activeMode.turns.map((turn) => (
                     <div
                       className={
-                        "viz-turn" + (turn.role === "Tark" ? " is-ai" : "")
+                        "viz-turn" + (turn.role[0] === "Tark" ? " is-ai" : "")
                       }
-                      key={turn.role}
+                      key={turn.role[0]}
                     >
-                      <strong>{turn.role}</strong>
-                      <p>{turn.text}</p>
+                      <strong>{turn.role[p.lang]}</strong>
+                      <p>{turn.text[p.lang]}</p>
                     </div>
                   ))}
                 </div>
@@ -1464,12 +1592,12 @@ function landing() {
               {activeMode.calib && (
                 <div className="viz-calib">
                   {activeMode.calib.map((c) => (
-                    <div className="viz-calib-col" key={c.label}>
+                    <div className="viz-calib-col" key={c.label[0]}>
                       <div className="viz-calib-meter">
                         <i style={{ height: c.pct + "%" }} />
                       </div>
                       <b>{c.pct}%</b>
-                      <span>{c.label}</span>
+                      <span>{c.label[p.lang]}</span>
                     </div>
                   ))}
                 </div>
@@ -1478,19 +1606,33 @@ function landing() {
           </div>
         </section>
 
-        <section className="band-section" id="topics" aria-label="Curriculum">
+        <section
+          className="band-section"
+          id="topics"
+          aria-label={L("Curriculum", "पाठ्यक्रम", "Curriculum")}
+        >
           <div className="band-head">
-            <h2>64 challenges across 16 topics</h2>
+            <h2>
+              {L(
+                "64 challenges across 16 topics",
+                "16 विषयों में 64 चुनौतियाँ",
+                "16 topics mein 64 challenges",
+              )}
+            </h2>
             <button className="link-btn" onClick={() => go("Home")}>
-              Open dashboard <ArrowRight />
+              {L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")}{" "}
+              <ArrowRight />
             </button>
           </div>
           <div className="track-table">
             {tracks.map((tr, ti) => (
               <div className="track-row" key={tr.name}>
                 <div className="track-meta">
-                  <h3>{tr.name}</h3>
-                  <span>{tr.range[1] - tr.range[0]} topics</span>
+                  <h3>{trackTranslations[ti][p.lang]}</h3>
+                  <span>
+                    {tr.range[1] - tr.range[0]}{" "}
+                    {L("topics", "विषय", "topics")}
+                  </span>
                 </div>
                 <div className="track-topics">
                   {topics.slice(tr.range[0], tr.range[1]).map((name, offset) => {
@@ -1506,7 +1648,7 @@ function landing() {
                           start(0);
                         }}
                       >
-                        <span>{name}</span>
+                        <span>{topicTranslations[idx]?.[p.lang] || name}</span>
                         <ArrowRight />
                       </button>
                     );
@@ -1517,46 +1659,94 @@ function landing() {
           </div>
         </section>
 
-        <section className="band-section" aria-label="Retention and models">
+        <section
+          className="band-section"
+          aria-label={L("Retention and models", "दोहराव और मॉडल", "Retention aur models")}
+        >
           <div className="two-col-ledger">
             <div>
-              <h2>High-confidence slips resurface first</h2>
+              <h2>
+                {L(
+                  "High-confidence slips resurface first",
+                  "पूरे भरोसे वाली गलतियाँ पहले लौटती हैं",
+                  "High-confidence galtiyan pehle wapas aati hain",
+                )}
+              </h2>
               <p>
-                Missed concepts return on a 1, 3, 7, and 14-day review schedule.
-                Corrections you explain well feed Tark’s memory on later
-                transfer tasks.
+                {L(
+                  "Missed concepts return on a 1, 3, 7, and 14-day review schedule. Corrections you explain well feed Tark’s memory on later transfer tasks.",
+                  "छूटी अवधारणाएँ 1, 3, 7 और 14 दिन पर दोबारा आती हैं। आपके अच्छे सुधार आगे के सवालों में तर्क की मेमोरी बनते हैं।",
+                  "Miss hui concepts 1, 3, 7 aur 14 din baad wapas aati hain. Jo corrections aap acche se explain karte ho, woh Tark ki memory banti hain.",
+                )}
               </p>
               <div className="interval-rail" aria-hidden="true">
                 {[
-                  { d: "1d", h: "28%" },
-                  { d: "3d", h: "50%" },
-                  { d: "7d", h: "74%" },
-                  { d: "14d", h: "100%" },
+                  { d: ["1d", "1 दिन", "1d"], h: "28%" },
+                  { d: ["3d", "3 दिन", "3d"], h: "50%" },
+                  { d: ["7d", "7 दिन", "7d"], h: "74%" },
+                  { d: ["14d", "14 दिन", "14d"], h: "100%" },
                 ].map((x) => (
-                  <div className="interval-col" key={x.d}>
+                  <div className="interval-col" key={x.d[0]}>
                     <div className="interval-bar" style={{ height: x.h }} />
-                    <span>{x.d}</span>
+                    <span>{x.d[p.lang]}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             <div>
-              <h2>Powered by four Sarvam AI engines</h2>
+              <h2>
+                {L(
+                  "Powered by four Sarvam AI engines",
+                  "चार Sarvam AI इंजन द्वारा संचालित",
+                  "Chaar Sarvam AI engines se powered",
+                )}
+              </h2>
               <p>
-                Bring your own key in Settings or run on the hosted daily quota
-                with zero client-side key exposure.
+                {L(
+                  "Bring your own key in Settings or run on the hosted daily quota with zero client-side key exposure.",
+                  "Settings में अपनी key लगाएँ या होस्टेड दैनिक कोटे का उपयोग करें—आपकी key कभी क्लाइंट पर उजागर नहीं होती।",
+                  "Settings mein apni key lagao ya hosted daily quota use karo—client side par koi key expose nahi hoti.",
+                )}
               </p>
               <div className="engine-ledger">
                 {[
-                  { n: "Sarvam-105B", d: "Grading, hints & Socratic follow-ups" },
-                  { n: "Saaras v4", d: "Codemix voice transcription" },
-                  { n: "Bulbul v4", d: "Spoken prompts & feedback" },
-                  { n: "Document AI", d: "PDF & image notes extraction" },
+                  {
+                    n: "Sarvam-105B",
+                    d: [
+                      "Grading, hints & Socratic follow-ups",
+                      "ग्रेडिंग, संकेत और सॉक्रेटिक सवाल",
+                      "Grading, hints aur Socratic follow-ups",
+                    ],
+                  },
+                  {
+                    n: "Saaras v4",
+                    d: [
+                      "Codemix voice transcription",
+                      "कोडमिक्स वॉइस ट्रांसक्रिप्शन",
+                      "Codemix voice transcription",
+                    ],
+                  },
+                  {
+                    n: "Bulbul v4",
+                    d: [
+                      "Spoken prompts & feedback",
+                      "बोले जाने वाले सवाल और फ़ीडबैक",
+                      "Bolne wale prompts aur feedback",
+                    ],
+                  },
+                  {
+                    n: "Document AI",
+                    d: [
+                      "PDF & image notes extraction",
+                      "PDF और इमेज नोट्स से पाठ निकालना",
+                      "PDF aur image notes extraction",
+                    ],
+                  },
                 ].map((e) => (
                   <div className="engine-row" key={e.n}>
                     <strong>{e.n}</strong>
-                    <span>{e.d}</span>
+                    <span>{e.d[p.lang]}</span>
                   </div>
                 ))}
               </div>
@@ -1564,7 +1754,10 @@ function landing() {
           </div>
         </section>
 
-        <section className="close-band" aria-label="Get started">
+        <section
+          className="close-band"
+          aria-label={L("Get started", "शुरू करें", "Shuru karo")}
+        >
           <div>
             <h2>
               {L(
@@ -1574,8 +1767,11 @@ function landing() {
               )}
             </h2>
             <p>
-              Start with two quick diagnostic claims or jump straight into any
-              of the 16 topics.
+              {L(
+                "Start with two quick diagnostic claims or jump straight into any of the 16 topics.",
+                "दो तेज़ डायग्नोस्टिक दावों से शुरुआत करें या सीधे 16 में से किसी भी विषय पर जाएँ।",
+                "Do quick diagnostic claims se shuru karo ya seedha 16 mein se kisi bhi topic par jaao.",
+              )}
             </p>
           </div>
           <div className="close-actions">
@@ -1607,15 +1803,15 @@ function landing() {
 
         <footer className="site-footer">
           <div className="footer-credit">
-            <span>Powered by</span>
+            <span>{L("Powered by", "द्वारा संचालित", "Powered by")}</span>
             <SarvamLogo />
           </div>
           <div className="footer-links">
             <button className="ghost-btn" onClick={() => go("Home")}>
-              Dashboard
+              {L("Dashboard", "डैशबोर्ड", "Dashboard")}
             </button>
             <button className="ghost-btn" onClick={() => go("Settings")}>
-              BYOK Settings
+              {L("BYOK Settings", "BYOK सेटिंग्स", "BYOK Settings")}
             </button>
           </div>
         </footer>
@@ -3846,10 +4042,10 @@ function render() {
               <TarkLogo size={24} />
               <span>Tark</span>
             </button>
-            <nav className="site-links" aria-label="Explore Tark">
-              <a href="#examples">{L("Examples", "उदाहरण")}</a>
-              <a href="#modes">{L("Practice modes", "अभ्यास के तरीके")}</a>
-              <a href="#topics">{L("Topics", "विषय")}</a>
+            <nav className="site-links" aria-label={L("Explore Tark", "तर्क देखें", "Tark explore karo")}>
+              <a href="#examples">{L("Examples", "उदाहरण", "Examples")}</a>
+              <a href="#modes">{L("Practice modes", "अभ्यास के तरीके", "Practice modes")}</a>
+              <a href="#topics">{L("Topics", "विषय", "Topics")}</a>
             </nav>
             <div className="site-nav-tools">
               <span className="lang-select-wrap">
@@ -3858,7 +4054,7 @@ function render() {
               </span>
               <button
                 className="icon-btn"
-                aria-label="Switch theme"
+                aria-label={L("Switch theme", "थीम बदलें", "Theme badlo")}
                 onClick={() => {
                   p.light = !p.light;
                   save();
@@ -3874,7 +4070,9 @@ function render() {
                   className="primary nav-signin btn-settle"
                   onClick={() => (userEmail ? go("Home") : openAuth("signin"))}
                 >
-                  {userEmail ? "Dashboard" : L("Sign in", "साइन इन करें")}
+                  {userEmail
+                    ? L("Dashboard", "डैशबोर्ड", "Dashboard")
+                    : L("Sign in", "साइन इन करें", "Sign in")}
                   <ArrowRight />
                 </button>
               )}

@@ -78,7 +78,7 @@ export function LossSurface({
       reduceMotion ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const hindi = lang === 1;
+  const t3 = (en: string, hi: string, mix: string) => [en, hi, mix][lang] || en;
 
   useLayoutEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -127,12 +127,8 @@ export function LossSurface({
   }, [paused]);
 
   const action = paused
-    ? hindi
-      ? "चलाएँ"
-      : "Play animation"
-    : hindi
-      ? "रोकें"
-      : "Pause animation";
+    ? t3("Play animation", "चलाएँ", "Chalao")
+    : t3("Pause animation", "रोकें", "Roko");
   return (
     <div className="loss-surface">
       <svg
@@ -142,9 +138,11 @@ export function LossSurface({
         fill="none"
         tabIndex={0}
         role="slider"
-        aria-label={
-          hindi ? "लॉस ग्राफ़ की स्थिति" : "Loss surface animation progress"
-        }
+        aria-label={t3(
+          "Loss surface animation progress",
+          "लॉस ग्राफ़ की स्थिति",
+          "Loss graph animation progress",
+        )}
         aria-valuemin={0}
         aria-valuemax={100}
         onPointerDown={(e) => {
@@ -217,7 +215,7 @@ export function LossSurface({
       </svg>
       <div className="plot-tools">
         <MoveHorizontal aria-hidden="true" />
-        <span>{hindi ? "बदलने के लिए खींचें" : "Drag to reshape"}</span>
+        <span>{t3("Drag to reshape", "बदलने के लिए खींचें", "Badalne ke liye drag karo")}</span>
         <button
           type="button"
           aria-label={action}
