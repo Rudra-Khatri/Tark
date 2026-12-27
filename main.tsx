@@ -67,8 +67,8 @@ let p: any = {
     grade: 0,
     goal: "Core intuition",
     speed: 1,
-    light: false,
-    themeV: 2,
+    light: true,
+    themeV: 3,
   },
   screenName = "landing",
   busy = "",
@@ -133,8 +133,8 @@ const blankProfile = () => ({
   grade: 0,
   goal: "Core intuition",
   speed: 1,
-  light: false,
-  themeV: 2,
+  light: true,
+  themeV: 3,
 });
 function stopAuthTimer() {
   if (authTimer) {
@@ -194,8 +194,8 @@ function finishSignedIn(email: string, isNew = false) {
       p = {
         ...blankProfile(),
         ...saved,
-        light: saved.themeV === 2 ? !!saved.light : false,
-        themeV: 2,
+        light: saved.themeV === 3 ? !!saved.light : true,
+        themeV: 3,
       };
       go("Home");
       return;
@@ -2484,7 +2484,7 @@ function profile() {
         )}
         <h4>Practice preferences</h4>
         {Object.entries({
-          light: "Light theme",
+          light: "Light mode",
           motion: "Reduce motion",
           mute: "Mute Tark",
         }).map(([k, v]) => (
@@ -3108,7 +3108,7 @@ function render() {
       Notes: notes,
     }[screenName];
   document.documentElement.className =
-    (p.light ? "light " : "") + (p.motion ? "still" : "");
+    (p.light ? "" : "dark ") + (p.motion ? "still" : "");
   document.documentElement.lang = p.lang === 1 ? "hi" : "en";
   root.render(
     <>
@@ -3284,17 +3284,17 @@ Promise.all([
           localStorage.getItem(profileKey(userEmail)) || "{}",
         );
         Object.assign(p, saved);
-        if (saved.themeV !== 2) {
-          p.light = false;
-          p.themeV = 2;
+        if (saved.themeV !== 3) {
+          p.light = true;
+          p.themeV = 3;
           localStorage.setItem(profileKey(userEmail), JSON.stringify(p));
         }
       } catch {}
     } else {
       Object.assign(p, r.data);
-      if (r.data?.themeV !== 2) {
-        p.light = false;
-        p.themeV = 2;
+      if (r.data?.themeV !== 3) {
+        p.light = true;
+        p.themeV = 3;
       }
     }
     configured = r.configured;
