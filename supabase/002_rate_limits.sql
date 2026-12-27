@@ -25,7 +25,7 @@ SET search_path = public
 AS $$
 DECLARE
   v_now TIMESTAMPTZ := now();
-  v_len INTEGER := jsonb_array_length(p_items);
+  v_len INTEGER;
   v_item JSONB;
   v_key TEXT;
   v_win TEXT;
@@ -38,6 +38,14 @@ DECLARE
   v_j INTEGER;
   v_failed INTEGER := -1;
 BEGIN
+  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' THEN
+    RAISE EXCEPTION 'p_items must be a JSON array';
+  END IF;
+  v_len := jsonb_array_length(p_items);
+  IF v_len = 0 OR v_len > 20 THEN
+    RAISE EXCEPTION 'p_items length must be between 1 and 20';
+  END IF;
+
   -- Upsert window rows in deterministic sorted order to prevent deadlocks.
   FOR v_item IN
     SELECT value FROM jsonb_array_elements(p_items) AS t(value)
@@ -54,15 +62,15 @@ BEGIN
       WHERE public.tark_rate_limits.expires_at <= v_now;
   END LOOP;
 
-  -- Lock all target rows in deterministic sorted order before inspecting counts.
+  -- Lock only target rows in deterministic sorted order (safe on all Postgres versions).
   PERFORM 1
   FROM public.tark_rate_limits r
-  JOIN (
-    SELECT DISTINCT value->>'bucket_key' AS k, value->>'window_id' AS w
+  WHERE (r.bucket_key, r.window_id) IN (
+    SELECT value->>'bucket_key', value->>'window_id'
     FROM jsonb_array_elements(p_items) AS t(value)
-  ) keys ON r.bucket_key = keys.k AND r.window_id = keys.w
+  )
   ORDER BY r.bucket_key, r.window_id
-  FOR UPDATE;
+  FOR UPDATE OF r;
 
   FOR v_idx IN 0..(v_len - 1) LOOP
     v_item := p_items->v_idx;
@@ -107,13 +115,14 @@ BEGIN
     WHERE bucket_key = v_key AND window_id = v_win;
   END LOOP;
 
-  -- Opportunistic bounded cleanup of expired rows.
+  -- Opportunistic bounded cleanup of expired rows without blocking other writers.
   DELETE FROM public.tark_rate_limits
   WHERE (bucket_key, window_id) IN (
     SELECT bucket_key, window_id
     FROM public.tark_rate_limits
     WHERE expires_at <= v_now
     LIMIT 200
+    FOR UPDATE SKIP LOCKED
   );
 
   RETURN jsonb_build_object(

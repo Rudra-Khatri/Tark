@@ -266,6 +266,21 @@ const supaRes = await req(
 assert.equal(supaRes.status, 422);
 assert.equal(supaRes.headers.get("x-ratelimit-remaining"), "0");
 assert.ok(supaCalled);
+
+// New Supabase sb_secret_ keys send apikey without Authorization Bearer
+process.env.SUPABASE_SERVICE_ROLE_KEY = "sb_secret_test_key_123";
+let secretChecked = false;
+global.fetch = async (url, init) => {
+  assert.equal(init.headers.apikey, "sb_secret_test_key_123");
+  assert.equal(init.headers.Authorization, undefined);
+  secretChecked = true;
+  return Response.json({ ok: true, failed_index: -1, counts: [1, 1, 1, 1] });
+};
+assert.equal(
+  (await req("ai", { action: "other" }, { "x-vercel-forwarded-for": "203.0.113.202" })).status,
+  422,
+);
+assert.ok(secretChecked);
 clearLimitEnv();
 
 // 11. Auth proxy checks + per-email brute-force protection across rotating IPs

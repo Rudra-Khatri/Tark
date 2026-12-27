@@ -267,16 +267,24 @@ async function redisMget(items) {
   return data.result.map((v) => Math.max(0, Number(v) || 0));
 }
 
+function supabaseHeaders(serviceKey) {
+  const headers = {
+    apikey: serviceKey,
+    "Content-Type": "application/json",
+  };
+  // Legacy JWT service_role keys need Authorization Bearer; new sb_secret_ keys use apikey only.
+  if (!serviceKey.startsWith("sb_secret_")) {
+    headers.Authorization = "Bearer " + serviceKey;
+  }
+  return headers;
+}
+
 async function supabaseConsume(checks) {
   const base = process.env.SUPABASE_URL.trim().replace(/\/+$/, "");
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY.trim();
   const r = await fetch(base + "/rest/v1/rpc/tark_consume_quotas", {
     method: "POST",
-    headers: {
-      apikey: serviceKey,
-      Authorization: "Bearer " + serviceKey,
-      "Content-Type": "application/json",
-    },
+    headers: supabaseHeaders(serviceKey),
     body: JSON.stringify({
       p_items: checks.map((c) => ({
         bucket_key: c.key,
@@ -305,11 +313,7 @@ async function supabaseRead(items) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY.trim();
   const r = await fetch(base + "/rest/v1/rpc/tark_read_quotas", {
     method: "POST",
-    headers: {
-      apikey: serviceKey,
-      Authorization: "Bearer " + serviceKey,
-      "Content-Type": "application/json",
-    },
+    headers: supabaseHeaders(serviceKey),
     body: JSON.stringify({
       p_items: items.map((c) => ({
         bucket_key: c.key,
