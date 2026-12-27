@@ -118,6 +118,7 @@ let hosted = false,
   authInfo = "",
   authCooldown = 0,
   authTimer: any = null,
+  showSignOut = false,
   byokDraft = "";
 const profileKey = (email = userEmail) =>
   email ? "tark-profile-v1:" + email : "tark-profile-v1";
@@ -354,8 +355,28 @@ function save() {
       render();
     });
 }
-async function signOut() {
+function resetAuthState(nextMode: "signin" | "register" = "signin") {
   stopAuthTimer();
+  authMode = nextMode;
+  authEmail = "";
+  authPassword = "";
+  authConfirm = "";
+  authShowPw = false;
+  authOtp = ["", "", "", "", "", ""];
+  authBusy = false;
+  authSuccess = false;
+  authShake = false;
+  authError = "";
+  authInfo = "";
+  authCooldown = 0;
+}
+function openAuth(nextMode: "signin" | "register" = "signin") {
+  resetAuthState(nextMode);
+  go("Auth");
+}
+async function signOut() {
+  showSignOut = false;
+  resetAuthState("signin");
   await authCall("logout", {}).catch(() => {});
   userEmail = "";
   try {
@@ -389,6 +410,7 @@ function go(s) {
   if (rec?.state === "recording") rec.stop();
   stop();
   menu = false;
+  showSignOut = false;
   screenName = s;
   error = "";
   render();
@@ -1015,7 +1037,9 @@ function landing() {
           <div className="landing-actions">
             <button
               className="primary"
-              onClick={() => go(p.setup ? "Home" : "Welcome")}
+              onClick={() =>
+                userEmail ? go(p.setup ? "Home" : "Welcome") : openAuth("signin")
+              }
             >
               {L("Start learning", "सीखना शुरू करें", "Shuru karo")}{" "}
               <ArrowRight />
@@ -1282,7 +1306,9 @@ function landing() {
         <div className="landing-actions">
           <button
             className="primary"
-            onClick={() => go(p.setup ? "Home" : "Welcome")}
+            onClick={() =>
+              userEmail ? go(p.setup ? "Home" : "Welcome") : openAuth("signin")
+            }
           >
             {L("Start learning", "सीखना शुरू करें", "Shuru karo")} <ArrowRight />
           </button>
@@ -2161,7 +2187,8 @@ function auth() {
             <>
               <h2>Verify your email</h2>
               <p className="auth-sub">
-                {authInfo || `Enter the 6-digit code sent to ${authEmail}.`}
+                Enter the 6-digit code sent to{" "}
+                <strong className="otp-email">{authEmail}</strong>
               </p>
 
               <form
@@ -2205,7 +2232,11 @@ function auth() {
                       autoComplete={i === 0 ? "one-time-code" : "off"}
                       maxLength={1}
                       aria-label={`Digit ${i + 1}`}
-                      className={"otp-box" + (digit ? " is-filled" : "")}
+                      className={
+                        "otp-box" +
+                        (digit ? " is-filled" : "") +
+                        (i === 3 ? " has-gap" : "")
+                      }
                       style={{ animationDelay: i * 45 + "ms" }}
                       value={digit}
                       disabled={authBusy || authSuccess}
@@ -2270,16 +2301,16 @@ function auth() {
 
               <div className="otp-actions">
                 <button
-                  className="auth-inline-link"
+                  className="otp-text-btn"
                   disabled={authCooldown > 0 || authBusy}
                   onClick={handleResendCode}
                 >
                   {authCooldown > 0
-                    ? `Resend code in ${authCooldown}s`
+                    ? `Resend in ${authCooldown}s`
                     : "Resend code"}
                 </button>
                 <button
-                  className="auth-inline-link"
+                  className="otp-text-btn is-accent"
                   onClick={() => {
                     stopAuthTimer();
                     authMode = "register";
@@ -2302,7 +2333,7 @@ function auth() {
           <button
             className="auth-guest"
             onClick={() => {
-              stopAuthTimer();
+              resetAuthState("signin");
               go("Home");
             }}
           >
@@ -2314,15 +2345,14 @@ function auth() {
           </button>
 
           <p className="auth-legal">
-            Secured via Supabase Auth and HttpOnly cookies.{" "}
             <button
               className="auth-inline-link"
               onClick={() => {
-                stopAuthTimer();
+                resetAuthState("signin");
                 go("Settings");
               }}
             >
-              Use your own API key
+              Use your own Sarvam API key
             </button>
           </p>
         </div>
@@ -2345,9 +2375,16 @@ function profile() {
               {userEmail ? userEmail : "Guest profile (not signed in)"}
             </p>
             {userEmail ? (
-              <button onClick={signOut}>Sign out</button>
+              <button
+                onClick={() => {
+                  showSignOut = true;
+                  render();
+                }}
+              >
+                Sign out
+              </button>
             ) : (
-              <button onClick={() => go("Auth")}>
+              <button onClick={() => openAuth("signin")}>
                 Sign in with email <ArrowRight />
               </button>
             )}
@@ -3144,7 +3181,7 @@ function render() {
                   </button>
                   <button
                     className="guest"
-                    onClick={() => go(userEmail ? "Home" : "Auth")}
+                    onClick={() => (userEmail ? go("Home") : openAuth("signin"))}
                   >
                     {userEmail ? "Dashboard" : "Sign in"} <ArrowRight />
                   </button>
@@ -3183,9 +3220,50 @@ function render() {
           {error} <X />
         </button>
       )}
+      {showSignOut && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="signout-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              showSignOut = false;
+              render();
+            }
+          }}
+        >
+          <div className="modal-card">
+            <h3 id="signout-title">Sign out of Tark?</h3>
+            <p>
+              You’re signed in as <strong>{userEmail}</strong>. Your progress
+              stays safely linked to this account.
+            </p>
+            <div className="modal-actions">
+              <button
+                onClick={() => {
+                  showSignOut = false;
+                  render();
+                }}
+              >
+                Cancel
+              </button>
+              <button className="btn-danger" onClick={signOut}>
+                Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>,
   );
 }
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && showSignOut) {
+    showSignOut = false;
+    render();
+  }
+});
 Promise.all([
   api("state"),
   authCall("me").catch(() => ({ ok: false, data: { configured: false } })),
