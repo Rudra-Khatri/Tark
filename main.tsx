@@ -87,7 +87,7 @@ let landingTab = 0;
 let landingRevealed = false;
 let landingPicked = -1;
 let landingMode = 0;
-let homeTab: "focus" | "topics" = "focus";
+let homeTab: "topics" | "recent" = "topics";
 let mode = 0;
 let pageIndex = 0;
 let serial = 0;
@@ -3288,461 +3288,338 @@ function picker() {
 }
 
 function homeSkeleton() {
-  const barHeights = ["28%", "52%", "22%", "70%", "42%", "30%", "84%"];
   return (
     <div
-      className="home-grid"
+      className="home-canvas"
       role="status"
       aria-busy="true"
       aria-label="Loading dashboard"
     >
-      <div className="home-feed">
-        <div className="home-header">
-          <div style={{ flex: 1, minWidth: 220 }}>
-            <span className="skel skel-title" />
-          </div>
-          <div className="home-cta-row">
-            <span className="skel skel-btn skel-d1" />
-            <span className="skel skel-btn-sm skel-d2" />
-          </div>
-        </div>
-
-        <div className="home-telemetry" aria-hidden="true">
-          {[0, 1, 2, 3].map((i) => (
-            <div className="tele-cell" key={i}>
-              <span className={"skel skel-tele-lbl skel-d" + i} />
-              <span className={"skel skel-tele-val skel-d" + i} />
-            </div>
-          ))}
-        </div>
-
-        <div className="home-tabs" aria-hidden="true">
-          <span className="skel skel-tab" />
-          <span className="skel skel-tab skel-d1" style={{ width: 92 }} />
-        </div>
-
-        <article className="specimen" aria-hidden="true">
-          <div className="specimen-head">
-            <span className="skel skel-meta-l" />
-            <span className="skel skel-meta-r skel-d1" style={{ width: 32 }} />
-          </div>
-          <div className="specimen-body">
-            <span className="skel skel-q1 skel-d1" />
-            <span className="skel skel-q2 skel-d2" />
-            <span className="skel is-red skel-redline skel-d2" />
-            <div className="claim-actions">
-              <span className="skel skel-btn skel-d3" style={{ width: 176 }} />
-              <span className="skel skel-meta-r skel-d4" />
-            </div>
-          </div>
-        </article>
-
-        <div className="mode-matrix" aria-hidden="true">
-          {[0, 1, 2, 3].map((i) => (
-            <div className="mode-cell" key={i}>
-              <span className={"skel skel-icon skel-d" + i} />
-              <div style={{ flex: 1 }}>
-                <span className={"skel skel-mode-lbl skel-d" + i} />
-                <span
-                  className={"skel skel-mode-sub skel-d" + i}
-                  style={{ marginTop: 6 }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="log-section" aria-hidden="true">
+      <div className="home-top">
+        <div>
+          <span className="skel skel-title" style={{ width: 250, height: 34 }} />
           <span
-            className="skel skel-meta-r skel-d1"
-            style={{ marginBottom: 12, height: 15 }}
+            className="skel skel-sub skel-d1"
+            style={{ width: 210, height: 13, marginTop: 10 }}
           />
-          <div className="log-list">
-            {[0, 1, 2].map((i) => (
-              <div className="log-row" key={i}>
-                <div style={{ flex: 1 }}>
-                  <span className={"skel skel-log-title skel-d" + (i + 1)} />
-                  <span className={"skel skel-log-sub skel-d" + (i + 1)} />
-                </div>
-                <span className={"skel skel-score skel-d" + (i + 2)} />
-              </div>
-            ))}
-          </div>
         </div>
+        <span className="skel skel-btn-sm skel-d1" style={{ width: 96 }} />
       </div>
 
-      <aside className="home-rail" aria-hidden="true">
-        <div className="rail-block">
-          <div className="rail-head">
-            <span className="skel skel-pill" style={{ width: 68 }} />
-            <span className="skel skel-pill" style={{ width: 32 }} />
-          </div>
-          <div className="week-bars">
-            {barHeights.map((h, i) => (
-              <div className="week-col" key={i}>
-                <div className="week-track">
-                  <i
-                    className={"skel skel-wbar skel-d" + (i % 4)}
-                    style={{ height: h }}
-                  />
-                </div>
-                <span className="skel" style={{ width: 10, height: 10 }} />
-              </div>
-            ))}
-          </div>
+      <article className="home-stage is-skel" aria-hidden="true">
+        <div className="stage-meta">
+          <span className="skel skel-stage-bar" style={{ width: 148 }} />
+          <span className="skel skel-stage-bar skel-d1" style={{ width: 32 }} />
         </div>
+        <span
+          className="skel skel-stage-bar skel-d1"
+          style={{ width: "78%", height: 28, marginTop: 18 }}
+        />
+        <span
+          className="skel skel-stage-bar skel-d2"
+          style={{ width: "52%", height: 28, marginTop: 8 }}
+        />
+        <span
+          className="skel skel-stage-bar skel-d2"
+          style={{ width: "62%", height: 16, marginTop: 20 }}
+        />
+        <div className="stage-actions" style={{ marginTop: 28 }}>
+          <span
+            className="skel skel-stage-bar skel-d3"
+            style={{ width: 184, height: 42, borderRadius: 6 }}
+          />
+        </div>
+      </article>
 
-        <div className="rail-block">
-          <span className="skel skel-meta-r skel-d1" style={{ width: 92 }} />
-          <div className="focus-list">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div className="focus-row" key={i}>
-                <span
-                  className={"skel skel-row-l skel-d" + (i % 4)}
-                  style={{ width: [66, 54, 78, 62, 70][i] + "%" }}
-                />
-              </div>
-            ))}
+      <div className="home-modes" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => (
+          <div className="mode-item" key={i}>
+            <span className={"skel skel-icon skel-d" + i} />
+            <span
+              className={"skel skel-mode-lbl skel-d" + i}
+              style={{ marginTop: 6, width: "64%" }}
+            />
+            <span
+              className={"skel skel-mode-sub skel-d" + i}
+              style={{ width: "80%" }}
+            />
           </div>
-        </div>
-      </aside>
+        ))}
+      </div>
     </div>
   );
 }
 
 function home() {
-  if ((quotaLoading || dashHolding) && homeTab === "focus") {
+  if (quotaLoading || dashHolding) {
     return homeSkeleton();
   }
-  const { due, queue, by, acc, master, xp } = stats();
+  const { due, by, acc, master } = stats();
   const h = history();
   const t = by.at(-1)?.t ?? p.t;
   const nextQ = choose(t, p.d);
   const { streak, todayIdx, labels, counts, max } = streakAndWeek();
-  const weekTotal = counts.reduce((s, n) => s + n, 0);
-  const lv = 1 + Math.floor(xp / 500);
-  const lvPct = Math.round(((xp % 500) / 500) * 100);
-  const dueUrgent = due.filter((x) => x.miss?.conf === 2).length;
   const byMap = new Map(by.map((x) => [x.t, x]));
-  const topicState = topics.map((_, i) => {
-    const s = byMap.get(i);
-    if (!s) return "new";
-    if (s.rate >= 80 && s.n >= 2) return "mastered";
-    if (s.rate < 50) return "weak";
-    return "active";
-  });
-
-  const calibBuckets = ["Unsure", "Fairly sure", "Very sure"].map(
-    (label, ci) => {
-      const items = h.filter((x) => x.conf === ci);
-      const rate = items.length
-        ? Math.round(
-            (items.filter((x) => x.ok).length / items.length) * 100,
-          )
-        : 0;
-      const target = [35, 65, 90][ci];
-      const overconfident = ci === 2 && items.length > 0 && rate < 75;
-      return { label, n: items.length, rate, target, overconfident };
-    },
-  );
-  const hasCalib = calibBuckets.some((b) => b.n > 0);
-  const highConfMisses = h.filter((x) => !x.ok && x.conf === 2).length;
-
-  const focusQueue = [
-    ...by
-      .slice()
-      .sort((a, b) => a.rate - b.rate || a.n - b.n)
-      .slice(0, 5)
-      .map((x) => ({ name: x.name, t: x.t, stat: x })),
-    ...[1, 0, 8, 9, 10, 12]
-      .filter((ti) => !byMap.has(ti))
-      .map((ti) => ({ name: topics[ti], t: ti, stat: undefined })),
-  ].slice(0, 5);
-
-  const modeBlurbs = [
-    "Spot flaws and explain why",
-    "Find the first broken step",
-    "Defend under Socratic probes",
-    "Test confidence on claims",
-  ];
   const caseId = String((nextQ.id ?? 0) + 1).padStart(2, "0");
+  const modeHints = [
+    "Spot flaws, prove why",
+    "Find the first bad step",
+    "Defend under probes",
+    "Check your confidence",
+  ];
+  const activeTab = h.length === 0 ? "topics" : homeTab;
 
   return (
-    <div className="home-grid home-reveal">
-      <div className="home-feed">
-        <div className="home-header">
+    <div className="home-canvas home-reveal">
+      <header className="home-top">
+        <div className="home-top-copy">
           <h1>
             {greetingTime()}, {greetingName()}
           </h1>
-          <div className="home-cta-row">
+          <div className="home-pulse">
+            {h.length > 0 ? (
+              <>
+                <span>
+                  <b>{acc}%</b> accuracy
+                </span>
+                <span className="pulse-sep" aria-hidden="true">·</span>
+                <span>
+                  <b>{master}/16</b> mastered
+                </span>
+                <span className="pulse-sep" aria-hidden="true">·</span>
+                <span>
+                  <b>{streak}d</b> streak
+                </span>
+                {due.length > 0 && (
+                  <>
+                    <span className="pulse-sep" aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      className="pulse-due"
+                      onClick={() => go("Notebook")}
+                    >
+                      {due.length} due
+                    </button>
+                  </>
+                )}
+                <span className="pulse-week" aria-label="Last 7 days">
+                  {labels.map((lbl, idx) => (
+                    <i
+                      key={idx}
+                      title={`${lbl}: ${counts[idx]} check${counts[idx] === 1 ? "" : "s"}`}
+                      className={
+                        (counts[idx] ? "is-on" : "") +
+                        (idx === todayIdx ? " is-today" : "")
+                      }
+                      style={{
+                        height: counts[idx]
+                          ? `${Math.max(35, Math.round((counts[idx] / max) * 100))}%`
+                          : "22%",
+                      }}
+                    />
+                  ))}
+                </span>
+              </>
+            ) : (
+              <span>
+                <b>64</b> ML failure cases
+                <span className="pulse-sep" aria-hidden="true">·</span>
+                <b>6</b> broken pipelines
+              </span>
+            )}
+          </div>
+        </div>
+        <button className="home-daily-btn" onClick={daily}>
+          <Zap /> Daily 5
+        </button>
+      </header>
+
+      {g && g.results.length < g.total && (
+        <div className="resume-bar">
+          <div>
+            <strong>{g.kind}</strong>
+            <span className="resume-meta">
+              {g.results.length} / {g.total} done
+            </span>
+          </div>
+          <button
+            onClick={() =>
+              go(
+                g.results.length && g.results.at(-1).q === g.base
+                  ? "result"
+                  : "game",
+              )
+            }
+          >
+            Resume <ArrowRight />
+          </button>
+        </div>
+      )}
+
+      <article className="home-stage">
+        <span className="stage-wedge" aria-hidden="true" />
+        <svg
+          className="stage-reticle"
+          viewBox="0 0 240 240"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle cx="150" cy="130" r="84" />
+          <circle cx="150" cy="130" r="52" strokeDasharray="3 6" />
+          <line x1="150" y1="26" x2="150" y2="56" />
+          <line x1="150" y1="204" x2="150" y2="234" />
+          <line x1="46" y1="130" x2="76" y2="130" />
+          <line x1="224" y1="130" x2="240" y2="130" />
+        </svg>
+        <div className="stage-inner">
+          <div className="stage-meta">
+            <span className="stage-topic">
+              <strong>{topics[t]}</strong>
+              <span aria-hidden="true"> · </span>
+              {levels[nextQ.d]}
+            </span>
+            <span className="stage-id">#{caseId}</span>
+          </div>
+          <h2>{nextQ.ask}</h2>
+          <p className="stage-claim">
+            <span aria-hidden="true">−</span>
+            <span>{nextQ.wrong}</span>
+          </p>
+          <div className="stage-actions">
             <button
-              className="primary"
+              className="stage-cta"
               onClick={() => {
                 p.t = t;
-                start(p.goal === "ML interviews" ? 2 : 0);
+                start(0, "Practice", [
+                  nextQ,
+                  ...bank
+                    .filter((x) => x.t === t && x.id !== nextQ.id)
+                    .slice(0, 2),
+                ]);
               }}
             >
-              {h.length ? "Continue session" : "Start session"}
-              <ArrowRight />
+              Challenge this claim <ArrowRight />
             </button>
-            <button onClick={daily}>
-              <Zap /> Daily 5
-            </button>
-          </div>
-        </div>
-
-        <section className="home-telemetry" aria-label="Progress summary">
-          <div className="tele-cell">
-            <span className="tele-label">Accuracy</span>
-            <div className="tele-value">{h.length ? `${acc}%` : "—"}</div>
-          </div>
-
-          <button
-            type="button"
-            className="tele-cell is-btn"
-            onClick={() => {
-              homeTab = "topics";
-              render();
-            }}
-          >
-            <span className="tele-label">Mastered</span>
-            <div className="tele-value">
-              {master}
-              <small>/16</small>
-            </div>
-            <div className="topic-pips" aria-hidden="true">
-              {topicState.map((st, idx) => (
-                <i
-                  key={idx}
-                  className={"pip is-" + st}
-                  title={topics[idx]}
-                />
-              ))}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="tele-cell is-btn"
-            onClick={() => go("Notebook")}
-          >
-            <span className="tele-label">Due</span>
-            <div className="tele-value">
-              {due.length}
-              {queue.length > 0 && <small>/{queue.length}</small>}
-            </div>
-            {dueUrgent > 0 && (
-              <div className="tele-sub is-bad">{dueUrgent} overconfident</div>
-            )}
-          </button>
-
-          <button
-            type="button"
-            className="tele-cell is-btn"
-            onClick={() => go("Progress")}
-          >
-            <span className="tele-label">Streak</span>
-            <div className="tele-value">
-              {streak}
-              <small>d</small>
-            </div>
-            <div className="tele-sub">
-              Lv {lv} · {xp} XP
-            </div>
-            <div className="tele-track" aria-hidden="true">
-              <i className="is-accent" style={{ width: `${lvPct}%` }} />
-            </div>
-          </button>
-        </section>
-
-        <div className="home-tabs" role="tablist" aria-label="Dashboard view">
-          <button
-            role="tab"
-            aria-selected={homeTab === "focus"}
-            className={"home-tab" + (homeTab === "focus" ? " is-active" : "")}
-            onClick={() => {
-              homeTab = "focus";
-              render();
-            }}
-          >
-            Focus
-          </button>
-          <button
-            role="tab"
-            aria-selected={homeTab === "topics"}
-            className={"home-tab" + (homeTab === "topics" ? " is-active" : "")}
-            onClick={() => {
-              homeTab = "topics";
-              render();
-            }}
-          >
-            All topics <span>{topics.length}</span>
-          </button>
-        </div>
-
-        {g && g.results.length < g.total && (
-          <div className="resume-bar">
-            <div>
-              <strong>{g.kind}</strong>
-              <span className="resume-meta">
-                {g.results.length} / {g.total} done
-              </span>
-            </div>
             <button
-              onClick={() =>
-                go(
-                  g.results.length && g.results.at(-1).q === g.base
-                    ? "result"
-                    : "game",
-                )
-              }
+              className="stage-secondary"
+              onClick={() => {
+                mode = 1;
+                start(1);
+              }}
             >
-              Resume <ArrowRight />
+              Or debug a pipeline
             </button>
           </div>
-        )}
+        </div>
+      </article>
 
-        {homeTab === "focus" ? (
-          <>
-            <article className="specimen">
-              <span className="specimen-wedge" aria-hidden="true" />
-              <div className="specimen-head">
-                <div className="specimen-id-row">
-                  <span className="specimen-topic">{topics[t]}</span>
-                  <span className="specimen-sep" aria-hidden="true">·</span>
-                  <span>{levels[nextQ.d]}</span>
-                </div>
-                <span className="specimen-id">#{caseId}</span>
-              </div>
-              <div className="specimen-body">
-                <h2>{nextQ.ask}</h2>
-                <div className="specimen-diff">
-                  <span className="diff-gutter" aria-hidden="true">
-                    −
-                  </span>
-                  <span className="diff-text">{nextQ.wrong}</span>
-                </div>
-                <div className="claim-actions">
-                  <button
-                    className="accent"
-                    onClick={() => {
-                      p.t = t;
-                      start(0, "Practice", [
-                        nextQ,
-                        ...bank
-                          .filter((x) => x.t === t && x.id !== nextQ.id)
-                          .slice(0, 2),
-                      ]);
-                    }}
-                  >
-                    Challenge this claim <ArrowRight />
-                  </button>
-                  <button
-                    className="link-btn"
-                    onClick={() => {
-                      mode = 1;
-                      start(1);
-                    }}
-                  >
-                    Debug a pipeline
-                  </button>
-                </div>
-              </div>
-            </article>
+      <nav className="home-modes" aria-label="Practice modes">
+        {modes.map((_, i) => {
+          const Icon = modeIcons[i];
+          return (
+            <button
+              key={i}
+              className="mode-item"
+              onClick={() => {
+                mode = i;
+                go("Practice");
+              }}
+            >
+              <Icon aria-hidden="true" />
+              <strong>{modeLabel(i)}</strong>
+              <span>{modeHints[i]}</span>
+            </button>
+          );
+        })}
+      </nav>
 
-            <div className="mode-matrix" aria-label="Practice modes">
-              {modes.map((_, i) => {
-                const Icon = modeIcons[i];
+      <section className="home-index" aria-label="Curriculum and activity">
+        <div className="home-tabs" role="tablist">
+          <button
+            role="tab"
+            aria-selected={activeTab === "topics"}
+            className={"home-tab" + (activeTab === "topics" ? " is-active" : "")}
+            onClick={() => {
+              homeTab = "topics";
+              render();
+            }}
+          >
+            Topics <span>{topics.length}</span>
+          </button>
+          {h.length > 0 && (
+            <button
+              role="tab"
+              aria-selected={activeTab === "recent"}
+              className={
+                "home-tab" + (activeTab === "recent" ? " is-active" : "")
+              }
+              onClick={() => {
+                homeTab = "recent";
+                render();
+              }}
+            >
+              Recent <span>{Math.min(h.length, 6)}</span>
+            </button>
+          )}
+          {h.length === 0 && (
+            <button
+              className="home-index-link"
+              onClick={() => start(0, "Demo", bank.slice(0, 2))}
+            >
+              <Play /> Try 60s demo
+            </button>
+          )}
+          {h.length > 0 && activeTab === "recent" && (
+            <button
+              className="home-index-link"
+              onClick={() => go("Progress")}
+            >
+              Full report <ArrowRight />
+            </button>
+          )}
+        </div>
+
+        {activeTab === "recent" && h.length > 0 ? (
+          <div className="log-list">
+            {h
+              .slice(-6)
+              .reverse()
+              .map((x) => {
+                const slip = !x.ok && x.conf === 2;
                 return (
                   <button
-                    key={i}
-                    className="mode-cell"
-                    onClick={() => {
-                      mode = i;
-                      go("Practice");
-                    }}
+                    type="button"
+                    className="log-row"
+                    key={x.time}
+                    onClick={() => go(x.ok ? "Progress" : "Notebook")}
                   >
-                    <span className="mode-icon-box" aria-hidden="true">
-                      <Icon />
+                    <span
+                      className={"log-mark " + (x.ok ? "is-good" : "is-bad")}
+                      aria-hidden="true"
+                    >
+                      {x.ok ? <Check /> : <X />}
                     </span>
-                    <div className="mode-cell-copy">
-                      <strong>{modeLabel(i)}</strong>
-                      <p>{modeBlurbs[i]}</p>
+                    <div className="log-body">
+                      <div className="log-meta-line">
+                        <strong>{topicOf(x.q)}</strong>
+                        {slip && <em className="log-slip">Overconfident</em>}
+                      </div>
+                      <p>{x.shown?.ask}</p>
                     </div>
-                    <ArrowUpRight className="mode-arrow" aria-hidden="true" />
+                    <span
+                      className={
+                        "log-score-num " + (x.ok ? "is-good" : "is-bad")
+                      }
+                    >
+                      {x.score}
+                      <small>/100</small>
+                    </span>
                   </button>
                 );
               })}
-            </div>
-
-            <div className="log-section">
-              <div className="section-row">
-                <h4>Recent checks</h4>
-                {h.length > 0 && (
-                  <button className="link-btn" onClick={() => go("Progress")}>
-                    Full report <ArrowRight />
-                  </button>
-                )}
-              </div>
-              {h.length ? (
-                <div className="log-list">
-                  {h
-                    .slice(-6)
-                    .reverse()
-                    .map((x) => {
-                      const slip = !x.ok && x.conf === 2;
-                      return (
-                        <button
-                          type="button"
-                          className="log-row"
-                          key={x.time}
-                          onClick={() => go(x.ok ? "Progress" : "Notebook")}
-                        >
-                          <span
-                            className={
-                              "log-mark " + (x.ok ? "is-good" : "is-bad")
-                            }
-                            aria-hidden="true"
-                          >
-                            {x.ok ? <Check /> : <X />}
-                          </span>
-                          <div className="log-body">
-                            <div className="log-meta-line">
-                              <strong>{topicOf(x.q)}</strong>
-                              {slip && (
-                                <em className="log-slip">Overconfident</em>
-                              )}
-                            </div>
-                            <p>{x.shown?.ask}</p>
-                          </div>
-                          <span
-                            className={
-                              "log-score-num " +
-                              (x.ok ? "is-good" : "is-bad")
-                            }
-                          >
-                            {x.score}
-                            <small>/100</small>
-                          </span>
-                        </button>
-                      );
-                    })}
-                </div>
-              ) : (
-                <div className="empty-line">
-                  <span>No checks logged yet.</span>
-                  <button
-                    className="link-btn"
-                    onClick={() => start(0, "Demo", bank.slice(0, 2))}
-                  >
-                    Try 60s demo <ArrowRight />
-                  </button>
-                </div>
-              )}
-            </div>
-          </>
+          </div>
         ) : (
-          <div className="topics-list">
+          <div className="track-index">
             {subjects.map((trackName, ti) => {
               const items = topics
                 .map((name, i) => ({
@@ -3751,28 +3628,22 @@ function home() {
                   stat: byMap.get(i),
                 }))
                 .filter((x) => subject(x.i) === trackName);
-              const doneCount = items.filter((x) => x.stat).length;
               return (
-                <div className="topic-group" key={trackName}>
-                  <div className="topic-group-head">
-                    <h4>{trackName}</h4>
-                    <span className="topic-group-meta">
-                      {doneCount}/{items.length}
-                    </span>
-                  </div>
-                  <div className="topic-table">
+                <div className="track-index-group" key={trackName}>
+                  <h4>{trackName}</h4>
+                  <div className="track-index-grid">
                     {items.map(({ name, i, stat }) => {
-                      const tone = !stat
-                        ? "is-new"
+                      const dot = !stat
+                        ? ""
                         : stat.rate >= 80
-                          ? "is-good"
-                          : stat.rate >= 50
-                            ? "is-accent"
-                            : "is-bad";
+                          ? " is-good"
+                          : stat.rate < 50
+                            ? " is-bad"
+                            : " is-accent";
                       return (
                         <button
                           key={name}
-                          className="topic-row-btn"
+                          className="track-index-row"
                           onClick={() => {
                             p.t = i;
                             p.subject = ti;
@@ -3780,15 +3651,12 @@ function home() {
                             start(0);
                           }}
                         >
-                          <span className="topic-name">{name}</span>
-                          <span className="topic-meta">
-                            {stat ? `${stat.rate}%` : "4 cases"}
+                          <span className="ti-name">
+                            <i className={"ti-dot" + dot} aria-hidden="true" />
+                            {name}
                           </span>
-                          <span className="topic-bar" aria-hidden="true">
-                            <i
-                              className={tone}
-                              style={{ width: (stat ? stat.rate : 0) + "%" }}
-                            />
+                          <span className="ti-val">
+                            {stat ? `${stat.rate}%` : "→"}
                           </span>
                         </button>
                       );
@@ -3799,119 +3667,7 @@ function home() {
             })}
           </div>
         )}
-      </div>
-
-      <aside className="home-rail">
-        <div className="rail-block">
-          <div className="rail-head">
-            <h4>This week</h4>
-            <small>{weekTotal} checks</small>
-          </div>
-          <div className="week-bars" aria-label="Weekly activity">
-            {labels.map((lbl, idx) => (
-              <div
-                className={"week-col" + (idx === todayIdx ? " is-today" : "")}
-                key={idx}
-                title={`${lbl}: ${counts[idx]} checks`}
-              >
-                <span className="week-count">
-                  {counts[idx] ? counts[idx] : ""}
-                </span>
-                <div className="week-track">
-                  <i
-                    style={{
-                      height: counts[idx]
-                        ? Math.max(18, (counts[idx] / max) * 100) + "%"
-                        : "0%",
-                    }}
-                    className={counts[idx] ? "has-data" : ""}
-                  />
-                </div>
-                <span className="week-lbl">{lbl}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {hasCalib && (
-          <div className="rail-block">
-            <div className="rail-head">
-              <h4>Calibration</h4>
-              {highConfMisses > 0 && (
-                <small className="is-bad">
-                  {highConfMisses} slip{highConfMisses === 1 ? "" : "s"}
-                </small>
-              )}
-            </div>
-            <div className="calib-rows">
-              {calibBuckets.map((b) => (
-                <div className="calib-row" key={b.label}>
-                  <div className="calib-row-head">
-                    <span>{b.label}</span>
-                    <b>{b.n ? `${b.rate}%` : "—"}</b>
-                  </div>
-                  <div className="calib-track" aria-hidden="true">
-                    <i
-                      className={
-                        b.overconfident ? "is-bad" : b.n ? "is-good" : ""
-                      }
-                      style={{ width: b.n ? `${b.rate}%` : "0%" }}
-                    />
-                    <span
-                      className="calib-target"
-                      style={{ left: `${b.target}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="rail-block">
-          <div className="rail-head">
-            <h4>{by.length ? "Focus queue" : "Jump to topic"}</h4>
-          </div>
-          <div className="focus-list">
-            {focusQueue.map((qt) => {
-              const rate = qt.stat?.rate ?? 0;
-              const tone = !qt.stat
-                ? "is-new"
-                : rate >= 80
-                  ? "is-good"
-                  : rate >= 50
-                    ? "is-accent"
-                    : "is-bad";
-              return (
-                <button
-                  key={qt.name}
-                  className="focus-row"
-                  onClick={() => {
-                    p.t = qt.t;
-                    p.subject = qt.t < 8 ? 0 : qt.t < 12 ? 1 : 2;
-                    save();
-                    start(0);
-                  }}
-                >
-                  <div className="focus-row-top">
-                    <span>{qt.name}</span>
-                    {qt.stat ? (
-                      <small>{rate}%</small>
-                    ) : (
-                      <ChevronRight aria-hidden="true" />
-                    )}
-                  </div>
-                  {qt.stat && (
-                    <span className="focus-bar" aria-hidden="true">
-                      <i className={tone} style={{ width: `${rate}%` }} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </aside>
+      </section>
     </div>
   );
 }
