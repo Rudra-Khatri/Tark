@@ -291,6 +291,42 @@ select:hover {
   background: color-mix(in srgb, var(--teal) 55%, var(--panel));
 }
 
+/* Keep bare tabs, links, logos, and icon toggles free of hover box fills */
+.logo:hover:enabled,
+.dark .logo:hover:enabled,
+.ghost-link:hover:enabled,
+.dark .ghost-link:hover:enabled,
+.stat-link:hover:enabled,
+.dark .stat-link:hover:enabled,
+.auth-tab:hover:enabled,
+.dark .auth-tab:hover:enabled,
+.wb-tab:hover:enabled,
+.dark .wb-tab:hover:enabled,
+.bento-tab:hover:enabled,
+.dark .bento-tab:hover:enabled,
+.track-tab:hover:enabled,
+.dark .track-tab:hover:enabled,
+.otp-text-btn:hover:enabled,
+.dark .otp-text-btn:hover:enabled,
+.auth-inline-link:hover:enabled,
+.dark .auth-inline-link:hover:enabled,
+.pw-toggle:hover:enabled,
+.dark .pw-toggle:hover:enabled {
+  background: none;
+  border-color: transparent;
+}
+
+.auth-tab:hover:enabled:not(.is-active),
+.dark .auth-tab:hover:enabled:not(.is-active),
+.wb-tab:hover:enabled:not(.is-active),
+.dark .wb-tab:hover:enabled:not(.is-active),
+.bento-tab:hover:enabled:not(.is-active),
+.dark .bento-tab:hover:enabled:not(.is-active),
+.track-tab:hover:enabled:not(.is-active),
+.dark .track-tab:hover:enabled:not(.is-active) {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--text) 28%, transparent);
+}
+
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,
