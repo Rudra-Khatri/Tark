@@ -3210,6 +3210,182 @@ summary {
 }
 
 /* =========================================================
+   LANDING CALIBRATION-SCAN SKELETON — Unique Tark Optical Motif
+   ========================================================= */
+.site-header.is-scanning {
+  overflow: hidden;
+}
+
+.site-header.is-scanning::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--accent) 50%,
+    transparent 100%
+  );
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  will-change: transform;
+  transform: translate3d(-100%, 0, 0);
+  animation: headerScan 1.15s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.calib-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-subtle);
+  color: var(--ink-3);
+  cursor: wait;
+  opacity: 1 !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  user-select: none;
+}
+
+.calib-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--accent), var(--accent)) top left / 6px 1.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top left / 1.5px 6px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 6px 1.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 1.5px 6px no-repeat;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.calib-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-110%, 0, 0);
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    var(--accent-soft) 50%,
+    transparent 80%
+  );
+  will-change: transform;
+  animation: calibSweep 1.15s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  pointer-events: none;
+}
+
+.calib-btn.is-nav {
+  width: 118px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  margin-left: 4px;
+}
+
+.calib-btn.is-hero {
+  width: 168px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.calib-btn.is-close {
+  width: 168px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--band-muted);
+}
+
+.calib-btn.is-close::after {
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 80%
+  );
+}
+
+.calib-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+  animation: calibPulse 1.05s ease-in-out infinite;
+}
+
+.calib-btn.is-close .calib-dot {
+  background: #f4f5f7;
+}
+
+.calib-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: 48px;
+}
+
+.calib-bars i {
+  display: block;
+  height: 2px;
+  flex: 1;
+  background: var(--line-strong);
+}
+
+.calib-bars i:nth-child(2) {
+  background: var(--accent);
+  opacity: 0.6;
+}
+
+.calib-btn.is-close .calib-bars i {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.btn-settle {
+  animation: dashReveal 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes headerScan {
+  0% {
+    transform: translate3d(-40%, 0, 0);
+  }
+  100% {
+    transform: translate3d(250%, 0, 0);
+  }
+}
+
+@keyframes calibSweep {
+  to {
+    transform: translate3d(110%, 0, 0);
+  }
+}
+
+@keyframes calibPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+/* =========================================================
    DASHBOARD SKELETON — GPU-composited optical sweep (zero paint thrash)
    ========================================================= */
 :root {

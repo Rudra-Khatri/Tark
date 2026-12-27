@@ -95,8 +95,22 @@ let hosted = false;
 let dailyLimit = 0;
 let dailyRemaining = 0;
 let quotaScope: "account" | "guest" = "guest";
+let authBooting = true;
 let quotaLoading = true;
+let dashRevealPending = true;
+let dashHoldTimer: any = null;
+let dashHolding = false;
 let quotaSeq = 0;
+
+function triggerDashSkeleton(ms = 420) {
+  if (dashHoldTimer) clearTimeout(dashHoldTimer);
+  dashHolding = true;
+  dashHoldTimer = setTimeout(() => {
+    dashHoldTimer = null;
+    dashHolding = false;
+    if (screenName === "Home") render();
+  }, ms);
+}
 
 onQuota((lim, rem) => {
   if (dailyLimit === lim && dailyRemaining === rem) return;
@@ -239,12 +253,14 @@ function finishSignedIn(email: string, isNew = false) {
         light: saved.themeV === THEME_VERSION ? !!saved.light : true,
         themeV: THEME_VERSION,
       };
+      dashRevealPending = true;
       go("Home");
       return;
     }
   } catch {}
   p = blankProfile();
   save();
+  dashRevealPending = true;
   go(isNew ? "Welcome" : "Home");
 }
 
@@ -463,6 +479,7 @@ async function signOut() {
   quotaScope = "guest";
   dailyLimit = 0;
   dailyRemaining = 0;
+  dashRevealPending = true;
   refreshQuota(false, 1);
   go("landing");
 }
@@ -486,8 +503,13 @@ function go(s: string) {
   if (rec?.state === "recording") rec.stop();
   stop();
   showSignOut = false;
+  const enteringHome = s === "Home" && screenName !== "Home";
   screenName = s;
   error = "";
+  if (enteringHome && dashRevealPending) {
+    dashRevealPending = false;
+    triggerDashSkeleton(420);
+  }
   render();
   window.scrollTo(0, 0);
 }
@@ -1175,6 +1197,25 @@ function streakAndWeek() {
   return { streak, todayCount: counts[todayIdx], todayIdx, labels, counts, max };
 }
 
+function calibCta(kind: "nav" | "hero" | "close") {
+  return (
+    <button
+      type="button"
+      disabled
+      aria-busy="true"
+      aria-label="Checking session"
+      className={"calib-btn is-" + kind}
+    >
+      <span className="calib-dot" aria-hidden="true" />
+      <span className="calib-bars" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+    </button>
+  );
+}
+
 function landing() {
   const sample = landingSamples[landingTab];
   const activeMode = modePreviews[landingMode];
@@ -1206,17 +1247,23 @@ function landing() {
               )}
             </p>
             <div className="hero-actions">
-              <button
-                className="primary"
-                onClick={() =>
-                  userEmail
-                    ? go(p.setup ? "Home" : "Welcome")
-                    : openAuth("register")
-                }
-              >
-                {L("Start learning", "सीखना शुरू करें", "Shuru karo")}
-                <ArrowRight />
-              </button>
+              {authBooting ? (
+                calibCta("hero")
+              ) : (
+                <button
+                  className="primary btn-settle"
+                  onClick={() =>
+                    userEmail
+                      ? go(p.setup ? "Home" : "Welcome")
+                      : openAuth("register")
+                  }
+                >
+                  {userEmail
+                    ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
+                    : L("Start learning", "सीखना शुरू करें", "Shuru karo")}
+                  <ArrowRight />
+                </button>
+              )}
               <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
                 <Play />
                 {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
@@ -1502,15 +1549,23 @@ function landing() {
             </p>
           </div>
           <div className="close-actions">
-            <button
-              className="close-pri"
-              onClick={() =>
-                userEmail ? go(p.setup ? "Home" : "Welcome") : openAuth("register")
-              }
-            >
-              {L("Start learning", "सीखना शुरू करें", "Shuru karo")}
-              <ArrowRight />
-            </button>
+            {authBooting ? (
+              calibCta("close")
+            ) : (
+              <button
+                className="close-pri btn-settle"
+                onClick={() =>
+                  userEmail
+                    ? go(p.setup ? "Home" : "Welcome")
+                    : openAuth("register")
+                }
+              >
+                {userEmail
+                  ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
+                  : L("Start learning", "सीखना शुरू करें", "Shuru karo")}
+                <ArrowRight />
+              </button>
+            )}
             <button
               className="close-sec"
               onClick={() => start(0, "Demo", bank.slice(0, 2))}
@@ -2987,7 +3042,7 @@ function homeSkeleton() {
 }
 
 function home() {
-  if (quotaLoading && homeTab === "focus") {
+  if ((quotaLoading || dashHolding) && homeTab === "focus") {
     return homeSkeleton();
   }
   const { due, by, acc, master, xp } = stats();
@@ -3696,7 +3751,10 @@ function render() {
   root.render(
     <>
       {land && (
-        <header className="site-header" inert={!!busy}>
+        <header
+          className={"site-header" + (authBooting ? " is-scanning" : "")}
+          inert={!!busy}
+        >
           <div className="site-header-inner">
             <button className="brand-btn" onClick={() => go("landing")}>
               <TarkLogo size={24} />
@@ -3723,13 +3781,17 @@ function render() {
               >
                 {p.light ? <Moon /> : <Sun />}
               </button>
-              <button
-                className="primary nav-signin"
-                onClick={() => (userEmail ? go("Home") : openAuth("signin"))}
-              >
-                {userEmail ? "Dashboard" : L("Sign in", "साइन इन करें")}
-                <ArrowRight />
-              </button>
+              {authBooting ? (
+                calibCta("nav")
+              ) : (
+                <button
+                  className="primary nav-signin btn-settle"
+                  onClick={() => (userEmail ? go("Home") : openAuth("signin"))}
+                >
+                  {userEmail ? "Dashboard" : L("Sign in", "साइन इन करें")}
+                  <ArrowRight />
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -3846,7 +3908,7 @@ function render() {
               ))}
             </nav>
             <div className="sidebar-bottom">
-              {quotaLoading && !getByok() ? (
+              {(quotaLoading || dashHolding) && !getByok() ? (
                 <div className="sb-quota" aria-hidden="true">
                   <span className="skel skel-sb-label" />
                   <span className="skel skel-sb-bar skel-d1" />
@@ -4002,15 +4064,25 @@ window.addEventListener("keydown", (e) => {
 
 render();
 
+const bootUnlock = setTimeout(() => {
+  if (authBooting) {
+    authBooting = false;
+    quotaLoading = false;
+    render();
+  }
+}, 5000);
+
 Promise.all([
   api("state"),
   authCall("me").catch(() => ({ ok: false, data: { configured: false } })),
 ])
   .then(([r, a]) => {
+    clearTimeout(bootUnlock);
     hosted = !!r.hosted;
     dailyLimit = Number(r.dailyLimit) || 0;
     dailyRemaining = Number(r.dailyRemaining) || 0;
     quotaScope = r.quotaScope === "account" ? "account" : "guest";
+    authBooting = false;
     quotaLoading = false;
     authConfigured = !!a?.data?.configured;
     if (a?.data?.authenticated && a?.data?.user?.email) {
@@ -4041,6 +4113,8 @@ Promise.all([
     render();
   })
   .catch(() => {
+    clearTimeout(bootUnlock);
+    authBooting = false;
     quotaLoading = false;
     error = "Local server unreachable. Changes may not persist.";
     render();
