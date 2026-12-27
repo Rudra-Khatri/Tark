@@ -67,8 +67,8 @@ let p: any = {
     grade: 0,
     goal: "Core intuition",
     speed: 1,
-    light: true,
-    themeV: 3,
+    light: false,
+    themeV: 4,
   },
   screenName = "landing",
   busy = "",
@@ -82,6 +82,7 @@ let p: any = {
   pending = "",
   landingTab = 0,
   landingMode = 0,
+  homeTab: "focus" | "topics" = "focus",
   mode = 0,
   pageIndex = 0,
   serial = 0;
@@ -133,8 +134,8 @@ const blankProfile = () => ({
   grade: 0,
   goal: "Core intuition",
   speed: 1,
-  light: true,
-  themeV: 3,
+  light: false,
+  themeV: 4,
 });
 function stopAuthTimer() {
   if (authTimer) {
@@ -194,8 +195,8 @@ function finishSignedIn(email: string, isNew = false) {
       p = {
         ...blankProfile(),
         ...saved,
-        light: saved.themeV === 3 ? !!saved.light : true,
-        themeV: 3,
+        light: saved.themeV === 4 ? !!saved.light : false,
+        themeV: 4,
       };
       go("Home");
       return;
@@ -999,53 +1000,117 @@ const modePreviews = [
   },
 ];
 
+function greetingName() {
+  if (!userEmail) return "builder";
+  const raw = userEmail.split("@")[0].replace(/[^a-zA-Z0-9]+/g, " ").trim().split(" ")[0] || "builder";
+  return raw[0].toUpperCase() + raw.slice(1, 16);
+}
+function greetingTime() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning," : h < 17 ? "Good afternoon," : "Good evening,";
+}
+function clockSnapshot() {
+  const d = new Date();
+  const h24 = d.getHours();
+  const h12 = h24 % 12 || 12;
+  const m = String(d.getMinutes()).padStart(2, "0");
+  const dateStr = d
+    .toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+    .toUpperCase()
+    .replace(",", " ·");
+  return { time: `${h12}:${m}`, ampm: h24 < 12 ? "AM" : "PM", dateStr };
+}
+function streakAndWeek() {
+  const h = history();
+  const daysSet = new Set(h.map((x) => new Date(x.time).toDateString()));
+  let streak = 0;
+  const cur = new Date();
+  for (let i = 0; i < 365; i++) {
+    if (daysSet.has(cur.toDateString())) {
+      streak++;
+      cur.setDate(cur.getDate() - 1);
+    } else if (i === 0) {
+      cur.setDate(cur.getDate() - 1);
+    } else break;
+  }
+  const labels = ["M", "T", "W", "T", "F", "S", "S"];
+  const counts = [0, 0, 0, 0, 0, 0, 0];
+  const now = new Date();
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  for (const x of h) {
+    const t = new Date(x.time);
+    const diff = Math.floor((t.getTime() - monday.getTime()) / day);
+    if (diff >= 0 && diff < 7) counts[diff]++;
+  }
+  const todayIdx = (now.getDay() + 6) % 7;
+  const max = Math.max(1, ...counts);
+  return { streak, todayCount: counts[todayIdx], todayIdx, labels, counts, max };
+}
+setInterval(() => {
+  if (screenName === "Home" && !busy) {
+    const clk = document.querySelector(".focus-clock-num");
+    if (clk) {
+      const snap = clockSnapshot();
+      clk.textContent = snap.time;
+      const ap = document.querySelector(".focus-clock-ampm");
+      if (ap) ap.textContent = snap.ampm;
+    }
+  }
+}, 20000);
+
 function landing() {
   const sample = landingSamples[landingTab];
   const activeMode = modePreviews[landingMode];
   const tracks = [
-    {
-      name: "Foundations",
-      range: [0, 8],
-    },
-    {
-      name: "LLMs & Transformers",
-      range: [8, 12],
-    },
-    {
-      name: "Modern Frontier",
-      range: [12, 16],
-    },
+    { name: "Foundations", range: [0, 8] },
+    { name: "LLMs & Transformers", range: [8, 12] },
+    { name: "Modern Frontier", range: [12, 16] },
   ];
   return (
     <div className="landing">
       <section className="hero-stage" aria-label="Introduction">
         <div className="hero-copy">
+          <div className="hero-buddy-wrap">
+            <img
+              src="/tark-buddy.png"
+              className="buddy-hero"
+              alt="Tark ML lab buddy"
+            />
+          </div>
           <h1>
-            {L(
-              "Think smarter than AI.",
-              "AI से बेहतर सोचो।",
-              "AI se smarter socho.",
-            )}
+            {L("Think smarter", "AI से बेहतर", "AI se smarter")}
+            <br />
+            <span className="hero-accent">
+              {L("than AI.", "सोचो।", "socho.")}
+            </span>
           </h1>
           <p className="hero-lead">
             {L(
-              "Learn modern ML by catching flawed AI claims, debugging real pipelines, and explaining why.",
-              "गलत AI दावे पकड़कर, असली पाइपलाइन डिबग करके और कारण समझाकर आधुनिक ML सीखें।",
-              "Galat AI claims pakdo, real pipelines debug karo aur reason samjha kar modern ML seekho.",
+              "Catch flawed ML claims, debug real PyTorch & LLM pipelines, and prove why.",
+              "गलत ML दावे पकड़ें, असली पाइपलाइन डिबग करें और कारण साबित करें।",
+              "Galat ML claims pakdo, real pipelines debug karo aur reason prove karo.",
             )}
           </p>
           <div className="landing-actions">
             <button
-              className="primary"
+              className="cta-pill"
               onClick={() =>
                 userEmail ? go(p.setup ? "Home" : "Welcome") : openAuth("signin")
               }
             >
-              {L("Start learning", "सीखना शुरू करें", "Shuru karo")}{" "}
-              <ArrowRight />
+              <span className="cta-disc">
+                <ArrowRight />
+              </span>
+              {L("Start learning", "सीखना शुरू करें", "Shuru karo")}
             </button>
-            <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
-              {L("Try 60-second demo", "60-सेकंड डेमो", "60-sec demo")}
+            <button
+              className="cta-ghost"
+              onClick={() => start(0, "Demo", bank.slice(0, 2))}
+            >
+              <Play />
+              {L("60s demo", "60s डेमो", "60s demo")}
             </button>
           </div>
         </div>
@@ -1950,20 +2015,6 @@ function auth() {
   return (
     <div className="auth-shell">
       <div className="auth-left">
-        <div className="auth-watermark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none">
-            <polygon
-              fill="var(--logo-a)"
-              points="2,2 28,2 11.5,18.5 11.5,11 2,11"
-            />
-            <polygon fill="var(--logo-b)" points="30,4 30,11 23,11" />
-            <polygon
-              fill="var(--logo-b)"
-              points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"
-            />
-          </svg>
-        </div>
-
         <button
           className="logo auth-logo"
           onClick={() => {
@@ -1975,22 +2026,24 @@ function auth() {
           <span>Tark</span>
         </button>
 
-        <div className="auth-pitch">
-          <h1>
-            {L(
-              "Catch the flaw. Prove why.",
-              "गलती पकड़ो। कारण साबित करो।",
-              "Galti pakdo. Reason prove karo.",
-            )}
-          </h1>
-          <div className="auth-sample" aria-hidden="true">
-            <div className="auth-sample-row is-bad">
-              <X />
-              <code>99% acc on 1% fraud -&gt; ship</code>
-            </div>
-            <div className="auth-sample-row is-good">
-              <Check />
-              <code>0% recall -&gt; check PR-AUC first</code>
+        <div className="auth-desk-wrap">
+          <img
+            src="/tark-desk.jpg"
+            className="auth-desk-art"
+            alt="Late-night machine learning lab desk"
+          />
+          <div className="auth-desk-copy">
+            <h1>
+              {L(
+                "Catch the flaw. Prove why.",
+                "गलती पकड़ो। कारण साबित करो।",
+                "Galti pakdo. Reason prove karo.",
+              )}
+            </h1>
+            <div className="auth-stamps">
+              <span className="stamp is-mint">64 ML CHECKS</span>
+              <span className="stamp is-aqua">4 SARVAM MODELS</span>
+              <span className="stamp is-vanilla">BYOK READY</span>
             </div>
           </div>
         </div>
@@ -2611,228 +2664,358 @@ function home() {
   const { due, by, acc, master, xp } = stats(),
     h = history(),
     t = by.at(-1)?.t ?? p.t,
-    topicStat = by.find((x) => x.t === t),
-    activeTrack = p.subject,
-    trackTopics = topics
-      .map((name, i) => ({ name, i, stat: by.find((x) => x.t === i) }))
-      .filter((x) => subject(x.i) === subjects[activeTrack]);
+    nextQ = choose(t, p.d),
+    { streak, todayCount, todayIdx, labels, counts, max } = streakAndWeek(),
+    clk = clockSnapshot(),
+    trending = [
+      { label: "EVALS", t: 1, tone: "is-mint" },
+      { label: "LEAKAGE", t: 0, tone: "is-coral" },
+      { label: "ATTENTION", t: 8, tone: "is-aqua" },
+      { label: "FLASHATTN", t: 9, tone: "is-vanilla" },
+      { label: "GRPO / DPO", t: 10, tone: "is-mint" },
+      { label: "RAG", t: 11, tone: "is-aqua" },
+      { label: "LORA", t: 12, tone: "is-vanilla" },
+      { label: "AGENTS", t: 14, tone: "is-coral" },
+    ];
+  const sarvamStack = [
+    { name: "Sarvam-105B", role: "Grading & probes" },
+    { name: "Saaras v4", role: "Codemix voice" },
+    { name: "Bulbul v4", role: "Spoken feedback" },
+    { name: "Document AI", role: "Notes OCR" },
+  ];
   return (
-    <div className="home">
-      <div className="home-head">
-        <h2>
-          {L(
-            "Ready to challenge Tark?",
-            "तर्क को चुनौती दें?",
-            "Tark ko challenge karein?",
-          )}
-        </h2>
-        <div className="stat-rail" aria-label="Progress summary">
-          <div>
-            <b>{xp}</b>
-            <span>XP</span>
-          </div>
-          <div>
-            <b>{h.length ? acc + "%" : "—"}</b>
-            <span>Accuracy</span>
-          </div>
-          <div>
-            <b>
-              {master}/{topics.length}
-            </b>
-            <span>Mastered</span>
-          </div>
-          <button className="stat-link" onClick={() => go("Notebook")}>
-            <b>{due.length}</b>
-            <span>Due</span>
-          </button>
-        </div>
-      </div>
-
-      {g && g.results.length < g.total && (
-        <div className="resume-bar">
-          <div>
-            <strong>{g.kind}</strong>
-            <span className="resume-meta">
-              {g.results.length} / {g.total} done
-            </span>
-          </div>
+    <div className="lab-home">
+      <div className="lab-feed">
+        <div className="lab-tabs" role="tablist" aria-label="Dashboard view">
           <button
-            onClick={() =>
-              go(
-                g.results.length && g.results.at(-1).q === g.base
-                  ? "result"
-                  : "game",
-              )
-            }
+            role="tab"
+            aria-selected={homeTab === "focus"}
+            className={"lab-tab " + (homeTab === "focus" ? "is-active" : "")}
+            onClick={() => {
+              homeTab = "focus";
+              render();
+            }}
           >
-            Resume <ArrowRight />
+            Focus <span>{due.length || 4}</span>
+          </button>
+          <button
+            role="tab"
+            aria-selected={homeTab === "topics"}
+            className={"lab-tab " + (homeTab === "topics" ? "is-active" : "")}
+            onClick={() => {
+              homeTab = "topics";
+              render();
+            }}
+          >
+            All topics <span>{topics.length}</span>
           </button>
         </div>
-      )}
 
-      <div className="home-grid">
-        <div className="home-main">
-          <div className="focus-panel">
-            <h3>{topics[t]}</h3>
-            <p className="focus-meta">
-              {subject(t)} · {levels[p.d]}
-              {topicStat ? ` · ${topicStat.rate}% across ${topicStat.n}` : ""}
+        <div className="greet-row">
+          <div className="greet-copy">
+            <h1>
+              {greetingTime()}
+              <br />
+              <span className="greet-name">{greetingName()}.</span>
+            </h1>
+            <p>
+              {L(
+                "Challenge Tark on a modern ML claim today.",
+                "आज तर्क को किसी आधुनिक ML दावे पर परखें।",
+                "Aaj Tark ko ek modern ML claim par test karo.",
+              )}
             </p>
-            <div className="focus-actions">
+            <div className="greet-actions">
               <button
-                className="primary"
+                className="cta-pill"
                 onClick={() => {
                   p.t = t;
                   start(p.goal === "ML interviews" ? 2 : 0);
                 }}
               >
-                {h.length ? "Continue session" : "Start session"}{" "}
-                <ArrowRight />
+                <span className="cta-disc">
+                  <ArrowRight />
+                </span>
+                {h.length ? "Continue session" : "Start a session"}
               </button>
               <button
-                className="ghost-link"
+                className="cta-ghost"
+                onClick={() => start(0, "Demo", bank.slice(0, 2))}
+              >
+                <Play /> 60s demo
+              </button>
+            </div>
+          </div>
+          <div className="greet-art-wrap" aria-hidden="true">
+            <img src="/tark-buddy.png" className="buddy-greet" alt="" />
+          </div>
+        </div>
+
+        {g && g.results.length < g.total && (
+          <div className="resume-bar">
+            <div>
+              <strong>{g.kind}</strong>
+              <span className="resume-meta">
+                {g.results.length} / {g.total} done
+              </span>
+            </div>
+            <button
+              onClick={() =>
+                go(
+                  g.results.length && g.results.at(-1).q === g.base
+                    ? "result"
+                    : "game",
+                )
+              }
+            >
+              Resume <ArrowRight />
+            </button>
+          </div>
+        )}
+
+        <div className="mode-pill-strip" aria-label="Quick modes">
+          {modes.map((_, i) => {
+            const Icon = icons[i];
+            return (
+              <button
+                key={i}
+                className="mode-pill"
                 onClick={() => {
-                  mode = 0;
+                  mode = i;
                   go("Practice");
                 }}
               >
-                Configure
-              </button>
-            </div>
-          </div>
-
-          <div className="mode-section">
-            <h4 className="section-label">
-              {L("Modes", "मोड", "Modes")}
-            </h4>
-            <div className="mode-list">
-              {modes.map((_, i) => {
-                const Icon = icons[i];
-                return (
-                  <button
-                    className="mode-row"
-                    key={i}
-                    onClick={() => {
-                      mode = i;
-                      go("Practice");
-                    }}
-                  >
-                    <Icon />
-                    <span className="mode-copy">
-                      <strong>{modeLabel(i)}</strong>
-                      <span>{descs[i]}</span>
-                    </span>
-                    <ChevronRight className="mode-arrow" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        <aside className="home-side">
-          <div className="daily-panel">
-            <h3>{L("Daily five", "पाँच सवाल", "Paanch sawaal")}</h3>
-            <p>
-              {due.length
-                ? `Mixes ${Math.min(2, due.length)} due review${due.length === 1 ? "" : "s"} with fresh ML claims.`
-                : "Five mixed claims spanning foundations to frontier LLMs."}
-            </p>
-            <button className="daily-btn" onClick={daily}>
-              <Play /> Start daily five
-            </button>
-          </div>
-
-          <div className="recent-section">
-            <div className="recent-head">
-              <h4 className="section-label">Recent</h4>
-              {h.length > 0 && (
-                <button className="ghost-link" onClick={() => go("Progress")}>
-                  Analytics <ChevronRight />
-                </button>
-              )}
-            </div>
-            {h.length ? (
-              <div className="recent-list">
-                {h
-                  .slice(-4)
-                  .reverse()
-                  .map((x) => (
-                    <button
-                      className="recent-row"
-                      key={x.time}
-                      onClick={() => go(x.ok ? "Progress" : "Notebook")}
-                    >
-                      <span className="recent-topic">{topicOf(x.q)}</span>
-                      <span
-                        className={
-                          "recent-score " + (x.ok ? "is-good" : "is-bad")
-                        }
-                      >
-                        {x.score}/100
-                      </span>
-                    </button>
-                  ))}
-              </div>
-            ) : (
-              <p className="recent-empty">
-                No attempts yet. Start a session or run today’s five.
-              </p>
-            )}
-          </div>
-        </aside>
-      </div>
-
-      <div className="curriculum">
-        <div className="curriculum-head">
-          <h4 className="section-label">Curriculum</h4>
-          <div className="track-tabs" role="tablist" aria-label="ML tracks">
-            {subjects.map((name, i) => (
-              <button
-                key={name}
-                role="tab"
-                aria-selected={activeTrack === i}
-                className={
-                  "track-tab " + (activeTrack === i ? "is-active" : "")
-                }
-                onClick={() => {
-                  p.subject = i;
-                  save();
-                  render();
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="topic-grid">
-          {trackTopics.map(({ name, i, stat }) => {
-            const pct = stat ? stat.rate : 0;
-            const mastered = stat && stat.rate >= 80 && stat.n >= 2;
-            return (
-              <button
-                key={name}
-                className={"topic-cell " + (mastered ? "is-mastered" : "")}
-                onClick={() => {
-                  p.t = i;
-                  p.subject = activeTrack;
-                  save();
-                  start(0);
-                }}
-              >
-                <span className="topic-name">{name}</span>
-                <span className="topic-meta">
-                  {stat ? `${stat.rate}% · ${stat.n}` : "4 checks"}
-                </span>
-                <span className="topic-bar" aria-hidden="true">
-                  <i style={{ width: pct + "%" }} />
-                </span>
+                <Icon />
+                <span>{modeLabel(i)}</span>
               </button>
             );
           })}
         </div>
+
+        {homeTab === "focus" ? (
+          <div className="stream-list">
+            <article className="featured-entry">
+              <div className="entry-head">
+                <span className="stamp is-mint">
+                  {topics[t].toUpperCase()} / {levels[nextQ.d].toUpperCase()}
+                </span>
+                <span className="entry-meta">
+                  {subject(t)} · Up next
+                </span>
+              </div>
+              <h3>{nextQ.ask}</h3>
+              <p className="entry-claim">
+                Tark claims: <code>“{nextQ.wrong}”</code>
+              </p>
+              <div className="entry-foot">
+                <button
+                  className="entry-btn"
+                  onClick={() => {
+                    p.t = t;
+                    start(0, "Practice", [nextQ, ...bank.filter((x) => x.t === t && x.id !== nextQ.id).slice(0, 2)]);
+                  }}
+                >
+                  Challenge this claim <ArrowRight />
+                </button>
+                <button
+                  className="ghost-link"
+                  onClick={() => {
+                    mode = 1;
+                    start(1);
+                  }}
+                >
+                  Debug a pipeline
+                </button>
+              </div>
+            </article>
+
+            {h.length ? (
+              h
+                .slice(-5)
+                .reverse()
+                .map((x) => (
+                  <article className="log-entry" key={x.time}>
+                    <div className="entry-head">
+                      <span
+                        className={
+                          "stamp " + (x.ok ? "is-aqua" : "is-coral")
+                        }
+                      >
+                        {(x.shown?.kind || "ML").toUpperCase()}
+                      </span>
+                      <span className="entry-meta">
+                        {new Date(x.time).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className="log-body">
+                      <div>
+                        <strong>{topicOf(x.q)}</strong>
+                        <p>{x.shown?.ask}</p>
+                      </div>
+                      <button
+                        className={
+                          "log-score " + (x.ok ? "is-good" : "is-bad")
+                        }
+                        onClick={() => go(x.ok ? "Progress" : "Notebook")}
+                      >
+                        {x.score}/100
+                      </button>
+                    </div>
+                  </article>
+                ))
+            ) : (
+              <article className="log-entry is-empty">
+                <div className="entry-head">
+                  <span className="stamp is-vanilla">FIELD LOG</span>
+                </div>
+                <p>
+                  No reviews logged yet. Catch your first flaw above or run the
+                  60-second demo to watch Tark learn from your correction.
+                </p>
+              </article>
+            )}
+          </div>
+        ) : (
+          <div className="all-topics-panel">
+            {subjects.map((trackName, ti) => (
+              <div className="all-track-group" key={trackName}>
+                <h4 className="section-label">{trackName}</h4>
+                <div className="topic-grid-2">
+                  {topics
+                    .map((name, i) => ({
+                      name,
+                      i,
+                      stat: by.find((x) => x.t === i),
+                    }))
+                    .filter((x) => subject(x.i) === trackName)
+                    .map(({ name, i, stat }) => (
+                      <button
+                        key={name}
+                        className="topic-cell"
+                        onClick={() => {
+                          p.t = i;
+                          p.subject = ti;
+                          save();
+                          start(0);
+                        }}
+                      >
+                        <span className="topic-name">{name}</span>
+                        <span className="topic-meta">
+                          {stat ? `${stat.rate}% · ${stat.n}` : "4 checks"}
+                        </span>
+                        <span className="topic-bar" aria-hidden="true">
+                          <i style={{ width: (stat ? stat.rate : 0) + "%" }} />
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
+
+      <aside className="lab-right">
+        <div className="today-card">
+          <div className="today-head">
+            <span className="today-kicker">TODAY</span>
+            <button
+              className="icon-tiny"
+              aria-label="Open analytics"
+              onClick={() => go("Progress")}
+            >
+              <ChartNoAxesColumn />
+            </button>
+          </div>
+          <div className="today-stat-row">
+            <div>
+              <b className="today-num">{xp}</b>
+              <span className="today-sub">
+                {todayCount
+                  ? `${todayCount} check${todayCount === 1 ? "" : "s"} logged today`
+                  : `${due.length} due · ${acc ? acc + "% acc" : "fresh lab"}`}
+              </span>
+            </div>
+            <span className="stamp is-vanilla">
+              {streak} {streak === 1 ? "DAY" : "DAYS"}
+            </span>
+          </div>
+          <div className="week-bars" aria-label="Weekly activity">
+            {labels.map((lbl, idx) => (
+              <div
+                className={"week-col " + (idx === todayIdx ? "is-today" : "")}
+                key={idx}
+              >
+                <div className="week-track">
+                  <i
+                    style={{
+                      height: counts[idx]
+                        ? Math.max(22, (counts[idx] / max) * 100) + "%"
+                        : "10%",
+                    }}
+                    className={counts[idx] ? "has-data" : ""}
+                  />
+                </div>
+                <span>{lbl}</span>
+              </div>
+            ))}
+          </div>
+          <div className="today-actions">
+            <button className="today-sec" onClick={() => go("Progress")}>
+              Stats <ArrowRight />
+            </button>
+            <button className="today-pri" onClick={daily}>
+              <Zap /> Daily 5
+            </button>
+          </div>
+        </div>
+
+        <div className="rail-card">
+          <div className="rail-card-head">
+            <h4>Sarvam AI stack</h4>
+            <button className="rail-link" onClick={() => go("Settings")}>
+              {getByok() ? "BYOK" : `${dailyRemaining || 0} left`}
+            </button>
+          </div>
+          <div className="stack-list">
+            {sarvamStack.map((s) => (
+              <div className="stack-row" key={s.name}>
+                <span className="stack-dot" aria-hidden="true" />
+                <div>
+                  <strong>{s.name}</strong>
+                  <span>{s.role}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rail-card">
+          <h4 className="rail-title">Trending topics</h4>
+          <div className="stamp-cloud">
+            {trending.map((tr) => (
+              <button
+                key={tr.label}
+                className={"stamp is-btn " + tr.tone}
+                onClick={() => {
+                  p.t = tr.t;
+                  p.subject = tr.t < 8 ? 0 : tr.t < 12 ? 1 : 2;
+                  save();
+                  start(0);
+                }}
+              >
+                {tr.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="rail-meta">
+          <span>
+            {clk.dateStr} · {master}/16 mastered
+          </span>
+        </div>
+      </aside>
     </div>
   );
 }
@@ -3100,6 +3283,7 @@ const nav: any = {
 function render() {
   const land = screenName === "landing",
     isAuth = screenName === "Auth",
+    isHome = screenName === "Home",
     content = {
       landing,
       Auth: auth,
@@ -3115,101 +3299,177 @@ function render() {
       Progress: analytics,
       Notes: notes,
     }[screenName];
+  const clk = clockSnapshot();
+  const initial = (userEmail ? userEmail[0] : "G").toUpperCase();
   document.documentElement.className =
-    (p.light ? "" : "dark ") + (p.motion ? "still" : "");
+    (p.light ? "light " : "") + (p.motion ? "still" : "");
   document.documentElement.lang = p.lang === 1 ? "hi" : "en";
   root.render(
     <>
-      {!isAuth && (
+      {land && (
         <header inert={!!busy}>
           <nav>
             <button className="logo" onClick={() => go("landing")}>
-              <TarkLogo size={34} />
+              <TarkLogo size={32} />
               <span>Tark</span>
             </button>
-            {!land && (
-              <div className={"navlinks " + (menu ? "open" : "")}>
-                {Object.entries(nav).map(([s, I]: any) => (
-                  <button
-                    className={s === screenName ? "selected" : ""}
-                    key={s}
-                    onClick={() => go(s)}
-                  >
-                    <I />
-                    {s}
-                  </button>
-                ))}
-              </div>
-            )}
             <div className="row tools">
-              {land ? (
-                <>
-                  <Languages />
-                  {select(p.lang, langs, (i) => (p.lang = i))}
-                </>
-              ) : (
-                <>
-                  <button
-                    aria-label="Mute"
-                    onClick={() => {
-                      stop();
-                      p.mute = !p.mute;
-                      save();
-                      render();
-                    }}
-                  >
-                    {p.mute ? <VolumeX /> : <Volume2 />}
-                  </button>
-                  <button aria-label="Settings" onClick={() => go("Settings")}>
-                    <Settings />
-                  </button>
-                  <button
-                    className="mobile"
-                    aria-label="Menu"
-                    onClick={() => {
-                      menu = !menu;
-                      render();
-                    }}
-                  >
-                    <Menu />
-                  </button>
-                </>
-              )}
-              {land && (
-                <>
-                  <button
-                    aria-label="Switch theme"
-                    onClick={() => {
-                      p.light = !p.light;
-                      save();
-                      render();
-                    }}
-                  >
-                    {p.light ? <Moon /> : <Sun />}
-                  </button>
-                  <button
-                    className="guest"
-                    onClick={() => (userEmail ? go("Home") : openAuth("signin"))}
-                  >
-                    {userEmail ? "Dashboard" : "Sign in"} <ArrowRight />
-                  </button>
-                </>
-              )}
+              <Languages />
+              {select(p.lang, langs, (i) => (p.lang = i))}
+              <button
+                aria-label="Switch theme"
+                onClick={() => {
+                  p.light = !p.light;
+                  save();
+                  render();
+                }}
+              >
+                {p.light ? <Moon /> : <Sun />}
+              </button>
+              <button
+                className="guest"
+                onClick={() => (userEmail ? go("Home") : openAuth("signin"))}
+              >
+                {userEmail ? "Dashboard" : "Sign in"} <ArrowRight />
+              </button>
             </div>
           </nav>
         </header>
       )}
-      <main className={isAuth ? "is-auth" : land ? "is-landing" : ""}>
-        <fieldset disabled={!!busy}>{content()}</fieldset>
-        {!land && !isAuth && (
-          <footer className="app-footer">
-            <span>Powered by</span>
-            <SarvamLogo />
-            <span className="sep">·</span>
-            <span>{userEmail || "Guest"}</span>
-          </footer>
-        )}
-      </main>
+      {isAuth || land ? (
+        <main className={isAuth ? "is-auth" : "is-landing"}>
+          <fieldset disabled={!!busy}>{content()}</fieldset>
+        </main>
+      ) : (
+        <div className={"app-shell" + (isHome ? " is-home" : "")}>
+          <aside className="lab-rail" aria-label="Primary navigation">
+            <button
+              className="rail-logo"
+              title="Tark landing"
+              aria-label="Tark landing"
+              onClick={() => go("landing")}
+            >
+              <TarkLogo size={28} />
+            </button>
+            <div className="rail-nav">
+              {Object.entries(nav).map(([s, I]: any) => (
+                <button
+                  key={s}
+                  title={s}
+                  aria-label={s}
+                  className={
+                    "rail-btn " + (s === screenName ? "is-active" : "")
+                  }
+                  onClick={() => go(s)}
+                >
+                  <I />
+                </button>
+              ))}
+              <button
+                title="Practice"
+                aria-label="Practice"
+                className={
+                  "rail-btn " + (screenName === "Practice" ? "is-active" : "")
+                }
+                onClick={() => go("Practice")}
+              >
+                <Target />
+              </button>
+            </div>
+            <div className="rail-bottom">
+              <button
+                className="rail-play"
+                title="Quick 60s demo"
+                aria-label="Quick 60s demo"
+                onClick={() => start(0, "Demo", bank.slice(0, 2))}
+              >
+                <Play />
+              </button>
+              <button
+                className="rail-btn"
+                title={p.mute ? "Unmute" : "Mute"}
+                aria-label="Mute"
+                onClick={() => {
+                  stop();
+                  p.mute = !p.mute;
+                  save();
+                  render();
+                }}
+              >
+                {p.mute ? <VolumeX /> : <Volume2 />}
+              </button>
+              <button
+                className="rail-btn"
+                title="Settings"
+                aria-label="Settings"
+                onClick={() => go("Settings")}
+              >
+                <Settings />
+              </button>
+              <button
+                className="rail-avatar"
+                title={userEmail || "Guest — sign in"}
+                aria-label="Account"
+                onClick={() => (userEmail ? go("Settings") : openAuth("signin"))}
+              >
+                {initial}
+              </button>
+              <button
+                className="rail-btn"
+                title="Switch theme"
+                aria-label="Switch theme"
+                onClick={() => {
+                  p.light = !p.light;
+                  save();
+                  render();
+                }}
+              >
+                {p.light ? <Moon /> : <Sun />}
+              </button>
+            </div>
+          </aside>
+
+          {isHome && (
+            <div className="focus-strip" aria-hidden="true">
+              <span className="focus-date">{clk.dateStr}</span>
+              <div className="focus-clock">
+                <strong className="focus-clock-num">{clk.time}</strong>
+                <span className="focus-clock-ampm">{clk.ampm}</span>
+              </div>
+              <span className="focus-mode-lbl">TARK LAB</span>
+              {hosted && dailyLimit > 0 && (
+                <div className="focus-quota">
+                  <span>
+                    {getByok()
+                      ? "BYOK"
+                      : `${dailyRemaining}/${dailyLimit} calls`}
+                  </span>
+                  <div className="focus-quota-bar">
+                    <i
+                      style={{
+                        width: getByok()
+                          ? "100%"
+                          : Math.round((dailyRemaining / dailyLimit) * 100) +
+                            "%",
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <main className={"app-main" + (isHome ? " is-home-main" : "")}>
+            <fieldset disabled={!!busy}>{content()}</fieldset>
+            <footer className="app-footer">
+              <span>Powered by</span>
+              <SarvamLogo />
+              <span className="sep">·</span>
+              <span>{userEmail || "Guest"}</span>
+            </footer>
+          </main>
+        </div>
+      )}
       {busy && (
         <div className="toast" role="status">
           {busy}
@@ -3292,17 +3552,17 @@ Promise.all([
           localStorage.getItem(profileKey(userEmail)) || "{}",
         );
         Object.assign(p, saved);
-        if (saved.themeV !== 3) {
-          p.light = true;
-          p.themeV = 3;
+        if (saved.themeV !== 4) {
+          p.light = false;
+          p.themeV = 4;
           localStorage.setItem(profileKey(userEmail), JSON.stringify(p));
         }
       } catch {}
     } else {
       Object.assign(p, r.data);
-      if (r.data?.themeV !== 3) {
-        p.light = true;
-        p.themeV = 3;
+      if (r.data?.themeV !== 4) {
+        p.light = false;
+        p.themeV = 4;
       }
     }
     configured = r.configured;

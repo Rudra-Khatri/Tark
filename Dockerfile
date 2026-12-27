@@ -3,6 +3,7 @@ WORKDIR /build
 COPY package*.json ./
 RUN npm ci
 COPY *.ts *.tsx tsconfig.json index.html style.css ./
+COPY public ./public
 RUN npm run build
 
 FROM python:3.12-slim
