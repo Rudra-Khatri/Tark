@@ -1378,15 +1378,9 @@ function landing() {
                   <span className="hero-line">
                     <span>
                       <span className="hero-flaw">
-                        गलती
-                        <svg
-                          className="hero-redmark"
-                          viewBox="0 0 120 12"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
-                        >
-                          <path d="M2 8.5 C26 2.5, 52 10.5, 82 5 C98 2.2, 110 6.5, 118 4.8" />
-                        </svg>
+                        <span className="hero-flaw-top">गलती</span>
+                        <span className="hero-flaw-bot" aria-hidden="true">गलती</span>
+                        <span className="hero-flaw-plane" aria-hidden="true" />
                       </span>{" "}
                       लॉन्च से
                     </span>
@@ -1400,15 +1394,9 @@ function landing() {
                   <span className="hero-line">
                     <span>
                       <span className="hero-flaw">
-                        Galti
-                        <svg
-                          className="hero-redmark"
-                          viewBox="0 0 120 12"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
-                        >
-                          <path d="M2 8.5 C26 2.5, 52 10.5, 82 5 C98 2.2, 110 6.5, 118 4.8" />
-                        </svg>
+                        <span className="hero-flaw-top">Galti</span>
+                        <span className="hero-flaw-bot" aria-hidden="true">Galti</span>
+                        <span className="hero-flaw-plane" aria-hidden="true" />
                       </span>{" "}
                       ship hone
                     </span>
@@ -1423,15 +1411,9 @@ function landing() {
                     <span>
                       Catch the{" "}
                       <span className="hero-flaw">
-                        flaw
-                        <svg
-                          className="hero-redmark"
-                          viewBox="0 0 120 12"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
-                        >
-                          <path d="M2 8.5 C26 2.5, 52 10.5, 82 5 C98 2.2, 110 6.5, 118 4.8" />
-                        </svg>
+                        <span className="hero-flaw-top">flaw</span>
+                        <span className="hero-flaw-bot" aria-hidden="true">flaw</span>
+                        <span className="hero-flaw-plane" aria-hidden="true" />
                       </span>
                     </span>
                   </span>
@@ -1453,27 +1435,50 @@ function landing() {
                 calibCta("hero")
               ) : (
                 <button
-                  className="primary hero-pri-fx btn-settle"
+                  className="hero-key"
                   onClick={() =>
                     userEmail
                       ? go(p.setup ? "Home" : "Welcome")
                       : openAuth("register")
                   }
                 >
-                  {userEmail
-                    ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
-                    : L("Start learning", "सीखना शुरू करें", "Shuru karo")}
-                  <ArrowRight />
+                  <span className="hero-key-plate" aria-hidden="true">
+                    <span className="hero-key-base" />
+                    <span className="hero-key-flood" />
+                    <span className="hero-key-wedge" />
+                  </span>
+                  <span className="hero-key-inner">
+                    <span className="hero-key-label">
+                      {userEmail
+                        ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
+                        : L("Start learning", "सीखना शुरू करें", "Shuru karo")}
+                    </span>
+                    <span className="hero-key-glyph" aria-hidden="true">
+                      <svg viewBox="0 0 14 14" width="13" height="13" fill="none">
+                        <path
+                          d="M2 12L12 2M5 2h7v7"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="square"
+                        />
+                      </svg>
+                    </span>
+                  </span>
                 </button>
               )}
               <button
-                className="hero-demo-fx"
+                className="hero-gate"
                 onClick={() => start(0, "Demo", bank.slice(0, 2))}
               >
-                <span className="demo-play-ring" aria-hidden="true">
-                  <Play />
+                <span className="hero-gate-bars" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
                 </span>
-                {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
+                <span className="hero-gate-label">
+                  {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
+                </span>
+                <span className="hero-gate-scrub" aria-hidden="true" />
               </button>
             </div>
           </div>
