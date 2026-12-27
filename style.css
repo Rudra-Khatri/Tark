@@ -783,10 +783,163 @@ main.is-auth > fieldset {
 }
 
 .bench-code {
-  animation: fadeSwap 180ms ease-out both;
+  position: relative;
+  overflow: hidden;
+  perspective: 900px;
+}
+
+/* Signature optical fx overlays inside code sheet (GPU-only) */
+.bench-scan-beam,
+.bench-rail-fx {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+}
+
+.bench-scan-beam {
+  inset: 0;
+  background: linear-gradient(
+    102deg,
+    transparent 30%,
+    color-mix(in srgb, var(--accent) 18%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translate3d(-110%, 0, 0);
+}
+
+.bench-rail-fx {
+  left: 42px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--accent) 48%,
+    transparent 100%
+  );
+  transform-origin: center;
+  transform: translate3d(0, 110%, 0);
+}
+
+/* --- 1. METRICS: Caliper threshold snap + ruler drop --- */
+.bench-code[data-anim="metrics"] .bench-rail-fx {
+  background: var(--accent);
+  height: 100%;
+  transform-origin: top center;
+  animation: metricsRulerDrop 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bench-code[data-anim="metrics"] button.bench-line {
+  animation: metricsCaliper 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 85ms);
+}
+
+.bench-code[data-anim="metrics"] button.bench-line .bench-ln {
+  animation: lnPop 380ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 85ms + 60ms);
+}
+
+.bench-code[data-anim="metrics"] .bench-scan-beam {
+  animation: scanSweepOnce 620ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+/* --- 2. ATTENTION: Causal mask triangular wipe + Q·K de-blur beam --- */
+.bench-code[data-anim="attention"] .bench-scan-beam {
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    color-mix(in srgb, var(--accent) 26%, transparent) 49%,
+    transparent 74%
+  );
+  animation: attnCausalSweep 760ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+.bench-code[data-anim="attention"] button.bench-line:nth-of-type(1) {
+  animation: attnRowWipe 520ms cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
+}
+
+.bench-code[data-anim="attention"] button.bench-line:nth-of-type(2) {
+  transform-origin: left center;
+  animation: attnTriFold 580ms cubic-bezier(0.16, 1, 0.3, 1) 110ms both;
+}
+
+.bench-code[data-anim="attention"] button.bench-line:nth-of-type(3) {
+  animation: attnSoftmaxFocus 640ms cubic-bezier(0.16, 1, 0.3, 1) 210ms both;
+}
+
+.bench-code[data-anim="attention"] button.bench-line .bench-ln {
+  animation: lnSlide 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 105ms);
+}
+
+/* --- 3. PYTORCH: Forward drop + reverse autograd backward spark --- */
+.bench-code[data-anim="pytorch"] .bench-rail-fx {
+  height: 52%;
+  top: 0;
+  bottom: auto;
+  background: linear-gradient(
+    0deg,
+    transparent 0%,
+    var(--accent) 55%,
+    color-mix(in srgb, var(--accent) 20%, transparent) 100%
+  );
+  animation: pytorchBackpropPulse 680ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+.bench-code[data-anim="pytorch"] button.bench-line {
+  transform-origin: center top;
+  animation: pytorchStackSnap 520ms cubic-bezier(0.22, 1.38, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 95ms);
+}
+
+.bench-code[data-anim="pytorch"] button.bench-line .bench-ln {
+  animation: pytorchGradFlash 560ms ease-out both;
+  animation-delay: calc((2 - var(--i, 0)) * 90ms + 220ms);
+}
+
+/* --- 4. LORA: Frozen W lock + opposing rank-r planes + 3D merge --- */
+.bench-code[data-anim="lora"] button.bench-line:nth-of-type(1) {
+  animation: loraFreezeLock 480ms cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
+}
+
+.bench-code[data-anim="lora"] button.bench-line:nth-of-type(2) {
+  transform-origin: left center;
+  animation: loraFactorSlide 600ms cubic-bezier(0.16, 1, 0.3, 1) 110ms both;
+}
+
+.bench-code[data-anim="lora"] button.bench-line:nth-of-type(3) {
+  transform-origin: bottom center;
+  animation: loraMergeFold 640ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
+}
+
+.bench-code[data-anim="lora"] .bench-scan-beam {
+  background: linear-gradient(
+    90deg,
+    transparent 20%,
+    color-mix(in srgb, var(--accent) 22%, transparent) 50%,
+    transparent 80%
+  );
+  animation: scanSweepOnce 660ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+}
+
+/* Solved emerald rail pulse overrides tab rail animation */
+.bench-code.is-solved[data-anim] .bench-rail-fx {
+  top: 0;
+  bottom: 0;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--good) 45%,
+    transparent 100%
+  );
+  animation: railSolveDrop 540ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .bench-line {
+  position: relative;
   width: 100%;
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr);
@@ -799,6 +952,9 @@ main.is-auth > fieldset {
   color: var(--ink);
   text-align: left;
   font: 450 clamp(14px, 1.25vw, 16px)/1.6 var(--font-mono);
+  transition:
+    background-color 140ms ease,
+    color 160ms ease;
 }
 
 .bench-line:disabled {
@@ -810,15 +966,27 @@ main.is-auth > fieldset {
   color: var(--ink-3);
   font-size: 0.85em;
   user-select: none;
+  display: inline-block;
+  text-align: center;
 }
 
 .bench-line code {
+  position: relative;
+  overflow: hidden;
   border-left: 1px solid var(--line-strong);
   padding: 13px 0 13px 24px;
   font: inherit;
   color: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  transition:
+    border-color 180ms ease,
+    background-color 220ms ease;
+}
+
+.bench-code-text {
+  position: relative;
+  display: inline;
 }
 
 .syntax-function {
@@ -849,36 +1017,377 @@ main.is-auth > fieldset {
   background: linear-gradient(90deg, var(--accent-soft), transparent);
 }
 
+/* Wrong guess recoil */
+.bench-line.is-missed {
+  animation: benchWrongRecoil 340ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+}
+
+.bench-line.is-missed code {
+  border-color: var(--bad);
+  background: linear-gradient(90deg, var(--bad-soft), transparent 85%);
+}
+
+/* Reveal Fix — Surgical Redline Strike + 3D Hinged Patch Unfold */
 .bench-line.is-missed .bench-ln,
 .bench-line.is-bad {
   color: var(--bad);
 }
 
+.bench-line.is-bad {
+  animation: badRowFlash 420ms ease-out both !important;
+}
+
+.bench-line.is-bad .bench-ln {
+  animation: marginFlip 360ms cubic-bezier(0.16, 1, 0.3, 1) both !important;
+}
+
+.bench-line.is-bad code {
+  border-color: var(--bad);
+  background: linear-gradient(90deg, var(--bad-soft), transparent 90%);
+  text-decoration: none;
+}
+
+.bench-line.is-bad .bench-code-text {
+  background-image: linear-gradient(var(--bad), var(--bad));
+  background-repeat: no-repeat;
+  background-position: 0 54%;
+  background-size: 0% 1.6px;
+  animation: redlineStrike 340ms cubic-bezier(0.22, 1, 0.36, 1) 70ms forwards;
+}
+
 .bench-line.is-good {
   color: var(--good);
+  transform-origin: top center;
+  animation: patchUnfold3D 460ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both !important;
+}
+
+.bench-line.is-good .bench-ln {
+  animation: marginFlip 400ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both !important;
+}
+
+.bench-line.is-good code {
+  border-color: var(--good);
+  background: linear-gradient(90deg, var(--good-soft), transparent 92%);
+}
+
+.bench-line.is-good code::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    95deg,
+    transparent 15%,
+    color-mix(in srgb, var(--good) 24%, transparent) 50%,
+    transparent 85%
+  );
+  transform: translate3d(-110%, 0, 0);
+  animation: patchSheen 560ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
 }
 
 .bench-line:is(.is-bad, .is-good) .bench-ln {
   font-size: 1em;
   color: inherit;
-}
-
-.bench-line:is(.is-bad, .is-good) code {
-  border-color: currentColor;
-}
-
-.bench-line.is-bad code {
-  text-decoration: line-through;
+  font-weight: 700;
 }
 
 .bench-verdict p {
   margin-top: 20px;
   font-size: 15px;
   max-width: 64ch;
+  animation: verdictReveal 360ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
 }
 
 .bench-verdict strong {
   color: var(--good);
+}
+
+/* Keyframes for bespoke Proof Bench assembly & fix reveal */
+@keyframes scanSweepOnce {
+  0% {
+    opacity: 0;
+    transform: translate3d(-110%, 0, 0);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(110%, 0, 0);
+  }
+}
+
+@keyframes metricsRulerDrop {
+  0% {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  65% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes metricsCaliper {
+  0% {
+    opacity: 0;
+    transform: translate3d(34px, 0, 0) scaleX(0.96);
+    clip-path: inset(0 0 0 18%);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleX(1);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes lnPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.8);
+    color: var(--accent);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes lnSlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+    color: var(--accent);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes attnCausalSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-120%, 0, 0);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(120%, 0, 0);
+  }
+}
+
+@keyframes attnRowWipe {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    transform: translate3d(-10px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes attnTriFold {
+  0% {
+    opacity: 0;
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+    transform: rotateX(26deg) translate3d(28px, -4px, 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    transform: rotateX(0deg) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes attnSoftmaxFocus {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(18px, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pytorchBackpropPulse {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 200%, 0);
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+@keyframes pytorchStackSnap {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) scaleY(0.82);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, 3px, 0) scaleY(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+}
+
+@keyframes pytorchGradFlash {
+  0%,
+  100% {
+    color: var(--ink-3);
+    transform: scale(1);
+  }
+  40% {
+    color: var(--accent);
+    transform: scale(1.22);
+  }
+}
+
+@keyframes loraFreezeLock {
+  0% {
+    opacity: 0;
+    transform: scale(1.05) translate3d(-12px, 0, 0);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes loraFactorSlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(42px, 0, 0) rotateY(-20deg);
+    clip-path: inset(0 0 0 32%);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateY(0deg);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes loraMergeFold {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) rotateX(-38deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg);
+  }
+}
+
+@keyframes benchWrongRecoil {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-7px, 0, 0);
+  }
+  45% {
+    transform: translate3d(6px, 0, 0);
+  }
+  70% {
+    transform: translate3d(-3px, 0, 0);
+  }
+}
+
+@keyframes badRowFlash {
+  0% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes redlineStrike {
+  to {
+    background-size: 100% 1.6px;
+  }
+}
+
+@keyframes marginFlip {
+  0% {
+    opacity: 0;
+    transform: rotateY(90deg) scale(0.7);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes patchUnfold3D {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) rotateX(-64deg) translate3d(0, -12px, 0)
+      scaleY(0.76);
+    clip-path: inset(0 0 100% 0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) rotateX(0deg) translate3d(0, 0, 0) scaleY(1);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes patchSheen {
+  to {
+    transform: translate3d(110%, 0, 0);
+  }
+}
+
+@keyframes railSolveDrop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -100%, 0);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+@keyframes verdictReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 .bench-actions {

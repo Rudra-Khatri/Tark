@@ -1298,8 +1298,20 @@ function landing() {
             </div>
           </div>
 
-          <div className="bench">
-            <div className="bench-code" key={sample.label} role="group" aria-label="Choose the faulty line">
+          <div className="bench" data-anim={sample.label.toLowerCase()}>
+            <div
+              className={
+                "bench-code" +
+                (showFix ? " has-fix" : "") +
+                (found ? " is-solved" : "")
+              }
+              data-anim={sample.label.toLowerCase()}
+              key={sample.label}
+              role="group"
+              aria-label="Choose the faulty line"
+            >
+              <span className="bench-scan-beam" aria-hidden="true" />
+              <span className="bench-rail-fx" aria-hidden="true" />
               {sample.lines.map((code, i) => {
                 const n = i + 1;
                 const faulty = showFix && n === sample.badLine;
@@ -1308,7 +1320,11 @@ function landing() {
                   <React.Fragment key={n}>
                     <button
                       type="button"
-                      className={"bench-line" + (faulty ? " is-bad" : missed ? " is-missed" : "")}
+                      style={{ "--i": i } as React.CSSProperties}
+                      className={
+                        "bench-line" +
+                        (faulty ? " is-bad" : missed ? " is-missed" : "")
+                      }
                       disabled={showFix}
                       aria-label={`Line ${n}${faulty ? ", faulty" : ""}, ${code}`}
                       onClick={() => {
@@ -1317,26 +1333,40 @@ function landing() {
                       }}
                     >
                       <span className="bench-ln">{faulty ? "−" : n}</span>
-                      <code>{faulty ? code : sampleCode(code)}</code>
+                      <code>
+                        <span className="bench-code-text">
+                          {faulty ? code : sampleCode(code)}
+                        </span>
+                      </code>
                     </button>
                     {faulty && (
-                      <div className="bench-line is-good">
+                      <div
+                        className="bench-line is-good"
+                        key={"fix-" + sample.label}
+                      >
                         <span className="bench-ln">+</span>
-                        <code>{sample.fix}</code>
+                        <code>
+                          <span className="bench-code-text">{sample.fix}</span>
+                        </code>
                       </div>
                     )}
                   </React.Fragment>
                 );
               })}
             </div>
-            <div className="bench-verdict" role="status">
+            <div
+              className={"bench-verdict" + (showFix ? " is-shown" : "")}
+              role="status"
+            >
               {showFix ? (
-                <p>
+                <p key={"v-" + sample.label + "-" + found}>
                   {found && <strong>Correct. </strong>}
                   {sample.verdict}
                 </p>
               ) : landingPicked > 0 ? (
-                <p>Line {landingPicked} is fine. Try another line.</p>
+                <p key={"m-" + landingPicked}>
+                  Line {landingPicked} is fine. Try another line.
+                </p>
               ) : null}
             </div>
             <div className="bench-actions">
