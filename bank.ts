@@ -20,7 +20,8 @@ export const subjects = ["Foundations", "LLMs & Transformers", "Modern Frontier"
 export const subject = (i: number) => subjects[i < 8 ? 0 : i < 12 ? 1 : 2];
 export const levels = ["Core", "Applied", "Frontier"];
 export const learnerLevels = ["New to ML", "Building projects", "Practitioner"];
-export const bank = `
+export const bank = [
+  ...`
 A fraud model gets 99% accuracy when 1% of transactions are fraud. Ready to ship?|No — predicting "legit" always gets 99%|Yes — 99% accuracy catches almost all fraud|With 1% positives, a dumb constant baseline hits 99% accuracy while catching zero fraud. Track recall and PR-AUC.|Compare against a majority-class baseline|evaluation
 A cancer screener misses 40% of real cases but has 96% accuracy. Good enough?|No — recall is only 60%|Yes — 96% overall accuracy is strong|When positives are rare, overall accuracy hides dangerous false negatives. Check recall first.|Count how many sick patients were missed|evaluation
 You fit StandardScaler on the full dataset, then do an 80/20 train/test split. Safe?|No — test statistics leaked into training|Yes — scaling only shifts numbers linearly|Fitting mean and std on all rows lets test distribution leak into training. Always split first, then fit on train only.|Ask what the scaler sees before the split|data leakage
@@ -72,7 +73,7 @@ Stuffing 500k tokens into a prompt always gives the same accuracy as finding the
 In LoRA fine-tuning, what does rank r control?|Capacity of the low-rank adapter matrices (B·A)|The number of layers deleted from the base model|LoRA freezes base weights W and learns a compact update ΔW = (α/r)BA, so larger r adds capacity and adapter parameters.|Count parameters in d×r plus r×d|architecture
 Why does QLoRA fit a 70B model on a single GPU for fine-tuning?|Base weights stay 4-bit quantized (NF4) while small adapters train in higher precision|It compresses gradients down to zero bits|Freezing 4-bit base weights slashes VRAM while tiny LoRA matrices and paged optimizers handle the trainable delta.|Separate frozen weight memory from adapter memory|scaling
 Fine-tuning an LLM heavily on one narrow JSON task makes its general reasoning noticeably worse. Name this?|Catastrophic forgetting|Speculative decoding|Large weight shifts toward a narrow distribution overwrite previously learned skills; mixing replay data or using small adapters mitigates it.|Compare narrow updates to general retention|post-training
-When a company wants to answer questions over rapidly changing internal docs, what should come before fine-tuning?|RAG / retrieval with clean grounding|Full pretraining from scratch every morning|Fine-tuning bakes static patterns into weights and still hallucinates facts; retrieval injects live, auditable, updatable sources at inference time.|Ask how fast you can update or delete a fact|architecture
+When a company wants to answer questions over rapidly changing internal docs, what should come before fine-tuning?|RAG / retrieval with clean grounding|Full pretraining from scratch every morning|Fine-tuning bakes static patterns into weights and still hallucinates facts; retrieval injects live, updatable, auditable sources at inference time.|Ask how fast you can update or delete a fact|architecture
 What do modern diffusion and flow-matching models learn to do at each step?|Predict noise or velocity field to transform noise into data|Memorize exact JPEG bytes in a lookup table|Iterative denoising or straight-line velocity flows move a Gaussian sample cleanly along a learned path toward the data manifold.|Compare one-shot pixels vs iterative refinement|intuition
 In classifier-free guidance (CFG), pushing guidance scale very high (e.g. 20+) typically causes what?|Oversaturated, brittle, artifact-heavy outputs|Infinite diversity with zero artifacts|CFG amplifies the conditional-minus-unconditional direction; moderate values improve adherence, while extremes crush realism and diversity.|Watch the trade-off between adherence and realism|inference
 How does a Vision Transformer (ViT) feed an image into standard self-attention?|Splits the image into fixed patches, projects each to a token embedding|Runs one attention head over every raw pixel pair immediately|Patchifying turns a 2D image into a manageable sequence length so standard transformer blocks scale cleanly.|Calculate N² for 1024×1024 raw pixels vs 16×16 patches|architecture
@@ -86,45 +87,127 @@ Why is dynamic batching / continuous batching critical in production LLM serving
 Your deployed fraud model drops in recall six months after launch with zero code changes. Most likely cause?|Data or concept drift in real-world behavior|The GPU changed its floating-point rounding|Fraudsters and user distributions evolve over time; monitor input shifts, score distributions, and delayed ground-truth labels continuously.|Compare live feature distributions to training time|production
 If an open-weight model exposes weights but hides its data mix, why do engineers worry about eval validity?|Hard to rule out contamination or overfitting to public benchmarks|Open weights cannot run on GPUs|Without data provenance or fresh private test sets, top leaderboard numbers can reflect memorization rather than true generalization.|Ask whether the eval stayed unseen|evaluation
 `
-  .trim()
-  .split("\n")
-  .map((line, id) => {
-    const [ask, right, wrong, why, hint, kind] = line.split("|");
-    const t = id >> 2;
-    const alternatives: Record<number, string[]> = {
-      0: [
-        "dumb baseline hits 99%",
-        "check recall and PR-AUC",
-        "class imbalance hides zero fraud caught",
-      ],
-      1: ["recall is too low", "40% false negatives", "check recall"],
-      2: ["fit scaler only on train", "split before scaling", "data leakage"],
-      24: ["gradients accumulate", "must call zero_grad", "missing zero_grad"],
-      28: ["a · b", "a dot b", "inner product"],
-      32: ["prevent softmax saturation", "keep variance near 1"],
-      33: ["mask logits with negative infinity", "mask before softmax"],
-      48: ["adapter rank", "size of B and A matrices"],
-    };
-    return {
-      id,
-      t,
-      d: [0, 1, 1, 2][id % 4],
-      ask,
-      right,
-      wrong,
-      why,
-      hint,
-      kind,
-      objective: topics[t] + " • " + ask,
-      alternatives: alternatives[id] || [right],
-      fault: "claim",
-      clues: [
-        topics[t] + " • " + kind,
+    .trim()
+    .split("\n")
+    .map((line, id) => {
+      const [ask, right, wrong, why, hint, kind] = line.split("|");
+      const t = id >> 2;
+      const alternatives: Record<number, string[]> = {
+        0: [
+          "dumb baseline hits 99%",
+          "check recall and PR-AUC",
+          "class imbalance hides zero fraud caught",
+        ],
+        1: ["recall is too low", "40% false negatives", "check recall"],
+        2: ["fit scaler only on train", "split before scaling", "data leakage"],
+        24: ["gradients accumulate", "must call zero_grad", "missing zero_grad"],
+        28: ["a · b", "a dot b", "inner product"],
+        32: ["prevent softmax saturation", "keep variance near 1"],
+        33: ["mask logits with negative infinity", "mask before softmax"],
+        48: ["adapter rank", "size of B and A matrices"],
+      };
+      return {
+        id,
+        t,
+        d: [0, 1, 1, 2][id % 4],
+        ask,
+        right,
+        wrong,
+        why,
         hint,
-        why
-          .split(" ")
-          .slice(0, Math.ceil(why.split(" ").length * 0.55))
-          .join(" ") + " …",
-      ],
-    };
-  });
+        kind,
+        objective: topics[t] + " • " + ask,
+        alternatives: alternatives[id] || [right],
+        fault: "claim",
+        clues: [
+          topics[t] + " • " + kind,
+          hint,
+          why
+            .split(" ")
+            .slice(0, Math.ceil(why.split(" ").length * 0.55))
+            .join(" ") + " …",
+        ],
+      };
+    }),
+  // Progressive TensorTonic-style problems (IDs 64–111): 1 Core, 1 Applied, 1 Frontier per topic
+  ...`
+0|0|You train a model and test it on the exact same 100 flashcards it just memorized. Fair score?|No — memorized answers hide true ability|Yes — higher score always proves learning|Testing on training rows only measures memory, not whether the model works on brand-new inputs.|Think about studying the exact exam paper beforehand|data leakage
+0|1|You split 1,000 rows into 80% train and 20% test, then pick the best of 100 hyperparameter configs using the test score. Safe?|No — test tuning leaks and inflates the final number|Yes — only training updates weights directly|Every selection decision made using test scores fits noise in that split. Keep a separate validation set and touch test once.|Ask how many chances lucky noise got on the test set|data leakage
+0|2|You run random 5-fold cross-validation on 3 years of daily stock prices. What silently breaks?|Future days train the model to predict past days|Random shuffling always improves forecasting accuracy|Time-series data has strict ordering; random folds leak future trends backward. Use chronological forward-chaining splits.|Check the timestamps inside each training fold|data leakage
+1|0|Out of 100 emails (10 real spam), a filter flags 20 emails and catches 8 real spam. What are precision and recall?|Precision is 40% (8/20) and recall is 80% (8/10)|Precision is 80% and recall is 40%|Precision asks how many flagged emails were truly spam; recall asks how many real spam emails you caught.|Put 8 over 20 and 8 over 10 separately|evaluation
+1|1|A classifier has precision 1.0 and recall 0.02. Why does F1 (≈ 0.04) look so much worse than the simple average (0.51)?|F1 is the harmonic mean, which heavily penalizes tiny recall|F1 adds precision and recall before dividing by two|An imbalance between precision and recall collapses harmonic mean: 2 × 1.0 × 0.02 / 1.02 ≈ 0.039.|Compute the harmonic mean instead of the arithmetic mean|math
+1|2|A model states 90% confidence on 100 cases and gets only 50 right. What is the calibration gap (ECE on this bin)?|0.40 (40 percentage points overconfident)|0.00 because 50% beats random guessing|Expected calibration error compares stated probability to actual hit rate: |0.90 − 0.50| = 0.40.|Subtract actual accuracy from stated confidence|evaluation
+2|0|A straight-line predictor guesses 10 when the true answer is 0, while another guess is off by 1. How much bigger is MSE loss?|100× larger because errors are squared|10× larger because error is ten times bigger|Mean squared error squares residuals: 10² = 100 versus 1² = 1, giving outliers a huge pull on gradients.|Square both errors before comparing|loss
+2|1|Compute softmax([1000, 1001, 1002]) vs softmax([0, 1, 2]). What happens mathematically and numerically?|Exact same outputs, but raw exp(1000) overflows float32|Softmax([1000, 1001, 1002]) is 1000× larger|Softmax is shift-invariant: subtracting max(x) before exp prevents overflow without changing probabilities.|Factor out e^1000 from numerator and denominator|math
+2|2|You accumulate 4 micro-batches of mean loss and call backward() on each before optimizer.step(). What goes wrong if you do not divide by 4?|Effective gradients are 4× too large|PyTorch averages gradients automatically across backward calls|PyTorch adds gradients into .grad on each backward call; summing 4 mean losses scales the step by 4 unless divided by 4.|Trace what sits inside .grad after four backward calls|optimization
+3|0|For a k-nearest neighbors classifier, setting k = 1 instead of k = 15 causes what behavior?|Jagged boundary that memorizes noise (low bias, high variance)|Very smooth boundary that underfits everything|At k = 1 every single noisy point creates its own island; larger k averages neighbors to reduce variance.|Ask what happens if one training label is wrong|generalization
+3|1|Doubling batch size from 32 to 64 cuts the standard deviation of the gradient estimate by roughly what factor?|√2 (about 1.41× smaller noise)|Zero noise — batch 64 gives the exact dataset gradient|Variance drops by 1/2 when sample count doubles, so standard deviation shrinks by 1/√2.|Remember std is the square root of variance|math
+3|2|Why does zero-initializing all weights inside a hidden neural network layer fail during training?|Every neuron gets identical gradients and stays identical forever|Zero weights always cause immediate NaN overflow|Symmetric initial weights produce identical activations and identical backpropagated updates, collapsing the layer into one neuron.|Compare neuron 1 and neuron 2 after step 1|generalization
+4|0|Two points have the exact same direction: [2, 0] and [10, 0]. What is their cosine similarity?|1.0 — length cancels out in cosine similarity|0.20 because the first vector is five times shorter|Cosine similarity divides dot product by both norms: 20 / (2 × 10) = 1.0, measuring angle only.|Normalize both vectors to length 1 first|math
+4|1|You double a model input vector’s length from [3, 4] to [6, 8]. What happens to cosine similarity vs L2 distance to [3, 4]?|Cosine stays 1.0, while L2 distance jumps from 0 to 5|Both cosine similarity and L2 distance stay unchanged|Angle between collinear vectors is 0° (cosine 1.0), while Euclidean distance grows linearly with magnitude difference.|Check distance between (3, 4) and (6, 8)|math
+4|2|A linear layer maps (32, 128) → (32, 64) with bias. What is its output shape and exact parameter count?|(32, 64) with 8,256 parameters|(32, 128) with 4,096 parameters|Each of 64 outputs takes 128 weights plus 1 bias: 128 × 64 + 64 = 8,192 + 64 = 8,256.|Multiply input width by output width, then add biases|math
+5|0|Input x = −3 enters a ReLU activation. What is the output and what gradient flows back through it?|Output is 0 and gradient is 0 (blocked)|Output is 0 and gradient passes through as 1|ReLU outputs max(0, x); for negative inputs its slope is flat 0, blocking upstream gradient flow.|Check the slope of ReLU for x < 0|math
+5|1|A matrix multiply multiplies shape (M, K) by (K, N). Roughly how many FLOPs does it take?|2 × M × K × N (multiply plus add per inner term)|M × K + K × N operations|Each of the M × N outputs computes a K-length dot product requiring K multiplies and K adds: ≈ 2MKN.|Count multiplies and adds for one output cell|math
+5|2|At x = 0, sigmoid σ(0) = 0.5 and σ'(0) = 0.25 (its peak slope). Why do 10 stacked sigmoids vanish gradients?|Even the peak product is 0.25¹⁰ ≈ 10⁻⁶|Sigmoid slopes always stay above 1.0|Each sigmoid layer multiplies gradients by at most 0.25, exponentially crushing signals across depth.|Raise 0.25 to the power of 10|math
+6|0|Your model predicts 4 equally likely classes with logits [0, 0, 0, 0]. What is the cross-entropy loss?|ln(4) ≈ 1.39, not zero|0.0 because all logits are zero|Uniform probabilities are 0.25 each; cross-entropy loss is −ln(0.25) = ln(4) ≈ 1.39. Great sanity check at step 0.|Check −log(1 / num_classes) for an untrained model|debugging
+6|1|In PyTorch broadcasting, you accidentally add tensor shape (32, 1) to shape (32,). What silent bug happens?|Result silently broadcasts to (32, 32) matrix|PyTorch raises a shape error immediately|Trailing dimensions align: (32, 1) + (1, 32) expands to a 32×32 grid, often ruining loss without crashing.|Right-align both shapes before expanding size-1 axes|debugging
+6|2|When computing next-token loss, you forget to shift logits[:-1] against labels[1:]. What happens?|Model peeks at the current token and hits ~99% fake accuracy|Training immediately crashes with a divide-by-zero error|Without a 1-token shift, position t predicts token t (copying input), producing an almost-zero loss and useless generator.|Check which token index sits across from logits[t]|debugging
+7|0|Vectors [1, 0] and [0, 1] are perpendicular (orthogonal). What is their dot product?|0 — perpendicular vectors share zero overlap|1.0 because both vectors have length 1|Dot product sums elementwise products: 1×0 + 0×1 = 0, indicating zero directional alignment.|Multiply matching coordinates and add them|math
+7|1|In retrieval, you need top-5 accuracy across 10M vectors in under 10ms. Why does exact cosine scan struggle?|Exact scan compares all 10M vectors every query — O(N) bandwidth|Exact scan requires retraining embeddings on every query|Brute-force scans millions of float vectors per request; approximate indexes (HNSW/IVF) search tiny subsets for massive speedups.|Compare reading 10M rows vs hopping a graph|scaling
+7|2|A model computes logits over 128,000 vocab tokens with hidden width d = 4,096. Roughly how many params does weight tying save?|About 524M params (~1 GB in BF16)|About 4,096 params total|Sharing the input embedding table and output LM head removes one 128,000 × 4,096 matrix = 524,288,000 weights.|Multiply vocabulary size by hidden dimension|scaling
+8|0|You extend an LLM prompt from 1,024 tokens to 4,096 tokens (4× longer). How much bigger is the full N×N attention grid?|16× more attention pairs (4² = 16)|4× more attention pairs (linear)|Every token attends to every other token, so quadrupling sequence length multiplies pairwise attention cells by 16.|Square the length multiplier|scaling
+8|1|Given Q and K shaped (B=4, H=8, S=512, D=64), what is the output shape of Q @ Kᵀ?|(4, 8, 512, 512)|(4, 8, 64, 64)|Multiplying (S, D) by (D, S) contracts D and produces an (S, S) score matrix per batch and head.|Multiply the last two dimensions: (512, 64) @ (64, 512)|math
+8|2|A 32-layer MHA model (d_model = 4,096, BF16 = 2 bytes) caches 4,096 tokens at batch 1. Roughly how big is the KV cache?|About 2 GiB (2 × layers × d × ctx × 2 bytes)|About 16 MB total|K and V together store 2 × 32 × 4,096 × 4,096 × 2 bytes = 2,147,483,648 bytes = 2 GiB (and shrinks sharply with GQA).|Multiply 2 (K,V) × layers × hidden × tokens × bytes|scaling
+9|0|You double the hidden dimension d of a transformer MLP matrix (d × d). How much larger is that weight matrix?|4× more parameters (2² = 4)|2× more parameters (linear)|Parameter count scales quadratically with layer width: (2d) × (2d) = 4d².|Compare area of a square when you double its side|scaling
+9|1|A 7B parameter model weighs ~14 GB in BF16. Roughly how big are its raw weights in INT4?|About 3.5 GB (plus tiny scale metadata ≈ 4 GB)|About 7 GB because INT4 cuts size by 2×|BF16 uses 2 bytes per param; INT4 uses 0.5 bytes (4 bits) per param — a 4× shrink in raw weight bytes.|Divide 14 GB by 4 bytes-ratio|scaling
+9|2|Multi-Query Attention (1 KV head) replaces 32-head MHA during long decoding. By what factor does the KV cache shrink?|32× smaller KV cache|2× smaller KV cache|Instead of caching 32 separate K and V heads per token, all query heads share 1 KV pair, dividing cache bytes by 32.|Divide original KV head count by new KV head count|scaling
+10|0|In human-preference ratings, longer answers happen to win 80% of the time even when fluffier. What will RLHF learn?|Length bias — the model pads verbose filler|Shorter, crisper one-line answers|Optimizing directly against noisy ratings amplifies spurious correlations like verbosity unless controlled or normalized.|Check what shortcut separates winning answers|post-training
+10|1|In DPO, what happens if the KL penalty coefficient β is set way too small (e.g. near 0)?|Policy drifts far from ref_model into reward-hacking gibberish|Policy freezes completely identical to ref_model|β controls how hard the reference model anchors updates; shrinking β weakens the leash and encourages extreme logit drift.|Ask what constrains the policy when β → 0|post-training
+10|2|If you only reward binary final-answer match in math RL without checking format or reasoning, what failure appears?|Shortcut guessing or unintelligible scratchpads that still hit the label|Models automatically write textbook-clean proofs|Sparse outcome rewards encourage whatever token sequence maximizes expected reward, even weird hacks or brittle guessing.|Compare optimizing the answer vs optimizing clarity|post-training
+11|0|Your RAG retriever only finds the right document 60% of the time. Even with a perfect 100% LLM, max end-to-end accuracy is?|At most 60% — generation cannot invent missing facts|Close to 100% because large LLMs always know internal docs|End-to-end grounded accuracy is upper-bounded by retrieval recall when answers require private document evidence.|Trace the 40% of queries missing their source chunk|inference
+11|1|The top token already has 0.95 probability. How many candidate tokens survive top_p = 0.9 vs top_k = 50?|top_p keeps just 1 token; top_k still allows 49 tiny junk tokens|top_p keeps 50 tokens; top_k keeps 1 token|Nucleus sampling (top_p) cuts off as soon as cumulative probability passes 0.9, adapting to model confidence dynamically.|Check cumulative probability after token 1|inference
+11|2|During single-request LLM serving, why is prompt prefill compute-bound while token decode is memory-bandwidth bound?|Prefill multiplies many prompt tokens in parallel; decode reads all weights for just 1 token|Decode runs millions of tokens in parallel while prefill runs sequentially|Arithmetic intensity is high across a batch of prompt tokens in prefill, but tiny (1 token) when streaming weights every decode step.|Compare weight bytes read per generated token|scaling
+12|0|You add a small LoRA adapter (1% extra params) to a frozen 7B model. Why does training take far less VRAM than full fine-tuning?|Optimizer states and gradients are stored only for the 1% adapter|Base weights disappear completely from GPU memory|Full AdamW holds FP32 weights, gradients, and two moments per param; freezing base weights eliminates optimizer states for 99% of params.|Count optimizer states on frozen vs trainable weights|scaling
+12|1|LoRA rank r = 16 wraps one 4,096 × 4,096 linear layer. How many trainable params does it add vs 16.8M full weights?|131,072 params (~0.78% of full layer)|4,096 params total|A is (4096 × 16) and B is (16 × 4096), totaling 2 × 4,096 × 16 = 131,072 parameters.|Add sizes of matrices A and B|math
+12|2|In a LoRA setup, you forget to freeze base weights before passing model.parameters() to AdamW. What happens?|You accidentally run full fine-tuning and blow up VRAM + forget general skills|AdamW automatically skips base weights next to LoRA layers|Without requires_grad_(False) on base weights, AdamW allocates gradients and momentum states for the entire model.|Check which tensors have requires_grad=True|debugging
+13|0|A 224×224 image is cut into non-overlapping 16×16 patches for a ViT. How many patch tokens enter the transformer?|196 tokens (14 × 14 grid)|224 tokens (one per pixel row)|Along each side there are 224 / 16 = 14 patches; 14 × 14 = 196 visual tokens.|Divide both height and width by 16 first|math
+13|1|Halving ViT patch size from 16×16 to 8×8 increases token count by 4×. How much heavier does full self-attention get?|16× more attention pairs (4²)|2× more attention pairs|Full attention cost grows as N²; 4× more patch tokens turns into 16× pairwise interactions.|Apply N² scaling to the 4× token jump|scaling
+13|2|A 2D conv layer runs kernel K = 3, padding P = 1, stride S = 1 on a 32×32 feature map. Output spatial size?|32×32 (same spatial size)|30×30 (shrinking by kernel minus 1)|Using (W − K + 2P)/S + 1 gives (32 − 3 + 2)/1 + 1 = 32; P = 1 preserves dimensions for K = 3, S = 1.|Plug W, K, P, and S into the conv size formula|math
+14|0|You sample 16 independent answers from a weak model that makes the exact same wrong mistake 70% of the time. Does majority voting help?|No — voting locks in the wrong answer with higher confidence|Yes — averaging 16 samples guarantees the right answer|Majority voting only boosts accuracy when the correct answer is already more probable than any single wrong mode.|Check which answer appears most across 16 draws|reasoning
+14|1|An agent’s tool call returns invalid JSON missing a required field. What should the loop do first?|Validate schema, reject execution, and feed the error back for retry up to max steps|Pass the broken string straight into eval() or shell execution|Strict validation plus bounded retries prevent crashes, injection, and silent corruption in autonomous loops.|Separate model output from executable code|safety
+14|2|Extra test-time search helps coding/math far more than open-ended creative poems. Why?|Code and math have cheap deterministic verifiers to prune wrong paths|Poems cannot be generated by transformers at all|Search multiplies accuracy when a reliable verifier separates right from wrong candidates; without one, ranking fails.|Compare running unit tests vs scoring a poem|reasoning
+15|0|You paste raw untrusted user PDF text inside the system prompt. Why is that risky?|Untrusted text shares full instruction authority (prompt injection)|System prompts automatically encrypt malicious commands|Keep developer rules strictly separated from untrusted retrieved documents; treat external text as data, never instructions.|Check who owns the system role|safety
+15|1|Naive per-tensor INT8 quantization ruins a big LLM’s outputs even though weight stats look normal. Common culprit?|Rare huge activation outlier channels dominate the scale factor|INT8 cannot represent positive integers|A few features spike 100× larger than median values, stretching the quantization step and crushing normal values to zero.|Ask how one huge max value affects quantization bins|scaling
+15|2|Your model passed offline unit evals with 98% accuracy, yet live users see timeouts under traffic spikes. Missing check?|P95/P99 latency, throughput load testing, and continuous batching limits|Offline accuracy always guarantees fast GPU latency|Accuracy evals measure batch-1 quality, not tail latency, queue saturation, KV-cache OOM, or peak concurrency.|Separate quality metrics from serving metrics|production
+`
+    .trim()
+    .split("\n")
+    .map((line, idx) => {
+      const [ts, ds, ask, right, wrong, why, hint, kind] = line.split("|");
+      const id = 64 + idx;
+      const t = Number(ts);
+      const d = Number(ds);
+      return {
+        id,
+        t,
+        d,
+        ask,
+        right,
+        wrong,
+        why,
+        hint,
+        kind,
+        objective: topics[t] + " • " + ask,
+        alternatives: [right],
+        fault: "claim",
+        clues: [
+          topics[t] + " • " + kind,
+          hint,
+          why
+            .split(" ")
+            .slice(0, Math.ceil(why.split(" ").length * 0.55))
+            .join(" ") + " …",
+        ],
+      };
+    }),
+];

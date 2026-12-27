@@ -157,13 +157,13 @@ class Speech(BaseModel):
 
 @lru_cache(40)
 def voice(text,lang):
-    return send("text-to-speech",json={"model":"bulbul:v4-flash","speaker":"simran_en_customer" if lang=="en-IN" else "ishita_hi_devotional","target_language_code":lang,"text":text})["audios"][0]
+    return send("text-to-speech",json={"model":"bulbul:v4-flash","speaker":"simran_en_customer" if lang=="en-IN" else "ishita_hi_devotional","target_language_code":lang,"enable_preprocessing":True,"text":text})["audios"][0]
 
 @app.post("/api/speak")
 def speak(s:Speech, req:Request):
     active=req_key(req)
     if active!=key:
-        return {"audio":send("text-to-speech",api_key=active,json={"model":"bulbul:v4-flash","speaker":"simran_en_customer" if s.lang=="en-IN" else "ishita_hi_devotional","target_language_code":s.lang,"text":s.text})["audios"][0]}
+        return {"audio":send("text-to-speech",api_key=active,json={"model":"bulbul:v4-flash","speaker":"simran_en_customer" if s.lang=="en-IN" else "ishita_hi_devotional","target_language_code":s.lang,"enable_preprocessing":True,"text":s.text})["audios"][0]}
     return {"audio":voice(s.text,s.lang)}
 
 @app.post("/api/listen")

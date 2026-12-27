@@ -45,7 +45,8 @@ import { ProofLoupe } from "./ProofLoupe";
 import { TarkLogo } from "./TarkLogo";
 import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
-import { Q, api, broken, mean, modes, getByok, setByok, onQuota } from "./engine";
+import { Q, api, broken, mean, modes, pipelineCount, getByok, setByok, onQuota } from "./engine";
+import { toSpokenText, truncateForSpeech } from "./speech";
 
 const root = createRoot(document.getElementById("root")!);
 const langs = ["English", "हिन्दी", "Hinglish"];
@@ -519,7 +520,11 @@ function go(s: string) {
 
 function stop() {
   serial++;
-  audio?.pause();
+  if (audio) {
+    audio.onended = null;
+    audio.onerror = null;
+    audio.pause();
+  }
   playing = false;
 }
 
@@ -535,32 +540,39 @@ function speak(text: string, source = "main", hindi = !!p.lang) {
     return;
   }
   stop();
+  error = "";
   channel = source;
   const token = ++serial;
   playing = true;
   render();
-  const cleaned = text
-    .replaceAll("²", " squared ")
-    .replaceAll("→", " gives ")
-    .replaceAll("±", " plus or minus ")
-    .replaceAll("−", " minus ")
-    .replaceAll("×", " times ")
-    .replaceAll("=", " equals ")
-    .replaceAll("Ω", " ohms ")
-    .replaceAll("√", " square root of ");
+  const cleaned = truncateForSpeech(toSpokenText(text, hindi), 1180);
+  if (!cleaned) {
+    playing = false;
+    render();
+    return;
+  }
   api("speak", {
-    text: cleaned.slice(0, 1190),
+    text: cleaned,
     lang: hindi ? "hi-IN" : "en-IN",
   })
     .then(async (r) => {
       if (token !== serial) return;
-      audio = new Audio("data:audio/wav;base64," + r.audio);
-      audio.playbackRate = p.speed;
-      audio.onended = () => {
+      if (!r?.audio) throw Error("Empty audio");
+      const next = new Audio("data:audio/wav;base64," + r.audio);
+      audio = next;
+      next.playbackRate = p.speed;
+      next.onended = () => {
+        if (token !== serial) return;
         playing = false;
         render();
       };
-      await audio.play();
+      next.onerror = () => {
+        if (token !== serial) return;
+        playing = false;
+        error = "Audio playback failed. Read the text or press Listen to retry.";
+        render();
+      };
+      await next.play();
     })
     .catch(() => {
       if (token === serial) {
@@ -1752,9 +1764,9 @@ function landing() {
           <div className="band-head">
             <h2>
               {L(
-                "64 challenges across 16 topics",
-                "16 विषयों में 64 चुनौतियाँ",
-                "16 topics mein 64 challenges",
+                `${bank.length} challenges across ${topics.length} topics`,
+                `${topics.length} विषयों में ${bank.length} चुनौतियाँ`,
+                `${topics.length} topics mein ${bank.length} challenges`,
               )}
             </h2>
             <button className="link-btn" onClick={() => go("Home")}>
@@ -2045,7 +2057,15 @@ function game() {
           <small>
             {topicOf(q)} · {levels[q.d]}
           </small>
-          {listen(q.ask + ". " + (q.steps?.join(". ") || prompt))}
+          {listen(
+            q.steps
+              ? q.ask +
+                  ". " +
+                  q.steps
+                    .map((s: string, i: number) => `Step ${i + 1}: ${s}`)
+                    .join(". ")
+              : q.ask + ". " + prompt,
+          )}
         </div>
         {(q.page || kind === "AI variation") && (
           <div className="callout">
@@ -3422,9 +3442,9 @@ function home() {
               </>
             ) : (
               <span>
-                <b>64</b> ML failure cases
+                <b>{bank.length}</b> ML failure cases
                 <span className="pulse-sep" aria-hidden="true">·</span>
-                <b>6</b> broken pipelines
+                <b>{pipelineCount}</b> broken pipelines
               </span>
             )}
           </div>

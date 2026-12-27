@@ -499,6 +499,7 @@ export default {
                     ? "ishita_hi_devotional"
                     : "simran_en_customer",
                 target_language_code: t.lang,
+                enable_preprocessing: true,
                 text: t.text,
               })
             ).audios[0],

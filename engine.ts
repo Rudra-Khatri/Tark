@@ -133,12 +133,135 @@ const pipelines = [
     why: "The reference model must stay frozen as the KL anchor; optimizing it destroys the constraint and collapses outputs.",
     hint: "Ask which model anchors KL divergence.",
   },
+  {
+    t: 6,
+    ask: "Tensor broadcasting loss bug",
+    kind: "debugging",
+    steps: [
+      "preds = model(x)  # shape (32, 1)",
+      "targets = y  # shape (32,)",
+      "diff = preds - targets  # silent (32, 32) broadcast",
+      "loss = (diff ** 2).mean()",
+    ],
+    fix: [
+      "preds = model(x).squeeze(-1)  # shape (32,)",
+      "targets = y  # shape (32,)",
+      "diff = preds - targets  # shape (32,)",
+      "loss = (diff ** 2).mean()",
+    ],
+    bad: 2,
+    why: "Subtracting (32, 1) and (32,) silently broadcasts into a (32, 32) pairwise matrix instead of comparing each prediction to its own label.",
+    hint: "Right-align the two tensor shapes before subtracting.",
+  },
+  {
+    t: 2,
+    ask: "Manual softmax stability",
+    kind: "math",
+    steps: [
+      "logits = [1000.0, 1001.0, 1002.0]",
+      "exps = torch.exp(logits)  # overflows to inf",
+      "probs = exps / exps.sum()",
+      "return probs",
+    ],
+    fix: [
+      "logits = [1000.0, 1001.0, 1002.0]",
+      "shifted = logits - logits.max()",
+      "exps = torch.exp(shifted)",
+      "return exps / exps.sum()",
+    ],
+    bad: 1,
+    why: "Raw exp(1000) overflows float32 to inf and gives NaN. Subtracting max(logits) first preserves exact probabilities without overflow.",
+    hint: "Check what shift leaves softmax unchanged.",
+  },
+  {
+    t: 2,
+    ask: "Gradient accumulation loop",
+    kind: "optimization",
+    steps: [
+      "optimizer.zero_grad()",
+      "for step in range(4):  # accum_steps = 4",
+      "  loss = cross_entropy(model(x), y); loss.backward()",
+      "optimizer.step()",
+    ],
+    fix: [
+      "optimizer.zero_grad()",
+      "for step in range(4):  # accum_steps = 4",
+      "  loss = cross_entropy(model(x), y) / 4; loss.backward()",
+      "optimizer.step()",
+    ],
+    bad: 2,
+    why: "PyTorch sums gradients into .grad across micro-batches, so omitting / accum_steps scales the effective gradient by 4×.",
+    hint: "Check the magnitude inside .grad after four backward calls.",
+  },
+  {
+    t: 6,
+    ask: "Next-token causal label shift",
+    kind: "debugging",
+    steps: [
+      "logits = model(input_ids)  # predicts next token",
+      "loss = cross_entropy(logits, input_ids)",
+      "loss.backward()",
+      "optimizer.step()",
+    ],
+    fix: [
+      "logits = model(input_ids)",
+      "loss = cross_entropy(logits[:-1], input_ids[1:])",
+      "loss.backward()",
+      "optimizer.step()",
+    ],
+    bad: 1,
+    why: "Without shifting logits[:-1] against labels[1:], the model learns to copy the current token instead of predicting the next one.",
+    hint: "Check which token position each logit should predict.",
+  },
+  {
+    t: 0,
+    ask: "Daily sales forecast split",
+    kind: "data leakage",
+    steps: [
+      "Load 3 years of daily revenue rows",
+      "train, test = train_test_split(rows, shuffle=True)",
+      "Fit gradient-boosted regressor on train",
+      "Report MAE on test",
+    ],
+    fix: [
+      "Load 3 years of daily revenue rows sorted by date",
+      "Split chronologically: first 80% train, last 20% test",
+      "Fit gradient-boosted regressor on train",
+      "Report MAE on test",
+    ],
+    bad: 1,
+    why: "Randomly shuffling time-series data leaks future seasonality and trend signals into training folds.",
+    hint: "Check whether training rows come strictly before test rows.",
+  },
+  {
+    t: 12,
+    ask: "LoRA fine-tuning setup",
+    kind: "debugging",
+    steps: [
+      "Load 7B base model and attach rank-16 LoRA layers",
+      "Pass model.parameters() to AdamW without freezing base",
+      "Run training batches on 1k examples",
+      "Save adapter checkpoint",
+    ],
+    fix: [
+      "Load 7B base model and freeze base weights",
+      "Attach rank-16 LoRA layers; pass only trainable params to AdamW",
+      "Run training batches on 1k examples",
+      "Save adapter checkpoint",
+    ],
+    bad: 1,
+    why: "Without freezing base weights, AdamW allocates gradients and optimizer states for all 7B parameters, losing the VRAM win and causing forgetting.",
+    hint: "Check which weights should have requires_grad=True.",
+  },
 ];
+
+export const pipelineCount = pipelines.length;
 
 export function broken(i: number, d: number): Q {
   const item = pipelines[i % pipelines.length];
+  const base = bank.find((x) => x.t === item.t) || bank[0];
   return {
-    ...bank[item.t * 4],
+    ...base,
     id: 1000 + (i % pipelines.length) * 3 + d,
     t: item.t,
     d,
