@@ -1493,7 +1493,11 @@ function landing() {
               </button>
             </div>
           </div>
-          <LossSurface reduceMotion={p.motion} lang={p.lang} />
+          <LossSurface
+            reduceMotion={p.motion}
+            lang={p.lang}
+            themeKey={p.light ? 1 : 0}
+          />
         </section>
 
         <section className="example-section" id="examples" aria-labelledby="example-title">
@@ -2650,7 +2654,11 @@ function auth() {
         </div>
 
         <div className="auth-art">
-          <LossSurface reduceMotion={p.motion} lang={p.lang} />
+          <LossSurface
+            reduceMotion={p.motion}
+            lang={p.lang}
+            themeKey={p.light ? 1 : 0}
+          />
           <p>{L("Catch the flaw. Prove why.", "गलती पकड़ो। कारण साबित करो।", "Galti pakdo. Reason prove karo.")}</p>
         </div>
         <div className="auth-left-credit">

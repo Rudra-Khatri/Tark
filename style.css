@@ -480,6 +480,7 @@ button.btn-danger:hover:enabled {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
+  will-change: transform;
 }
 
 .site-header-inner {
@@ -514,6 +515,7 @@ button.btn-danger:hover:enabled {
 .site-links a {
   position: relative;
   overflow: hidden;
+  contain: paint;
   z-index: 0;
   padding: 7px 14px;
   color: var(--ink-2);
@@ -545,7 +547,7 @@ button.btn-danger:hover:enabled {
   filter: blur(10px);
   opacity: 0;
   transition: opacity 0.5s;
-  animation: rotate-97 5s linear infinite;
+  animation: rotate-97 5s linear infinite paused;
 }
 
 .site-links a:hover,
@@ -558,6 +560,7 @@ button.btn-danger:hover:enabled {
 .site-links a:hover::after,
 .site-links a:focus-visible::after {
   opacity: 1;
+  animation-play-state: running;
 }
 
 @keyframes rotate-97 {
@@ -690,7 +693,6 @@ main.is-auth > fieldset {
 .hero-flaw-bot {
   display: inline-block;
   transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
 }
 
 .hero-flaw-top {
@@ -1312,6 +1314,8 @@ main.is-auth > fieldset {
 .loss-plot {
   display: block;
   width: 100%;
+  aspect-ratio: 610 / 468;
+  font-family: var(--font-mono);
   cursor: grab;
   touch-action: pan-y pinch-zoom;
   user-select: none;
@@ -2460,6 +2464,7 @@ main.is-auth > fieldset {
 .interval-bar {
   position: relative;
   overflow: hidden;
+  contain: paint;
   width: 100%;
   background: var(--ink);
   transform-origin: bottom center;
