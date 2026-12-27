@@ -5075,6 +5075,99 @@ html.dark {
   }
 }
 
+/* Theme switch — radial eclipse View Transition + morphing Sun/Moon icon */
+button.theme-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.theme-btn-icons {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  display: inline-grid;
+  place-items: center;
+}
+
+.theme-btn-icons svg {
+  grid-area: 1 / 1;
+  width: 17px;
+  height: 17px;
+  transition:
+    transform 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 220ms ease;
+}
+
+.theme-btn .t-moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.theme-btn .t-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.45);
+}
+
+.theme-btn.is-dark .t-moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.45);
+}
+
+.theme-btn.is-dark .t-sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.theme-btn:hover:enabled .theme-btn-icons {
+  transform: rotate(-14deg) scale(1.08);
+}
+
+.theme-btn-icons {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Freeze individual color transitions while capturing crisp View Transition snapshots */
+html.theme-switching,
+html.theme-switching * {
+  transition-duration: 0s !important;
+}
+
+html.theme-switching::view-transition-old(root),
+html.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-to-dark::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-to-dark::view-transition-new(root) {
+  z-index: 2;
+}
+
+html.theme-to-light::view-transition-old(root) {
+  z-index: 2;
+}
+
+html.theme-to-light::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* Fallback cross-fade for browsers without View Transitions */
+html.theme-fade,
+html.theme-fade body,
+html.theme-fade .site-header,
+html.theme-fade .sidebar,
+html.theme-fade .home-rail,
+html.theme-fade .card,
+html.theme-fade .mobile-bar {
+  transition:
+    background-color 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 240ms ease,
+    border-color 240ms ease !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-flaw-top {
     transform: translate3d(-0.02em, 0, 0) !important;

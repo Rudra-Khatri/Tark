@@ -1,5 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
 import {
   ArrowRight,
   Play,
@@ -2664,17 +2665,7 @@ function auth() {
             <Languages />
             {select(p.lang, langs, (i) => (p.lang = i))}
           </span>
-          <button
-            className="icon-btn"
-            aria-label="Switch theme"
-            onClick={() => {
-              p.light = !p.light;
-              save();
-              render();
-            }}
-          >
-            {p.light ? <Moon /> : <Sun />}
-          </button>
+          {themeBtn("Switch theme")}
         </div>
 
         <div className="auth-box" key={authMode}>
@@ -4159,13 +4150,127 @@ const navItems: { key: string; label: string; Icon: any; hideSm?: boolean }[] = 
   { key: "Progress", label: "Progress", Icon: ChartNoAxesColumn },
 ];
 
+let activeThemeVt: {
+  ready: Promise<void>;
+  finished: Promise<void>;
+  skipTransition: () => void;
+} | null = null;
+let themeFadeTimer = 0;
+
 function applyTheme() {
   const isDark = !p.light;
-  document.documentElement.className =
-    (isDark ? "dark " : "") + (p.motion ? "still" : "");
-  document.documentElement.lang = p.lang === 1 ? "hi" : "en";
+  const rootEl = document.documentElement;
+  rootEl.classList.toggle("dark", isDark);
+  rootEl.classList.toggle("still", !!p.motion);
+  rootEl.lang = p.lang === 1 ? "hi" : "en";
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", isDark ? "#0e1014" : "#f7f7f4");
+}
+
+function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
+  const goingDark = p.light;
+  const btn = e.currentTarget;
+  const rect = btn.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  const endR = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y),
+  );
+  const reduced =
+    !!p.motion ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void) => {
+      ready: Promise<void>;
+      finished: Promise<void>;
+      skipTransition: () => void;
+    };
+  };
+
+  if (activeThemeVt) {
+    try {
+      activeThemeVt.skipTransition();
+    } catch {}
+    activeThemeVt = null;
+  }
+
+  p.light = !goingDark;
+  save();
+
+  if (reduced) {
+    render();
+    return;
+  }
+
+  const rootEl = document.documentElement;
+  if (!doc.startViewTransition) {
+    window.clearTimeout(themeFadeTimer);
+    rootEl.classList.add("theme-fade");
+    render();
+    themeFadeTimer = window.setTimeout(() => {
+      rootEl.classList.remove("theme-fade");
+    }, 320);
+    return;
+  }
+
+  const dirClass = goingDark ? "theme-to-dark" : "theme-to-light";
+  rootEl.classList.remove("theme-to-dark", "theme-to-light");
+  rootEl.classList.add("theme-switching", dirClass);
+
+  const vt = doc.startViewTransition(() => {
+    flushSync(() => {
+      render();
+    });
+  });
+  activeThemeVt = vt;
+
+  vt.ready
+    .then(() => {
+      const from = goingDark
+        ? `circle(0px at ${x}px ${y}px)`
+        : `circle(${endR}px at ${x}px ${y}px)`;
+      const to = goingDark
+        ? `circle(${endR}px at ${x}px ${y}px)`
+        : `circle(0px at ${x}px ${y}px)`;
+      rootEl.animate(
+        { clipPath: [from, to] },
+        {
+          duration: 560,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "both",
+          pseudoElement: goingDark
+            ? "::view-transition-new(root)"
+            : "::view-transition-old(root)",
+        },
+      );
+    })
+    .catch(() => {});
+
+  vt.finished
+    .finally(() => {
+      if (activeThemeVt === vt) {
+        activeThemeVt = null;
+        rootEl.classList.remove("theme-switching", dirClass);
+      }
+    });
+}
+
+function themeBtn(label: string, withTitle = false) {
+  return (
+    <button
+      className={"icon-btn theme-btn" + (p.light ? "" : " is-dark")}
+      title={withTitle ? label : undefined}
+      aria-label={label}
+      aria-pressed={!p.light}
+      onClick={toggleTheme}
+    >
+      <span className="theme-btn-icons" aria-hidden="true">
+        <Moon className="t-moon" />
+        <Sun className="t-sun" />
+      </span>
+    </button>
+  );
 }
 
 function render() {
@@ -4216,17 +4321,7 @@ function render() {
                 <Languages />
                 {select(p.lang, langs, (i) => (p.lang = i))}
               </span>
-              <button
-                className="icon-btn"
-                aria-label={L("Switch theme", "थीम बदलें", "Theme badlo")}
-                onClick={() => {
-                  p.light = !p.light;
-                  save();
-                  render();
-                }}
-              >
-                {p.light ? <Moon /> : <Sun />}
-              </button>
+              {themeBtn(L("Switch theme", "थीम बदलें", "Theme badlo"))}
               {authBooting ? (
                 calibCta("nav")
               ) : (
@@ -4274,17 +4369,7 @@ function render() {
                 >
                   {p.mute ? <VolumeX /> : <Volume2 />}
                 </button>
-                <button
-                  className="icon-btn"
-                  aria-label="Switch theme"
-                  onClick={() => {
-                    p.light = !p.light;
-                    save();
-                    render();
-                  }}
-                >
-                  {p.light ? <Moon /> : <Sun />}
-                </button>
+                {themeBtn("Switch theme")}
                 <button className="ghost-btn demo-exit" onClick={() => exitDemo()}>
                   {L("Exit demo", "डेमो बंद करें", "Demo band karo")}
                   <X />
@@ -4310,17 +4395,7 @@ function render() {
               <span>Tark</span>
             </button>
             <div className="row" style={{ gap: 4 }}>
-              <button
-                className="icon-btn"
-                aria-label="Switch theme"
-                onClick={() => {
-                  p.light = !p.light;
-                  save();
-                  render();
-                }}
-              >
-                {p.light ? <Moon /> : <Sun />}
-              </button>
+              {themeBtn("Switch theme")}
               <button
                 className="icon-btn"
                 aria-label="Settings"
@@ -4413,18 +4488,7 @@ function render() {
                 >
                   {p.mute ? <VolumeX /> : <Volume2 />}
                 </button>
-                <button
-                  className="icon-btn"
-                  title="Switch theme"
-                  aria-label="Switch theme"
-                  onClick={() => {
-                    p.light = !p.light;
-                    save();
-                    render();
-                  }}
-                >
-                  {p.light ? <Moon /> : <Sun />}
-                </button>
+                {themeBtn("Switch theme", true)}
                 <button
                   className="icon-btn"
                   title="Settings"
