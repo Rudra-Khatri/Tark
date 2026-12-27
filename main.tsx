@@ -38,6 +38,7 @@ import "@fontsource-variable/noto-sans-devanagari";
 import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { Tark } from "./Tark";
+import { LossSurface } from "./LossSurface";
 import { TarkLogo } from "./TarkLogo";
 import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
@@ -80,7 +81,7 @@ let audio: HTMLAudioElement;
 let rec: MediaRecorder;
 let playing = false;
 let landingTab = 0;
-let landingQuiz = false;
+let landingQuiz = true;
 let landingPicked = -1;
 let landingMode = 0;
 let homeTab: "focus" | "topics" = "focus";
@@ -1126,7 +1127,7 @@ function landing() {
             </h1>
             <p className="hero-lead">
               {L(
-                "Critique flawed ML claims, debug real PyTorch and LLM pipelines, and defend your reasoning in English, Hindi, or Hinglish.",
+                "Debug real ML pipelines and challenge flawed claims. Explain your reasoning in English, Hindi, or Hinglish.",
                 "गलत ML दावे जाँचें, असली PyTorch और LLM पाइपलाइन डिबग करें और अपना तर्क साबित करें।",
                 "Galat ML claims check karo, real PyTorch aur LLM pipelines debug karo aur reason prove karo.",
               )}
@@ -1137,7 +1138,7 @@ function landing() {
                 onClick={() =>
                   userEmail
                     ? go(p.setup ? "Home" : "Welcome")
-                    : openAuth("signin")
+                    : openAuth("register")
                 }
               >
                 {L("Start learning", "सीखना शुरू करें", "Shuru karo")}
@@ -1148,14 +1149,21 @@ function landing() {
                 {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
               </button>
             </div>
-            <div className="hero-facts" aria-label="Scope">
-              <span>64 ML challenges</span>
-              <span>16 topics</span>
-              <span>4 Sarvam AI models</span>
-              <span>EN / हिन्दी / Hinglish</span>
-            </div>
           </div>
+          <LossSurface />
+        </section>
 
+        <section className="example-section" id="examples">
+          <div className="example-intro">
+            <h2>{L("Which line is wrong?", "कौन सी लाइन गलत है?", "Kaunsi line galat hai?")}</h2>
+            <p>
+              {L(
+                "Pick a line to check your intuition. Then compare your reasoning with the fix.",
+                "किसी लाइन को चुनें और अपने तर्क की तुलना सही जवाब से करें।",
+                "Ek line chuno aur apna logic fix se compare karo.",
+              )}
+            </p>
+          </div>
           <div className="bench" aria-label="Interactive ML proof bench">
             <div className="bench-bar">
               <div className="bench-tabs" role="tablist" aria-label="Examples">
@@ -1169,7 +1177,7 @@ function landing() {
                     }
                     onClick={() => {
                       landingTab = i;
-                      landingQuiz = false;
+                      landingQuiz = true;
                       landingPicked = -1;
                       render();
                     }}
@@ -1251,16 +1259,16 @@ function landing() {
             </div>
 
             <div className="bench-verdict">
-              <p>
+              <p aria-live="polite">
                 {landingQuiz && !quizSolved ? (
                   landingPicked === -1 ? (
-                    <>Click the line containing the flaw above to check your read.</>
+                    <>Select a line to check it.</>
                   ) : (
                     <>
                       <span className="bench-status-bad">
                         Line {landingPicked} holds up.
                       </span>{" "}
-                      Inspect which line silently breaks assumptions.
+                      Try another line.
                     </>
                   )
                 ) : (
@@ -1302,19 +1310,11 @@ function landing() {
         </section>
 
         <section className="plate-section" aria-label="Evaluation rubric">
-          <div className="plate-frame">
-            <img
-              src="/tark-calibration-plate.jpg"
-              className="plate-img"
-              alt="Precision glass optical cube refracting a cobalt beam beside a machined straightedge"
-            />
-          </div>
           <div className="rubric-band">
             <div>
-              <h2>Graded for reasoning, not lucky guesses.</h2>
+              <h2>How Tark scores your answer</h2>
               <p>
-                Every explanation is scored live across four weighted criteria
-                so catching the bug by intuition alone never passes for proof.
+                You earn up to 100 points. Explaining why the model fails carries the most weight.
               </p>
             </div>
             <div className="rubric-meters">
@@ -1338,7 +1338,7 @@ function landing() {
           </div>
         </section>
 
-        <section className="band-section" aria-label="Practice modes">
+        <section className="band-section" id="modes" aria-label="Practice modes">
           <div className="band-head">
             <h2>Four ways to test your judgement</h2>
             <p>
@@ -1437,9 +1437,9 @@ function landing() {
           </div>
         </section>
 
-        <section className="band-section" aria-label="Curriculum">
+        <section className="band-section" id="topics" aria-label="Curriculum">
           <div className="band-head">
-            <h2>From data leakage to frontier LLMs</h2>
+            <h2>64 challenges across 16 topics</h2>
             <button className="link-btn" onClick={() => go("Home")}>
               Open dashboard <ArrowRight />
             </button>
@@ -1534,14 +1534,14 @@ function landing() {
             </h2>
             <p>
               Start with two quick diagnostic claims or jump straight into any
-              of the 16 tracks.
+              of the 16 topics.
             </p>
           </div>
           <div className="close-actions">
             <button
               className="close-pri"
               onClick={() =>
-                userEmail ? go(p.setup ? "Home" : "Welcome") : openAuth("signin")
+                userEmail ? go(p.setup ? "Home" : "Welcome") : openAuth("register")
               }
             >
               {L("Start learning", "सीखना शुरू करें", "Shuru karo")}
@@ -2226,13 +2226,6 @@ function auth() {
   return (
     <div className="auth-shell">
       <div className="auth-left">
-        <img
-          src="/tark-auth-plate.jpg"
-          className="auth-plate-bg"
-          alt=""
-          aria-hidden="true"
-        />
-        <div className="auth-left-shade" aria-hidden="true" />
         <div className="auth-left-top">
           <button
             className="brand-btn"
@@ -2246,22 +2239,13 @@ function auth() {
           </button>
         </div>
 
-        <div className="auth-left-bottom">
-          <h1>
-            {L(
-              "Catch the flaw. Prove why.",
-              "गलती पकड़ो। कारण साबित करो।",
-              "Galti pakdo. Reason prove karo.",
-            )}
-          </h1>
-          <p>
-            64 ML failure cases and live multilingual evaluation powered by
-            Sarvam AI.
-          </p>
-          <div className="auth-left-credit">
-            <span>Powered by</span>
-            <SarvamLogo />
-          </div>
+        <div className="auth-art">
+          <LossSurface />
+          <p>{L("Catch the flaw. Prove why.", "गलती पकड़ो। कारण साबित करो।", "Galti pakdo. Reason prove karo.")}</p>
+        </div>
+        <div className="auth-left-credit">
+          <span>Powered by</span>
+          <SarvamLogo />
         </div>
       </div>
 
@@ -2287,40 +2271,31 @@ function auth() {
         <div className="auth-box" key={authMode}>
           {!isVerify ? (
             <>
-              <div className="auth-tabs" role="tablist" aria-label="Auth mode">
-                <button
-                  role="tab"
-                  aria-selected={!isReg}
-                  className={"auth-tab" + (!isReg ? " is-active" : "")}
-                  onClick={() => {
-                    authMode = "signin";
-                    authError = "";
-                    authInfo = "";
-                    render();
-                  }}
-                >
-                  Sign in
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={isReg}
-                  className={"auth-tab" + (isReg ? " is-active" : "")}
-                  onClick={() => {
-                    authMode = "register";
-                    authError = "";
-                    authInfo = "";
-                    render();
-                  }}
-                >
-                  Create account
-                </button>
-              </div>
-
-              <h2>{isReg ? "Create your account" : "Welcome back"}</h2>
+              <h1>
+                {isReg
+                  ? L("Create your account", "अपना अकाउंट बनाएँ", "Account banao")
+                  : L("Welcome back", "फिर से स्वागत है", "Welcome back")}
+              </h1>
               <p className="auth-sub">
                 {isReg
-                  ? "We’ll send a 6-digit code to verify your email."
-                  : "Sign in with your verified email and password."}
+                  ? L("Already have an account?", "पहले से अकाउंट है?", "Pehle se account hai?")
+                  : L("New to Tark?", "Tark पर नए हैं?", "Tark par naye ho?")}{" "}
+                <button
+                  className="auth-inline-link"
+                  disabled={authBusy || authSuccess}
+                  onClick={() => {
+                    authMode = isReg ? "signin" : "register";
+                    authError = "";
+                    authInfo = "";
+                    authShowPw = false;
+                    authConfirm = "";
+                    render();
+                  }}
+                >
+                  {isReg
+                    ? L("Sign in", "साइन इन करें", "Sign in")
+                    : L("Create account", "अकाउंट बनाएँ", "Account banao")}
+                </button>
               </p>
 
               {!authConfigured && (
@@ -2338,13 +2313,13 @@ function auth() {
                 }}
               >
                 <div className="field-group">
-                  <label htmlFor="tark-email">Email</label>
+                  <label htmlFor="tark-email">{L("Email", "ईमेल")}</label>
                   <input
                     id="tark-email"
                     type="email"
                     required
                     autoComplete="email"
-                    placeholder="name@domain.com"
+                    placeholder="you@example.com"
                     value={authEmail}
                     onChange={(e) => {
                       authEmail = e.target.value;
@@ -2355,7 +2330,7 @@ function auth() {
                 </div>
 
                 <div className="field-group">
-                  <label htmlFor="tark-password">Password</label>
+                  <label htmlFor="tark-password">{L("Password", "पासवर्ड")}</label>
                   <div className="pw-field">
                     <input
                       id="tark-password"
@@ -2405,7 +2380,7 @@ function auth() {
                     </div>
 
                     <div className="field-group">
-                      <label htmlFor="tark-confirm">Confirm password</label>
+                      <label htmlFor="tark-confirm">{L("Confirm password", "पासवर्ड दोहराएँ", "Password confirm karo")}</label>
                       <input
                         id="tark-confirm"
                         type={authShowPw ? "text" : "password"}
@@ -2449,16 +2424,23 @@ function auth() {
                     </>
                   ) : (
                     <>
-                      {isReg ? "Create account" : "Continue"}
+                      {isReg
+                        ? L("Create account", "अकाउंट बनाएँ", "Account banao")
+                        : L("Sign in", "साइन इन करें", "Sign in")}
                       <ArrowRight />
                     </>
                   )}
                 </button>
+                {isReg && (
+                  <p className="auth-hint">
+                    {L("We’ll email you a 6-digit verification code.", "हम आपके ईमेल पर 6 अंकों का कोड भेजेंगे।", "Email par 6-digit code aayega.")}
+                  </p>
+                )}
               </form>
             </>
           ) : (
             <>
-              <h2>Verify your email</h2>
+              <h1>Verify your email</h1>
               <p className="auth-sub">
                 Enter the 6-digit code sent to{" "}
                 <strong className="otp-email">{authEmail}</strong>
@@ -3616,6 +3598,11 @@ function render() {
               <TarkLogo size={24} />
               <span>Tark</span>
             </button>
+            <nav className="site-links" aria-label="Explore Tark">
+              <a href="#examples">{L("Examples", "उदाहरण")}</a>
+              <a href="#modes">{L("Practice modes", "अभ्यास के तरीके")}</a>
+              <a href="#topics">{L("Topics", "विषय")}</a>
+            </nav>
             <div className="site-nav-tools">
               <span className="lang-select-wrap">
                 <Languages />
@@ -3636,7 +3623,7 @@ function render() {
                 className="primary nav-signin"
                 onClick={() => (userEmail ? go("Home") : openAuth("signin"))}
               >
-                {userEmail ? "Dashboard" : "Sign in"}
+                {userEmail ? "Dashboard" : L("Sign in", "साइन इन करें")}
                 <ArrowRight />
               </button>
             </div>

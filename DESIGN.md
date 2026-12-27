@@ -26,14 +26,13 @@ Self-hosted via `@fontsource-variable/*` to comply with strict CSP (`font-src 's
 
 ## Assets
 
-- `public/tark-calibration-plate.jpg` — high-key studio photograph of ceramic grid, straightedge, and glass prism refracting a cobalt beam (landing page visual plate).
-- `public/tark-auth-plate.jpg` — matte anodized graphite aluminum blocks and smoked-glass prism with cobalt beam (auth split left panel).
+- `LossSurface.tsx` draws the cobalt loss landscape on the landing page and the desktop account panel. The light account panel reverses the mesh to white on cobalt.
 - `TarkLogo.tsx` — geometric sliced-T brand mark (`--logo-a` carbon/white, `--logo-b` cobalt).
 - `Tark.tsx` — geometric calibration reticle status mark (`confident`, `confused`, `listening`, `speaking`, `thinking`, `learning`, `celebrating`).
 
 ## Layout & Rules
 
 - No card-itus: prefer open canvas spacing and single-axis `1px solid var(--line)` hairlines; reserve bordered surfaces for true optical sheets, active challenges, modals, and forms.
-- Landing hero pairs single-color display typography with a live interactive Proof Bench (`Spot it yourself` clickable line inspection + redline diff reveal).
+- The hero pairs a two-line headline with the loss landscape. The interactive code example immediately below starts with the answer hidden. Account screens prioritize the form and hide the illustration at 860px and below.
 - App shell uses a `228px` sticky left sidebar on desktop collapsing to a `60px` bottom dock + slim mobile top bar below `820px`.
 - Respect `prefers-reduced-motion` and the in-app `.still` toggle.
