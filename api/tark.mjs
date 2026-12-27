@@ -105,7 +105,7 @@ async function resolveVerifiedUserId(req) {
         apikey: cfg.anonKey,
         Authorization: "Bearer " + token,
       },
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(5000),
     });
     if (!r.ok) return "";
     const data = await r.json();
@@ -277,17 +277,21 @@ export default {
           ? Math.max(0, ipCeiling - (counts[2] || 0))
           : actorRem;
 
-        return reply({
-          hosted: true,
-          configured: !!serverKey,
-          byokSupported: true,
-          quotaScope: userId ? "account" : "guest",
-          quotaPersistent: getBackendKind() !== "memory",
-          dailyLimit: activeLimit,
-          dailyRemaining: Math.min(actorRem, globalRem, ipRem),
-          dailyReset: resetAt,
-          data: {},
-        });
+        return reply(
+          {
+            hosted: true,
+            configured: !!serverKey,
+            byokSupported: true,
+            quotaScope: userId ? "account" : "guest",
+            quotaPersistent: getBackendKind() !== "memory",
+            dailyLimit: activeLimit,
+            dailyRemaining: Math.min(actorRem, globalRem, ipRem),
+            dailyReset: resetAt,
+            data: {},
+          },
+          200,
+          { Vary: "Cookie" },
+        );
       }
 
       const fetchSite = req.headers.get("sec-fetch-site");

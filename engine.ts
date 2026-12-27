@@ -191,6 +191,8 @@ export async function api(path: string, data?: any) {
     data
       ? {
           method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
           headers: {
             "X-Tark": "1",
             ...(byok && { "X-Sarvam-Key": byok }),
@@ -201,7 +203,10 @@ export async function api(path: string, data?: any) {
           body: data instanceof FormData ? data : JSON.stringify(data),
           signal: AbortSignal.timeout(90000),
         }
-      : {},
+      : {
+          credentials: "same-origin",
+          cache: "no-store",
+        },
   );
   const lim = r.headers.get("X-RateLimit-Limit");
   const rem = r.headers.get("X-RateLimit-Remaining");

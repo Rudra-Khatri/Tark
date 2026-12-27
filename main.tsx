@@ -95,6 +95,7 @@ let hosted = false;
 let dailyLimit = 0;
 let dailyRemaining = 0;
 let quotaScope: "account" | "guest" = "guest";
+let quotaSeq = 0;
 
 onQuota((lim, rem) => {
   if (dailyLimit === lim && dailyRemaining === rem) return;
@@ -103,16 +104,28 @@ onQuota((lim, rem) => {
   render();
 });
 
-function refreshQuota() {
-  api("state")
-    .then((r) => {
-      hosted = !!r.hosted;
-      dailyLimit = Number(r.dailyLimit) || 0;
-      dailyRemaining = Number(r.dailyRemaining) || 0;
-      quotaScope = r.quotaScope === "account" ? "account" : "guest";
-      render();
-    })
-    .catch(() => {});
+async function refreshQuota(expectAccount = !!userEmail, retries = 1) {
+  const seq = ++quotaSeq;
+  try {
+    const r = await api("state");
+    if (seq !== quotaSeq) return;
+    hosted = !!r.hosted;
+    dailyLimit = Number(r.dailyLimit) || 0;
+    dailyRemaining = Number(r.dailyRemaining) || 0;
+    quotaScope = r.quotaScope === "account" ? "account" : "guest";
+    render();
+    if (expectAccount && quotaScope !== "account" && retries > 0) {
+      setTimeout(() => {
+        if (seq === quotaSeq && userEmail) refreshQuota(true, retries - 1);
+      }, 500);
+    }
+  } catch {
+    if (seq === quotaSeq && retries > 0) {
+      setTimeout(() => {
+        if (seq === quotaSeq) refreshQuota(expectAccount, retries - 1);
+      }, 600);
+    }
+  }
 }
 let userEmail = "";
 let authConfigured = false;
@@ -204,7 +217,9 @@ function finishSignedIn(email: string, isNew = false) {
   authOtp = ["", "", "", "", "", ""];
   authError = "";
   authInfo = "";
-  refreshQuota();
+  if (quotaScope !== "account") {
+    refreshQuota(true, 2);
+  }
   try {
     const savedRaw = localStorage.getItem(profileKey(userEmail));
     if (savedRaw) {
@@ -295,6 +310,7 @@ async function handleAuthSubmit() {
         return;
       }
       authSuccess = true;
+      refreshQuota(true, 2);
       render();
       setTimeout(() => {
         authSuccess = false;
@@ -320,6 +336,7 @@ async function handleAuthSubmit() {
         return;
       }
       authSuccess = true;
+      refreshQuota(true, 2);
       render();
       setTimeout(() => {
         authSuccess = false;
@@ -335,6 +352,7 @@ async function handleAuthSubmit() {
     }
     authSuccess = true;
     stopAuthTimer();
+    refreshQuota(true, 2);
     render();
     setTimeout(() => {
       authSuccess = false;
@@ -421,7 +439,10 @@ async function signOut() {
   } catch {
     p = blankProfile();
   }
-  refreshQuota();
+  quotaScope = "guest";
+  dailyLimit = 0;
+  dailyRemaining = 0;
+  refreshQuota(false, 1);
   go("landing");
 }
 
