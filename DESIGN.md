@@ -1,6 +1,6 @@
 # Design System — Tark
 
-Daylight Studio Paper (default) and Anodized Graphite (dark toggle). Grounded in a precision ML proof bench: open paper ground, crisp single-axis hairlines, razor carbon ink, and one decisive Blueprint Cobalt accent paired with semantic proof-red and verified-emerald.
+Daylight Studio Paper (default) and Anodized Graphite (dark toggle). Grounded in a precision ML proof bench: open paper ground, crisp single-axis hairlines, razor carbon ink, and one decisive Signal Emerald accent paired with semantic proof-red and verified-emerald.
 
 ## Tokens (`style.css`)
 
@@ -14,7 +14,7 @@ Daylight Studio Paper (default) and Anodized Graphite (dark toggle). Grounded in
 | `--ink-3` | `#595d68` | `#8d93a1` |
 | `--line` | `#e2e3dc` | `#232730` |
 | `--line-strong` | `#c5c7be` | `#343a47` |
-| `--accent` | `#1b4dff` | `#5980ff` |
+| `--accent` | `#087f4f` | `#37c985` |
 | `--good` | `#0b7a4b` | `#37b97e` |
 | `--bad` | `#c82824` | `#f0645c` |
 
@@ -26,8 +26,8 @@ Self-hosted via `@fontsource-variable/*` to comply with strict CSP (`font-src 's
 
 ## Assets
 
-- `LossSurface.tsx` draws the cobalt loss landscape on the landing page and the desktop account panel. The light account panel reverses the mesh to white on cobalt.
-- `TarkLogo.tsx` — geometric sliced-T brand mark (`--logo-a` carbon/white, `--logo-b` cobalt).
+- `LossSurface.tsx` draws the emerald loss landscape on the landing page and the desktop account panel. The light account panel reverses the mesh to white on emerald.
+- `TarkLogo.tsx` — geometric sliced-T brand mark (`--logo-a` carbon/white, `--logo-b` emerald).
 - `Tark.tsx` — geometric calibration reticle status mark (`confident`, `confused`, `listening`, `speaking`, `thinking`, `learning`, `celebrating`).
 
 ## Layout & Rules

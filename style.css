@@ -19,10 +19,10 @@
   --line-strong: #c5c7be;
 
   /* Brand & semantic */
-  --accent: #1b4dff;
-  --accent-hover: #0e3ee6;
+  --accent: #087f4f;
+  --accent-hover: #06663f;
   --accent-ink: #ffffff;
-  --accent-soft: #eef2ff;
+  --accent-soft: #e8f6ee;
   --good: #0b7a4b;
   --good-soft: #e9f6ef;
   --bad: #c82824;
@@ -32,7 +32,7 @@
 
   /* Brand mark */
   --logo-a: #101114;
-  --logo-b: #1b4dff;
+  --logo-b: #087f4f;
 
   /* Detached navbar elevation */
   --nav-detached-shadow:
@@ -42,12 +42,12 @@
   /* Optical proof loupe */
   --loupe-bg: #ffffff;
   --loupe-rim: #101114;
-  --loupe-reticle: rgba(27, 77, 255, 0.2);
+  --loupe-reticle: rgba(8, 127, 79, 0.22);
   --loupe-ghost-fill: #ffffff;
   --loupe-ghost-blend: multiply;
   --loupe-inner-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.94),
-    inset 0 -8px 18px rgba(27, 77, 255, 0.075);
+    inset 0 -8px 18px rgba(8, 127, 79, 0.075);
   --loupe-drop:
     0 14px 28px -12px rgba(16, 17, 20, 0.3),
     0 3px 8px -3px rgba(16, 17, 20, 0.14);
@@ -91,10 +91,10 @@ html.dark {
   --line: #232730;
   --line-strong: #343a47;
 
-  --accent: #5980ff;
-  --accent-hover: #7093ff;
+  --accent: #37c985;
+  --accent-hover: #4fd697;
   --accent-ink: #0b0e16;
-  --accent-soft: rgba(89, 128, 255, 0.14);
+  --accent-soft: rgba(55, 201, 133, 0.14);
   --good: #37b97e;
   --good-soft: rgba(55, 185, 126, 0.13);
   --bad: #f0645c;
@@ -103,7 +103,7 @@ html.dark {
   --warn-soft: rgba(245, 185, 66, 0.14);
 
   --logo-a: #f2f3f5;
-  --logo-b: #5980ff;
+  --logo-b: #37c985;
 
   --nav-detached-shadow:
     0 16px 34px -14px rgba(0, 0, 0, 0.72),
@@ -111,7 +111,7 @@ html.dark {
 
   --loupe-bg: #171c28;
   --loupe-rim: rgba(242, 243, 245, 0.8);
-  --loupe-reticle: rgba(89, 128, 255, 0.26);
+  --loupe-reticle: rgba(55, 201, 133, 0.26);
   --loupe-ghost-fill: #000000;
   --loupe-ghost-blend: screen;
   --loupe-inner-shadow:
@@ -843,7 +843,7 @@ main.is-auth > fieldset {
   z-index: 2;
 }
 
-/* Blueprint cobalt registration twin visible only inside the optical glass */
+/* Signal emerald registration twin visible only inside the optical glass */
 .hero-flaw-mag.is-ghost {
   color: var(--loupe-ghost-fill);
   -webkit-text-stroke: 2.2px var(--accent);
@@ -991,7 +991,7 @@ main.is-auth > fieldset {
   background: var(--ink);
 }
 
-/* 45-degree diagonal cobalt flood shutter inside the chamfered silhouette */
+/* 45-degree diagonal emerald flood shutter inside the chamfered silhouette */
 .hero-key-flood {
   overflow: hidden;
 }
@@ -1015,7 +1015,7 @@ main.is-auth > fieldset {
   background-position: 100% 0%;
 }
 
-/* Detached corner prism echoing TarkLogo's floating cobalt triangle */
+/* Detached corner prism echoing TarkLogo's floating emerald triangle */
 .hero-key-wedge {
   position: absolute;
   top: 0;
