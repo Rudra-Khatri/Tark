@@ -609,13 +609,63 @@ main.is-auth > fieldset {
 .hero-copy h1 {
   font-size: clamp(44px, 5.75vw, 76px);
   font-weight: 680;
-  line-height: 1.02;
+  line-height: 1.04;
   letter-spacing: -0.04em;
 }
 
 :lang(hi) .hero-copy h1 {
-  line-height: 1.22;
+  line-height: 1.24;
   letter-spacing: 0;
+}
+
+/* Masked line-by-line kinetic typesetting (extra vertical pad protects Devanagari matras) */
+.hero-line {
+  display: block;
+  overflow: hidden;
+  padding: 0.08em 0 0.16em;
+  margin: -0.08em 0 -0.14em;
+}
+
+.hero-line > span {
+  display: inline-block;
+  transform-origin: left bottom;
+  animation: heroLineRise 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-line.is-second > span {
+  animation-delay: 110ms;
+}
+
+/* Signature editorial redline stroke drawn cleanly beneath "flaw" / "गलती" / "Galti" */
+.hero-flaw {
+  position: relative;
+  display: inline-block;
+}
+
+.hero-redmark {
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  bottom: -0.06em;
+  width: 104%;
+  height: 0.18em;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.hero-redmark path {
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 3.1;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 140;
+  stroke-dashoffset: 140;
+  animation: heroRedDraw 560ms cubic-bezier(0.22, 1, 0.36, 1) 460ms forwards;
+}
+
+.hero-copy h1:hover .hero-redmark path {
+  animation: heroRedRetrace 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hero-lead {
@@ -623,6 +673,7 @@ main.is-auth > fieldset {
   font-size: clamp(16px, 1.4vw, 18px);
   max-width: min(42ch, 94%);
   text-wrap: pretty;
+  animation: heroLeadUnmask 560ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
 }
 
 .hero-actions {
@@ -631,6 +682,7 @@ main.is-auth > fieldset {
   align-items: center;
   gap: 14px;
   margin-top: 32px;
+  animation: heroLeadUnmask 500ms cubic-bezier(0.16, 1, 0.3, 1) 360ms both;
 }
 
 .hero-actions button {
@@ -652,24 +704,166 @@ main.is-auth > fieldset {
   border-color: var(--accent-hover);
 }
 
-.hero-actions button + button {
+/* Milled optical sheen + crisp arrow kick on Hero primary CTA */
+.hero-pri-fx {
+  position: relative;
+  overflow: hidden;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.hero-pri-fx::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 76%
+  );
+  transform: translate3d(-120%, 0, 0);
+  animation: heroBtnSheen 760ms cubic-bezier(0.16, 1, 0.3, 1) 760ms both;
+}
+
+.hero-pri-fx:hover:enabled::after {
+  animation: heroBtnSheen 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-pri-fx svg {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hero-pri-fx:hover:enabled svg {
+  transform: translate3d(4px, 0, 0);
+}
+
+.hero-pri-fx:active:enabled {
+  transform: scale(0.975) translate3d(0, 1px, 0);
+}
+
+.hero-actions button.hero-demo-fx {
   background: transparent;
   border-color: transparent;
   padding-inline: 10px;
+  gap: 10px;
 }
 
-.hero-actions button + button:hover:enabled {
-  background: var(--surface-subtle);
+.hero-actions button.hero-demo-fx:hover:enabled {
+  background: transparent;
   border-color: transparent;
+  color: var(--ink);
 }
 
-.hero-actions button + button svg {
-  width: 24px;
-  height: 24px;
-  border: 1.5px solid;
+.demo-play-ring {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid currentColor;
   border-radius: 50%;
-  padding: 4px 3px 4px 5px;
+  flex: none;
+  transition:
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.demo-play-ring::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  transform: scale(1);
+  pointer-events: none;
+}
+
+.demo-play-ring svg {
+  width: 12px;
+  height: 12px;
   fill: currentColor;
+  margin-left: 1.5px;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hero-demo-fx:hover:enabled .demo-play-ring {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: scale(1.06);
+}
+
+.hero-demo-fx:hover:enabled .demo-play-ring::after {
+  animation: playSonar 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-demo-fx:hover:enabled .demo-play-ring svg {
+  transform: translate3d(1px, 0, 0);
+}
+
+@keyframes heroLineRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 108%, 0) skewY(2.2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewY(0deg);
+  }
+}
+
+@keyframes heroRedDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes heroRedRetrace {
+  0% {
+    stroke-dashoffset: 140;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes heroLeadUnmask {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroBtnSheen {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(120%, 0, 0);
+  }
+}
+
+@keyframes playSonar {
+  0% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
 }
 
 .loss-surface {
@@ -4441,6 +4635,10 @@ html.dark {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero-redmark path {
+    stroke-dashoffset: 0 !important;
+  }
+
   .has-io [data-reveal],
   .has-io [data-reveal] * {
     opacity: 1 !important;

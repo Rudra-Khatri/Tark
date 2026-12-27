@@ -1371,12 +1371,74 @@ function landing() {
     <div className="landing">
       <div className="l-wrap">
         <section className="hero" aria-label="Introduction">
-          <div className="hero-copy">
+          <div className="hero-copy" key={"hero-" + p.lang}>
             <h1>
-              {L(
-                "Catch the flaw before it ships.",
-                "गलती लॉन्च से पहले पकड़ें।",
-                "Galti ship hone se pehle pakdo.",
+              {p.lang === 1 ? (
+                <>
+                  <span className="hero-line">
+                    <span>
+                      <span className="hero-flaw">
+                        गलती
+                        <svg
+                          className="hero-redmark"
+                          viewBox="0 0 120 12"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <path d="M2 8.5 C26 2.5, 52 10.5, 82 5 C98 2.2, 110 6.5, 118 4.8" />
+                        </svg>
+                      </span>{" "}
+                      लॉन्च से
+                    </span>
+                  </span>
+                  <span className="hero-line is-second">
+                    <span>पहले पकड़ें।</span>
+                  </span>
+                </>
+              ) : p.lang === 2 ? (
+                <>
+                  <span className="hero-line">
+                    <span>
+                      <span className="hero-flaw">
+                        Galti
+                        <svg
+                          className="hero-redmark"
+                          viewBox="0 0 120 12"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <path d="M2 8.5 C26 2.5, 52 10.5, 82 5 C98 2.2, 110 6.5, 118 4.8" />
+                        </svg>
+                      </span>{" "}
+                      ship hone
+                    </span>
+                  </span>
+                  <span className="hero-line is-second">
+                    <span>se pehle pakdo.</span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="hero-line">
+                    <span>
+                      Catch the{" "}
+                      <span className="hero-flaw">
+                        flaw
+                        <svg
+                          className="hero-redmark"
+                          viewBox="0 0 120 12"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <path d="M2 8.5 C26 2.5, 52 10.5, 82 5 C98 2.2, 110 6.5, 118 4.8" />
+                        </svg>
+                      </span>
+                    </span>
+                  </span>
+                  <span className="hero-line is-second">
+                    <span>before it ships.</span>
+                  </span>
+                </>
               )}
             </h1>
             <p className="hero-lead">
@@ -1391,7 +1453,7 @@ function landing() {
                 calibCta("hero")
               ) : (
                 <button
-                  className="primary btn-settle"
+                  className="primary hero-pri-fx btn-settle"
                   onClick={() =>
                     userEmail
                       ? go(p.setup ? "Home" : "Welcome")
@@ -1404,8 +1466,13 @@ function landing() {
                   <ArrowRight />
                 </button>
               )}
-              <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
-                <Play />
+              <button
+                className="hero-demo-fx"
+                onClick={() => start(0, "Demo", bank.slice(0, 2))}
+              >
+                <span className="demo-play-ring" aria-hidden="true">
+                  <Play />
+                </span>
                 {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
               </button>
             </div>
