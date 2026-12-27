@@ -7,7 +7,6 @@ import {
   Sun,
   Moon,
   Settings,
-  BookOpen,
   Brain,
   ScanSearch,
   ChartNoAxesColumn,
@@ -26,20 +25,17 @@ import {
   House,
   ChevronRight,
   RotateCcw,
-  AudioLines,
-  Zap,
-  Clock,
   Target,
-  Menu,
   Eye,
   EyeOff,
   Loader2,
+  Zap,
 } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/space-grotesk";
-import "@fontsource/jetbrains-mono/500.css";
+import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/noto-sans-devanagari";
+import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { Tark } from "./Tark";
 import { TarkLogo } from "./TarkLogo";
@@ -47,82 +43,18 @@ import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
 import { Q, api, broken, mean, modes, getByok, setByok } from "./engine";
 
-const root = createRoot(document.getElementById("root")!),
-  langs = ["English", "हिन्दी", "Hinglish"],
-  icons = [ScanSearch, Layers, GraduationCap, ShieldQuestion],
-  descs = [
-    "Find the flaw in Tark’s ML claim.",
-    "Debug the first broken pipeline step.",
-    "Explain an ML concept to Tark.",
-    "Calibrate five judgements.",
-  ];
-let p: any = {
-    lang: 0,
-    h: [],
-    notes: [],
-    translations: {},
-    subject: 0,
-    t: 0,
-    d: 0,
-    grade: 0,
-    goal: "Core intuition",
-    speed: 1,
-    light: false,
-    themeV: 4,
-  },
-  screenName = "landing",
-  busy = "",
-  error = "",
-  configured = false,
-  menu = false,
-  g: any = null,
-  audio: HTMLAudioElement,
-  rec: MediaRecorder,
-  playing = false,
-  pending = "",
-  landingTab = 0,
-  landingMode = 0,
-  homeTab: "focus" | "topics" = "focus",
-  mode = 0,
-  pageIndex = 0,
-  serial = 0;
-const modeLabel = (i) =>
-  [
-    L("Catch the Glitch", "गलती पकड़ो", "Glitch pakdo"),
-    L("Broken Solution", "गलत चरण", "Step sudharo"),
-    L("Teach the AI", "तर्क को सिखाओ", "Tark ko sikhao"),
-    L("Trust or Doubt", "भरोसा या शक", "Bharosa ya shak"),
-  ][i];
-const topicOf = (q) => q.custom || topics[q.t];
-const L = (en: string, hi: string, mix = en) => [en, hi, mix][p.lang],
-  live = () => configured || !!getByok(),
-  day = 86400000,
-  history = (): any[] => p.h;
-const ai = (action, data, lang = langs[p.lang]) =>
-  api("ai", { action, lang, data: JSON.stringify(data) });
-let writes = Promise.resolve();
-let hosted = false,
-  dailyLimit = 0,
-  dailyRemaining = 0,
-  userEmail = "",
-  authConfigured = false,
-  authMode: "signin" | "register" | "verify" = "signin",
-  authEmail = "",
-  authPassword = "",
-  authConfirm = "",
-  authShowPw = false,
-  authOtp = ["", "", "", "", "", ""],
-  authBusy = false,
-  authSuccess = false,
-  authShake = false,
-  authError = "",
-  authInfo = "",
-  authCooldown = 0,
-  authTimer: any = null,
-  showSignOut = false,
-  byokDraft = "";
-const profileKey = (email = userEmail) =>
-  email ? "tark-profile-v1:" + email : "tark-profile-v1";
+const root = createRoot(document.getElementById("root")!);
+const langs = ["English", "हिन्दी", "Hinglish"];
+const modeIcons = [ScanSearch, Layers, GraduationCap, ShieldQuestion];
+const modeSummaries = [
+  "Spot subtle hallucinations in ML claims and prove why.",
+  "Pinpoint the earliest broken step in a real pipeline.",
+  "Explain a concept back and handle a Socratic probe.",
+  "Rate confidence on five rapid claims to catch blind spots.",
+];
+
+const THEME_VERSION = 5;
+
 const blankProfile = () => ({
   lang: 0,
   h: [],
@@ -134,15 +66,75 @@ const blankProfile = () => ({
   grade: 0,
   goal: "Core intuition",
   speed: 1,
-  light: false,
-  themeV: 4,
+  light: true,
+  themeV: THEME_VERSION,
 });
+
+let p: any = blankProfile();
+let screenName = "landing";
+let busy = "";
+let error = "";
+let configured = false;
+let g: any = null;
+let audio: HTMLAudioElement;
+let rec: MediaRecorder;
+let playing = false;
+let landingTab = 0;
+let landingQuiz = false;
+let landingPicked = -1;
+let landingMode = 0;
+let homeTab: "focus" | "topics" = "focus";
+let mode = 0;
+let pageIndex = 0;
+let serial = 0;
+let channel = "main";
+let writes = Promise.resolve();
+
+let hosted = false;
+let dailyLimit = 0;
+let dailyRemaining = 0;
+let userEmail = "";
+let authConfigured = false;
+let authMode: "signin" | "register" | "verify" = "signin";
+let authEmail = "";
+let authPassword = "";
+let authConfirm = "";
+let authShowPw = false;
+let authOtp = ["", "", "", "", "", ""];
+let authBusy = false;
+let authSuccess = false;
+let authShake = false;
+let authError = "";
+let authInfo = "";
+let authCooldown = 0;
+let authTimer: any = null;
+let showSignOut = false;
+let byokDraft = "";
+
+const L = (en: string, hi: string, mix = en) => [en, hi, mix][p.lang];
+const modeLabel = (i: number) =>
+  [
+    L("Catch the Glitch", "गलती पकड़ो", "Glitch pakdo"),
+    L("Broken Solution", "गलत चरण", "Step sudharo"),
+    L("Teach the AI", "तर्क को सिखाओ", "Tark ko sikhao"),
+    L("Trust or Doubt", "भरोसा या शक", "Bharosa ya shak"),
+  ][i];
+const topicOf = (q: any) => q.custom || topics[q.t];
+const live = () => configured || !!getByok();
+const day = 86400000;
+const history = (): any[] => p.h;
+const ai = (action: string, data: any, lang = langs[p.lang]) =>
+  api("ai", { action, lang, data: JSON.stringify(data) });
+const profileKey = (email = userEmail) =>
+  email ? "tark-profile-v1:" + email : "tark-profile-v1";
+
 function stopAuthTimer() {
   if (authTimer) {
     clearInterval(authTimer);
     authTimer = null;
   }
 }
+
 function startResendCooldown(sec = 60) {
   stopAuthTimer();
   authCooldown = sec;
@@ -152,6 +144,7 @@ function startResendCooldown(sec = 60) {
     if (screenName === "Auth" && authMode === "verify") render();
   }, 1000);
 }
+
 function pwStrength(pw: string) {
   let score = 0;
   if (pw.length >= 8) score++;
@@ -163,6 +156,7 @@ function pwStrength(pw: string) {
     label: ["Too weak", "Weak", "Fair", "Good", "Strong"][score],
   };
 }
+
 async function authCall(action: string, payload?: any) {
   const r = await fetch(
     "/api/auth/" + action,
@@ -180,6 +174,7 @@ async function authCall(action: string, payload?: any) {
   } catch {}
   return { ok: r.ok, status: r.status, data };
 }
+
 function finishSignedIn(email: string, isNew = false) {
   userEmail = email.toLowerCase();
   stopAuthTimer();
@@ -195,8 +190,8 @@ function finishSignedIn(email: string, isNew = false) {
       p = {
         ...blankProfile(),
         ...saved,
-        light: saved.themeV === 4 ? !!saved.light : false,
-        themeV: 4,
+        light: saved.themeV === THEME_VERSION ? !!saved.light : true,
+        themeV: THEME_VERSION,
       };
       go("Home");
       return;
@@ -206,6 +201,7 @@ function finishSignedIn(email: string, isNew = false) {
   save();
   go(isNew ? "Welcome" : "Home");
 }
+
 function triggerOtpShake(msg: string) {
   authError = msg;
   authShake = true;
@@ -215,8 +211,9 @@ function triggerOtpShake(msg: string) {
     authOtp = ["", "", "", "", "", ""];
     render();
     (document.getElementById("otp-0") as HTMLInputElement | null)?.focus();
-  }, 460);
+  }, 440);
 }
+
 async function handleAuthSubmit() {
   if (authBusy || authSuccess) return;
   authError = "";
@@ -229,8 +226,13 @@ async function handleAuthSubmit() {
       return;
     }
     if (authMode === "register") {
-      if (authPassword.length < 8 || !/[a-zA-Z]/.test(authPassword) || !/\d/.test(authPassword)) {
-        authError = "Use 8+ characters with at least one letter and one number.";
+      if (
+        authPassword.length < 8 ||
+        !/[a-zA-Z]/.test(authPassword) ||
+        !/\d/.test(authPassword)
+      ) {
+        authError =
+          "Use 8+ characters with at least one letter and one number.";
         render();
         return;
       }
@@ -275,7 +277,7 @@ async function handleAuthSubmit() {
       setTimeout(() => {
         authSuccess = false;
         finishSignedIn(res.data?.user?.email || email, false);
-      }, 650);
+      }, 600);
       return;
     }
     if (authMode === "register") {
@@ -300,10 +302,9 @@ async function handleAuthSubmit() {
       setTimeout(() => {
         authSuccess = false;
         finishSignedIn(res.data?.user?.email || email, true);
-      }, 650);
+      }, 600);
       return;
     }
-    // verify 6-digit OTP
     const res = await authCall("verify", { email, code });
     authBusy = false;
     if (!res.ok) {
@@ -316,19 +317,22 @@ async function handleAuthSubmit() {
     setTimeout(() => {
       authSuccess = false;
       finishSignedIn(res.data?.user?.email || email, true);
-    }, 850);
+    }, 750);
   } catch {
     authBusy = false;
     authError = "Network error. Please try again.";
     render();
   }
 }
+
 async function handleResendCode() {
   if (authCooldown > 0 || authBusy) return;
   authError = "";
   authBusy = true;
   render();
-  const res = await authCall("resend", { email: authEmail.trim().toLowerCase() });
+  const res = await authCall("resend", {
+    email: authEmail.trim().toLowerCase(),
+  });
   authBusy = false;
   if (!res.ok) {
     authError = res.data?.error || "Could not resend code.";
@@ -339,6 +343,7 @@ async function handleResendCode() {
   startResendCooldown(60);
   render();
 }
+
 function save() {
   if (hosted) {
     try {
@@ -356,6 +361,7 @@ function save() {
       render();
     });
 }
+
 function resetAuthState(nextMode: "signin" | "register" = "signin") {
   stopAuthTimer();
   authMode = nextMode;
@@ -371,10 +377,12 @@ function resetAuthState(nextMode: "signin" | "register" = "signin") {
   authInfo = "";
   authCooldown = 0;
 }
+
 function openAuth(nextMode: "signin" | "register" = "signin") {
   resetAuthState(nextMode);
   go("Auth");
 }
+
 async function signOut() {
   showSignOut = false;
   resetAuthState("signin");
@@ -385,45 +393,47 @@ async function signOut() {
     p = {
       ...blankProfile(),
       ...saved,
-      light: saved.themeV === 2 ? !!saved.light : false,
-      themeV: 2,
+      light: saved.themeV === THEME_VERSION ? !!saved.light : true,
+      themeV: THEME_VERSION,
     };
   } catch {
     p = blankProfile();
   }
   go("landing");
 }
-async function wait(label, fn) {
+
+async function wait(label: string, fn: () => Promise<any>) {
   if (busy) return;
   busy = label;
   error = "";
   render();
   try {
     await fn();
-  } catch (e) {
+  } catch (e: any) {
     error = e.message;
   } finally {
     busy = "";
     render();
   }
 }
-function go(s) {
+
+function go(s: string) {
   if (rec?.state === "recording") rec.stop();
   stop();
-  menu = false;
   showSignOut = false;
   screenName = s;
   error = "";
   render();
   window.scrollTo(0, 0);
 }
+
 function stop() {
   serial++;
   audio?.pause();
   playing = false;
 }
-let channel = "main";
-function speak(text, source = "main", hindi = !!p.lang) {
+
+function speak(text: string, source = "main", hindi = !!p.lang) {
   if (playing && source === channel) {
     stop();
     render();
@@ -470,15 +480,16 @@ function speak(text, source = "main", hindi = !!p.lang) {
       }
     });
 }
+
 async function wav(blob: Blob) {
   const ctx = new OfflineAudioContext(1, 1, 16000);
-  const decoded = await ctx.decodeAudioData(await blob.arrayBuffer()),
-    samples = decoded.getChannelData(0);
-  const buffer = new ArrayBuffer(44 + samples.length * 2),
-    v = new DataView(buffer);
-  function word(pos, s) {
+  const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+  const samples = decoded.getChannelData(0);
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const v = new DataView(buffer);
+  const word = (pos: number, s: string) => {
     for (let i = 0; i < s.length; i++) v.setUint8(pos + i, s.charCodeAt(i));
-  }
+  };
   word(0, "RIFF");
   v.setUint32(4, buffer.byteLength - 8, true);
   word(8, "WAVEfmt ");
@@ -496,6 +507,7 @@ async function wav(blob: Blob) {
   );
   return new Blob([buffer], { type: "audio/wav" });
 }
+
 async function record() {
   if (rec?.state === "recording") {
     rec.stop();
@@ -503,15 +515,15 @@ async function record() {
   }
   stop();
   error = "";
-  let stream: MediaStream;
+  let stream: MediaStream | undefined;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const r = (rec = new MediaRecorder(stream)),
-      parts: Blob[] = [],
-      current = g;
+    const r = (rec = new MediaRecorder(stream));
+    const parts: Blob[] = [];
+    const current = g;
     r.ondataavailable = (e) => parts.push(e.data);
     r.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
+      stream?.getTracks().forEach((t) => t.stop());
       if (g !== current || screenName !== "game") return;
       wait("Saaras • Transcribing…", async () => {
         const f = new FormData();
@@ -520,7 +532,7 @@ async function record() {
           await wav(new Blob(parts, { type: r.mimeType })),
           "answer.wav",
         );
-        let { text } = await api("listen", f);
+        const { text } = await api("listen", f);
         if (!text) throw Error("No speech detected. Try again.");
         g.input = text;
         g.recorded = true;
@@ -537,21 +549,22 @@ async function record() {
   }
   render();
 }
+
 function stats() {
-  const h = history(),
-    by = topics
-      .map((name, t) => {
-        let a = h.filter((x) => x.q.t === t);
-        return { t, name, n: a.length, rate: mean(a.map((x) => +x.ok * 100)) };
-      })
-      .filter((x) => x.n)
-      .sort((a, b) => b.rate - a.rate);
+  const h = history();
+  const by = topics
+    .map((name, t) => {
+      const a = h.filter((x) => x.q.t === t);
+      return { t, name, n: a.length, rate: mean(a.map((x) => +x.ok * 100)) };
+    })
+    .filter((x) => x.n)
+    .sort((a, b) => b.rate - a.rate);
   const rev = new Map();
-  for (let x of h) {
-    let id = x.q.id,
-      r = rev.get(id);
+  for (const x of h) {
+    const id = x.q.id;
+    const r = rev.get(id);
     if (!x.ok || r) {
-      let i = x.ok ? r.i + 1 : 0;
+      const i = x.ok ? r.i + 1 : 0;
       rev.set(id, {
         ...x,
         miss: x.ok ? r.miss : x,
@@ -574,7 +587,8 @@ function stats() {
     master: by.filter((x) => x.rate >= 80 && x.n >= 2).length,
   };
 }
-function choose(t, d, skip = -1) {
+
+function choose(t: number, d: number, skip = -1) {
   const seen = history().map((x) => x.q.id);
   return bank
     .filter((x) => x.t === t && x.id !== skip)
@@ -585,6 +599,7 @@ function choose(t, d, skip = -1) {
         Math.abs(b.d - d),
     )[0];
 }
+
 function start(m = mode, kind = "Practice", qs: Q[] = []) {
   mode = m;
   if (m === 3 && !qs.length) {
@@ -596,10 +611,11 @@ function start(m = mode, kind = "Practice", qs: Q[] = []) {
   g = { m, kind, qs, results: [], d: p.d, total: qs.length || 3 };
   next();
 }
+
 function next() {
   stop();
-  const { results: rs, m, qs, kind, d } = g,
-    i = rs.length;
+  const { results: rs, m, qs, kind, d } = g;
+  const i = rs.length;
   if (m === 3 && !i) {
     g.truth = [true, true, false, false, false];
     for (let j = 4; j > 0; j--) {
@@ -662,19 +678,20 @@ function next() {
       ),
     );
   if (p.lang && live() && !q.steps && !q.page && !q.localized) {
-    let key = q.id + "-" + p.lang;
+    const key = q.id + "-" + p.lang;
     if (p.translations[key]) {
       g.q = { ...q, ...p.translations[key] };
       render();
     } else
       wait("Translating…", async () => {
-        let tr = await ai("translate", q);
+        const tr = await ai("translate", q);
         p.translations[key] = tr;
         g.q = { ...q, ...tr };
         save();
       });
   }
 }
+
 function daily() {
   const a = stats()
     .queue.filter((x) => !x.q.steps && !x.q.page)
@@ -682,22 +699,23 @@ function daily() {
     .map((x) => x.q);
   const ix = Math.floor(Date.now() / day);
   for (let i = 0; a.length < 5; i++) {
-    let q = bank[(ix + i * 13) % 64];
+    const q = bank[(ix + i * 13) % 64];
     if (!a.some((x) => x.id === q.id)) a.push(q);
   }
   start(0, "Daily challenge", a);
 }
+
 function hint() {
-  let q = g.q,
-    n = g.hint.length,
-    local = [
-      topicOf(q) + " • " + q.kind,
-      q.hint,
-      q.why
-        .split(" ")
-        .slice(0, Math.ceil(q.why.split(" ").length * 0.55))
-        .join(" ") + " …",
-    ][n];
+  const q = g.q;
+  const n = g.hint.length;
+  const local = [
+    topicOf(q) + " · " + q.kind,
+    q.hint,
+    q.why
+      .split(" ")
+      .slice(0, Math.ceil(q.why.split(" ").length * 0.55))
+      .join(" ") + " …",
+  ][n];
   if (!live()) {
     g.hint.push(local);
     render();
@@ -708,13 +726,15 @@ function hint() {
       g.hint.push(
         (await ai("hint", { q, level: n + 1, attempt: g.input })).text,
       );
-    } catch (e) {
+    } catch (e: any) {
       g.hint.push(local);
       error = e.message;
     }
   });
 }
+
 const claim = () => (g.correct ? g.q.right : g.q.wrong);
+
 function submit() {
   const { q, m, input, first } = g;
   stop();
@@ -766,7 +786,7 @@ function submit() {
       const concise = a.text
         .split(/(?<=[.!?।])\s+/)
         .filter(
-          (line) =>
+          (line: string) =>
             !/claim and wrong steps|student field|return booleans|grading labels|system prompt|the student|JSON text/i.test(
               line,
             ) && line.trim() !== q.why.trim(),
@@ -774,22 +794,23 @@ function submit() {
         .slice(0, 2)
         .join(" ");
       finish(a.reason, a.answer, a.clear, "Sarvam • " + concise);
-    } catch (e) {
+    } catch (e: any) {
       reviewFallback();
       error = e.message + " Compare with the reference below.";
     }
   });
 }
-function finish(reason, answer, clear, text) {
-  const { m, q, choice, conf, correct, hint, first, input } = g;
+
+function finish(reason: boolean, answer: boolean, clear: boolean, text: string) {
+  const { m, q, choice, conf, correct, hint: hs, first, input } = g;
   const hit =
     m === 2 ? answer : m === 1 ? choice === q.bad : choice === +correct;
-  let parts =
-      m === 3
-        ? [+hit * 100]
-        : [+hit * 30, +reason * 35, +answer * 25, +clear * 10],
-    score = parts.reduce((a, b) => a + b, 0);
-  let x = {
+  const parts =
+    m === 3
+      ? [+hit * 100]
+      : [+hit * 30, +reason * 35, +answer * 25, +clear * 10];
+  const score = parts.reduce((a, b) => a + b, 0);
+  const x = {
     q: g.base,
     shown: q,
     parts,
@@ -802,18 +823,18 @@ function finish(reason, answer, clear, text) {
     ok: hit && (m === 3 || (reason && answer)),
     response: [first, input].filter(Boolean).join(" • "),
     time: Date.now(),
-    hints: hint.length,
+    hints: hs.length,
   };
   g.results.push(x);
   history().push(x);
   g.review = false;
-  let recent = history().slice(-3);
+  const recent = history().slice(-3);
   g.d = Math.min(
     2,
     Math.max(
       0,
       g.d +
-        (!x.ok || hint.length >= 2
+        (!x.ok || hs.length >= 2
           ? -1
           : recent.every((r) => r.ok && !r.hints)
             ? 1
@@ -824,6 +845,7 @@ function finish(reason, answer, clear, text) {
   save();
   go("result");
 }
+
 function dispute() {
   const x = g.results.pop();
   p.h = history().filter((r) => r.time !== x.time);
@@ -832,6 +854,7 @@ function dispute() {
   g.checks = [false, false, false];
   go("game");
 }
+
 function formula(s: string) {
   if (!s || !/^[-+÷×−±0-9xya= .²/()]+$/.test(s)) return s;
   return (
@@ -845,7 +868,8 @@ function formula(s: string) {
     />
   );
 }
-function select(value, items, fn) {
+
+function select(value: number, items: string[], fn: (i: number) => void) {
   return (
     <select
       aria-label={String(items[value])}
@@ -864,7 +888,8 @@ function select(value, items, fn) {
     </select>
   );
 }
-function chips(items, v, fn) {
+
+function chips(items: any[], v: number, fn: (i: number) => void) {
   return (
     <div className="row">
       {items.map((s, i) => (
@@ -883,21 +908,24 @@ function chips(items, v, fn) {
     </div>
   );
 }
-function listen(s, source = "main", hindi = !!p.lang) {
+
+function listen(s: string, source = "main", hindi = !!p.lang) {
   return (
     live() &&
     !p.mute && (
-      <button onClick={() => speak(s, source, hindi)}>
+      <button className="ghost-btn" onClick={() => speak(s, source, hindi)}>
         <Volume2 />
         {playing && channel === source ? "Stop" : L("Listen", "सुनें", "Suno")}
       </button>
     )
   );
 }
+
 const landingSamples = [
   {
     label: "Eval Trap",
     file: "metrics.py",
+    prompt: "1% fraud rate. Can we ship this accuracy check?",
     badLine: 3,
     goodLine: 4,
     lines: [
@@ -906,7 +934,8 @@ const landingSamples = [
       { n: 3, t: "bad", c: 'return "ship"  # 0.99 >= 0.95' },
       { n: 4, t: "good", c: "return check_recall_and_pr_auc(y_true, y_prob)" },
     ],
-    verdict: "Baseline always predicting legit scores 99% accuracy and 0% recall.",
+    verdict:
+      "Always predicting legit scores 99% accuracy and 0% recall. Track recall and PR-AUC.",
     score: [30, 35, 25, 10],
     mode: 0,
     topic: 1,
@@ -914,6 +943,7 @@ const landingSamples = [
   {
     label: "Causal Mask",
     file: "attention.py",
+    prompt: "Find the line that breaks probability rows in causal attention.",
     badLine: 3,
     goodLine: 4,
     lines: [
@@ -922,7 +952,8 @@ const landingSamples = [
       { n: 3, t: "bad", c: "weights = softmax(scores).masked_fill(future, 0)" },
       { n: 4, t: "good", c: "weights = softmax(scores.masked_fill(future, -inf))" },
     ],
-    verdict: "Masking after softmax leaves rows summing below 1. Mask logits to −∞ first.",
+    verdict:
+      "Masking after softmax leaves rows summing below 1. Mask logits to −∞ before softmax.",
     score: [30, 35, 25, 10],
     mode: 1,
     topic: 8,
@@ -930,6 +961,7 @@ const landingSamples = [
   {
     label: "PyTorch Loop",
     file: "train.py",
+    prompt: "Why do gradient updates explode across steps?",
     badLine: 2,
     goodLine: 1,
     lines: [
@@ -938,7 +970,8 @@ const landingSamples = [
       { n: 3, t: "code", c: "loss = F.cross_entropy(model(x), y)" },
       { n: 4, t: "code", c: "loss.backward(); optimizer.step()" },
     ],
-    verdict: "PyTorch sums gradients into .grad by default. Clear before each step.",
+    verdict:
+      "PyTorch sums gradients into .grad by default. Clear gradients before every backward pass.",
     score: [30, 35, 25, 10],
     mode: 1,
     topic: 6,
@@ -946,6 +979,7 @@ const landingSamples = [
   {
     label: "LoRA Delta",
     file: "adapter.py",
+    prompt: "Spot what breaks scaling when changing adapter rank r.",
     badLine: 3,
     goodLine: 4,
     lines: [
@@ -954,7 +988,8 @@ const landingSamples = [
       { n: 3, t: "bad", c: "merged = W + delta  # dropped alpha/r scale" },
       { n: 4, t: "good", c: "merged = W + (alpha / r) * delta" },
     ],
-    verdict: "Changing rank r without α/r rescaling shifts update magnitude unpredictably.",
+    verdict:
+      "Changing rank r without α/r rescaling shifts the update magnitude unpredictably.",
     score: [30, 35, 25, 10],
     mode: 0,
     topic: 12,
@@ -964,17 +999,19 @@ const landingSamples = [
 const modePreviews = [
   {
     name: "Catch the Glitch",
-    summary: "Tark mixes sharp facts with subtle hallucinations. Call trust or doubt, then prove your reasoning in English, Hindi, or Hinglish.",
+    summary:
+      "Tark mixes sound ML statements with subtle failures. Decide Trust or Doubt, then defend your reasoning in English, Hindi, or Hinglish.",
     bars: [
-      { label: "Detection", val: 30, max: 30 },
+      { label: "Detection", val: 30, max: 35 },
       { label: "Reasoning", val: 35, max: 35 },
-      { label: "Answer", val: 25, max: 25 },
-      { label: "Clarity", val: 10, max: 10 },
+      { label: "Answer", val: 25, max: 35 },
+      { label: "Clarity", val: 10, max: 35 },
     ],
   },
   {
     name: "Broken Solution",
-    summary: "Step through real PyTorch loops, causal attention blocks, DPO setups, and data pipelines. Pinpoint the earliest line that breaks.",
+    summary:
+      "Step through PyTorch loops, causal attention blocks, DPO setups, and data pipelines. Flag the earliest line that corrupts training or eval.",
     steps: [
       { code: "01", text: "Load raw CSV (10k rows)", bad: false },
       { code: "02", text: "Fit StandardScaler on all 10k rows", bad: true },
@@ -983,15 +1020,23 @@ const modePreviews = [
   },
   {
     name: "Teach the AI",
-    summary: "Explain an ML concept in your own words, answer a targeted Socratic follow-up from Sarvam-105B, and save the lesson to Tark’s memory.",
+    summary:
+      "Explain an ML concept in your own words, answer a targeted Socratic follow-up from Sarvam-105B, and save the lesson into Tark’s memory.",
     turns: [
-      { role: "You", text: "GRPO drops the critic network by normalizing rewards inside a group of rollouts." },
-      { role: "Tark", text: "What breaks if every rollout in a group scores identically?" },
+      {
+        role: "You",
+        text: "GRPO removes the critic network by normalizing rewards across a group of rollouts.",
+      },
+      {
+        role: "Tark",
+        text: "What breaks when every rollout in a group scores identically?",
+      },
     ],
   },
   {
     name: "Trust or Doubt",
-    summary: "Five rapid-fire claims with confidence tagging. Surface where you are overconfident on subtle failure modes.",
+    summary:
+      "Five rapid-fire claims with confidence tags. Surface where high certainty hides blind spots on real failure modes.",
     calib: [
       { label: "Unsure", pct: 48 },
       { label: "Fairly sure", pct: 74 },
@@ -1002,24 +1047,20 @@ const modePreviews = [
 
 function greetingName() {
   if (!userEmail) return "builder";
-  const raw = userEmail.split("@")[0].replace(/[^a-zA-Z0-9]+/g, " ").trim().split(" ")[0] || "builder";
+  const raw =
+    userEmail
+      .split("@")[0]
+      .replace(/[^a-zA-Z0-9]+/g, " ")
+      .trim()
+      .split(" ")[0] || "builder";
   return raw[0].toUpperCase() + raw.slice(1, 16);
 }
+
 function greetingTime() {
   const h = new Date().getHours();
-  return h < 12 ? "Good morning," : h < 17 ? "Good afternoon," : "Good evening,";
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
-function clockSnapshot() {
-  const d = new Date();
-  const h24 = d.getHours();
-  const h12 = h24 % 12 || 12;
-  const m = String(d.getMinutes()).padStart(2, "0");
-  const dateStr = d
-    .toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
-    .toUpperCase()
-    .replace(",", " ·");
-  return { time: `${h12}:${m}`, ampm: h24 < 12 ? "AM" : "PM", dateStr };
-}
+
 function streakAndWeek() {
   const h = history();
   const daysSet = new Set(h.map((x) => new Date(x.time).toDateString()));
@@ -1048,17 +1089,6 @@ function streakAndWeek() {
   const max = Math.max(1, ...counts);
   return { streak, todayCount: counts[todayIdx], todayIdx, labels, counts, max };
 }
-setInterval(() => {
-  if (screenName === "Home" && !busy) {
-    const clk = document.querySelector(".focus-clock-num");
-    if (clk) {
-      const snap = clockSnapshot();
-      clk.textContent = snap.time;
-      const ap = document.querySelector(".focus-clock-ampm");
-      if (ap) ap.textContent = snap.ampm;
-    }
-  }
-}, 20000);
 
 function landing() {
   const sample = landingSamples[landingTab];
@@ -1068,347 +1098,492 @@ function landing() {
     { name: "LLMs & Transformers", range: [8, 12] },
     { name: "Modern Frontier", range: [12, 16] },
   ];
+  const quizSolved = !landingQuiz || landingPicked === sample.badLine;
+  const visibleLines = landingQuiz && !quizSolved
+    ? sample.lines.filter((l) => l.t !== "good")
+    : sample.lines;
+
   return (
     <div className="landing">
-      <section className="hero-stage" aria-label="Introduction">
-        <div className="hero-copy">
-          <div className="hero-buddy-wrap">
+      <div className="l-wrap">
+        <section className="hero" aria-label="Introduction">
+          <div className="hero-copy">
+            <h1>
+              {L(
+                "Catch the flaw before it ships.",
+                "गलती लॉन्च से पहले पकड़ें।",
+                "Galti ship hone se pehle pakdo.",
+              )}
+            </h1>
+            <p className="hero-lead">
+              {L(
+                "Critique flawed ML claims, debug real PyTorch and LLM pipelines, and defend your reasoning in English, Hindi, or Hinglish.",
+                "गलत ML दावे जाँचें, असली PyTorch और LLM पाइपलाइन डिबग करें और अपना तर्क साबित करें।",
+                "Galat ML claims check karo, real PyTorch aur LLM pipelines debug karo aur reason prove karo.",
+              )}
+            </p>
+            <div className="hero-actions">
+              <button
+                className="primary"
+                onClick={() =>
+                  userEmail
+                    ? go(p.setup ? "Home" : "Welcome")
+                    : openAuth("signin")
+                }
+              >
+                {L("Start learning", "सीखना शुरू करें", "Shuru karo")}
+                <ArrowRight />
+              </button>
+              <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
+                <Play />
+                {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
+              </button>
+            </div>
+            <div className="hero-facts" aria-label="Scope">
+              <span>64 ML challenges</span>
+              <span>16 topics</span>
+              <span>4 Sarvam AI models</span>
+              <span>EN / हिन्दी / Hinglish</span>
+            </div>
+          </div>
+
+          <div className="bench" aria-label="Interactive ML proof bench">
+            <div className="bench-bar">
+              <div className="bench-tabs" role="tablist" aria-label="Examples">
+                {landingSamples.map((s, i) => (
+                  <button
+                    key={s.label}
+                    role="tab"
+                    aria-selected={landingTab === i}
+                    className={
+                      "bench-tab" + (landingTab === i ? " is-active" : "")
+                    }
+                    onClick={() => {
+                      landingTab = i;
+                      landingQuiz = false;
+                      landingPicked = -1;
+                      render();
+                    }}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              <span className="bench-file">{sample.file}</span>
+            </div>
+
+            <div className="bench-prompt">
+              <p>{sample.prompt}</p>
+              <button
+                className="bench-mode-toggle"
+                onClick={() => {
+                  if (landingQuiz && !quizSolved) {
+                    landingQuiz = false;
+                  } else {
+                    landingQuiz = true;
+                  }
+                  landingPicked = -1;
+                  render();
+                }}
+              >
+                {landingQuiz && !quizSolved ? (
+                  <>
+                    <Eye /> Reveal fix
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw /> Spot it yourself
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div
+              className="bench-code"
+              key={sample.file + (landingQuiz ? "-q" : "-r")}
+            >
+              {visibleLines.map((line) => {
+                const interactive = landingQuiz && !quizSolved;
+                const pickedWrong =
+                  interactive &&
+                  landingPicked === line.n &&
+                  line.n !== sample.badLine;
+                const showState = !interactive;
+                return (
+                  <button
+                    key={line.n}
+                    type="button"
+                    disabled={!interactive}
+                    className={
+                      "bench-line" +
+                      (interactive ? " is-interactive" : "") +
+                      (pickedWrong ? " is-picked-bad" : "") +
+                      (showState && line.t === "bad" ? " is-bad" : "") +
+                      (showState && line.t === "good" ? " is-good" : "")
+                    }
+                    onClick={() => {
+                      if (!interactive) return;
+                      landingPicked = line.n;
+                      render();
+                    }}
+                  >
+                    <span className="bench-ln">{line.n}</span>
+                    <span className="bench-sig">
+                      {showState && line.t === "bad"
+                        ? "−"
+                        : showState && line.t === "good"
+                          ? "+"
+                          : " "}
+                    </span>
+                    <code>{line.c}</code>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="bench-verdict">
+              <p>
+                {landingQuiz && !quizSolved ? (
+                  landingPicked === -1 ? (
+                    <>Click the line containing the flaw above to check your read.</>
+                  ) : (
+                    <>
+                      <span className="bench-status-bad">
+                        Line {landingPicked} holds up.
+                      </span>{" "}
+                      Inspect which line silently breaks assumptions.
+                    </>
+                  )
+                ) : (
+                  <>
+                    {landingQuiz && quizSolved && (
+                      <span className="bench-status-good">Exact catch. </span>
+                    )}
+                    {sample.verdict}
+                  </>
+                )}
+              </p>
+              <div className="bench-rubric">
+                <div className="bench-scores">
+                  <span>
+                    Detection <b>{sample.score[0]}</b>
+                  </span>
+                  <span>
+                    Reasoning <b>{sample.score[1]}</b>
+                  </span>
+                  <span>
+                    Answer <b>{sample.score[2]}</b>
+                  </span>
+                  <span>
+                    Clarity <b>{sample.score[3]}</b>
+                  </span>
+                </div>
+                <button
+                  className="link-btn"
+                  onClick={() => {
+                    p.t = sample.topic;
+                    start(sample.mode);
+                  }}
+                >
+                  Open challenge <ArrowRight />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="plate-section" aria-label="Evaluation rubric">
+          <div className="plate-frame">
             <img
-              src="/tark-buddy.png"
-              className="buddy-hero"
-              alt="Tark ML lab buddy"
+              src="/tark-calibration-plate.jpg"
+              className="plate-img"
+              alt="Precision glass optical cube refracting a cobalt beam beside a machined straightedge"
             />
           </div>
-          <h1>
-            {L("Think smarter", "AI से बेहतर", "AI se smarter")}
-            <br />
-            <span className="hero-accent">
-              {L("than AI.", "सोचो।", "socho.")}
-            </span>
-          </h1>
-          <p className="hero-lead">
-            {L(
-              "Catch flawed ML claims, debug real PyTorch & LLM pipelines, and prove why.",
-              "गलत ML दावे पकड़ें, असली पाइपलाइन डिबग करें और कारण साबित करें।",
-              "Galat ML claims pakdo, real pipelines debug karo aur reason prove karo.",
-            )}
-          </p>
-          <div className="landing-actions">
+          <div className="rubric-band">
+            <div>
+              <h2>Graded for reasoning, not lucky guesses.</h2>
+              <p>
+                Every explanation is scored live across four weighted criteria
+                so catching the bug by intuition alone never passes for proof.
+              </p>
+            </div>
+            <div className="rubric-meters">
+              {[
+                { name: "Detection / Concept", val: 30 },
+                { name: "Reasoning", val: 35 },
+                { name: "Corrected answer", val: 25 },
+                { name: "Clarity", val: 10 },
+              ].map((m) => (
+                <div className="rubric-meter" key={m.name}>
+                  <div className="rubric-meter-top">
+                    <span>{m.name}</span>
+                    <span>{m.val}</span>
+                  </div>
+                  <div className="meter-track">
+                    <i style={{ width: (m.val / 35) * 100 + "%" }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="band-section" aria-label="Practice modes">
+          <div className="band-head">
+            <h2>Four ways to test your judgement</h2>
+            <p>
+              Switch between spotting flawed claims, debugging pipelines,
+              teaching concepts back, and calibrating confidence.
+            </p>
+          </div>
+          <div className="modes-split">
+            <div className="mode-list" role="tablist" aria-label="Modes">
+              {modePreviews.map((mp, i) => {
+                const Icon = modeIcons[i];
+                return (
+                  <button
+                    key={mp.name}
+                    role="tab"
+                    aria-selected={landingMode === i}
+                    className={
+                      "mode-item" + (landingMode === i ? " is-active" : "")
+                    }
+                    onClick={() => {
+                      landingMode = i;
+                      render();
+                    }}
+                  >
+                    <div>
+                      <strong>{mp.name}</strong>
+                      <span>{modeSummaries[i]}</span>
+                    </div>
+                    <Icon />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mode-stage" key={activeMode.name}>
+              <div>
+                <h3>{activeMode.name}</h3>
+                <p>{activeMode.summary}</p>
+              </div>
+              {activeMode.bars && (
+                <div className="viz-bars">
+                  {activeMode.bars.map((b) => (
+                    <div className="viz-bar-row" key={b.label}>
+                      <span>{b.label}</span>
+                      <div className="viz-track">
+                        <i style={{ width: (b.val / b.max) * 100 + "%" }} />
+                      </div>
+                      <b>{b.val}</b>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {activeMode.steps && (
+                <div className="viz-steps">
+                  {activeMode.steps.map((st) => (
+                    <div
+                      className={"viz-step" + (st.bad ? " is-bad" : "")}
+                      key={st.code}
+                    >
+                      <code>{st.code}</code>
+                      <span>{st.text}</span>
+                      {st.bad && <em>bug</em>}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {activeMode.turns && (
+                <div className="viz-turns">
+                  {activeMode.turns.map((turn) => (
+                    <div
+                      className={
+                        "viz-turn" + (turn.role === "Tark" ? " is-ai" : "")
+                      }
+                      key={turn.role}
+                    >
+                      <strong>{turn.role}</strong>
+                      <p>{turn.text}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {activeMode.calib && (
+                <div className="viz-calib">
+                  {activeMode.calib.map((c) => (
+                    <div className="viz-calib-col" key={c.label}>
+                      <div className="viz-calib-meter">
+                        <i style={{ height: c.pct + "%" }} />
+                      </div>
+                      <b>{c.pct}%</b>
+                      <span>{c.label}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="band-section" aria-label="Curriculum">
+          <div className="band-head">
+            <h2>From data leakage to frontier LLMs</h2>
+            <button className="link-btn" onClick={() => go("Home")}>
+              Open dashboard <ArrowRight />
+            </button>
+          </div>
+          <div className="track-table">
+            {tracks.map((tr, ti) => (
+              <div className="track-row" key={tr.name}>
+                <div className="track-meta">
+                  <h3>{tr.name}</h3>
+                  <span>{tr.range[1] - tr.range[0]} topics</span>
+                </div>
+                <div className="track-topics">
+                  {topics.slice(tr.range[0], tr.range[1]).map((name, offset) => {
+                    const idx = tr.range[0] + offset;
+                    return (
+                      <button
+                        key={name}
+                        className="topic-link"
+                        onClick={() => {
+                          p.subject = ti;
+                          p.t = idx;
+                          save();
+                          start(0);
+                        }}
+                      >
+                        <span>{name}</span>
+                        <ArrowRight />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="band-section" aria-label="Retention and models">
+          <div className="two-col-ledger">
+            <div>
+              <h2>High-confidence slips resurface first</h2>
+              <p>
+                Missed concepts return on a 1, 3, 7, and 14-day review schedule.
+                Corrections you explain well feed Tark’s memory on later
+                transfer tasks.
+              </p>
+              <div className="interval-rail" aria-hidden="true">
+                {[
+                  { d: "1d", h: "28%" },
+                  { d: "3d", h: "50%" },
+                  { d: "7d", h: "74%" },
+                  { d: "14d", h: "100%" },
+                ].map((x) => (
+                  <div className="interval-col" key={x.d}>
+                    <div className="interval-bar" style={{ height: x.h }} />
+                    <span>{x.d}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h2>Powered by four Sarvam AI engines</h2>
+              <p>
+                Bring your own key in Settings or run on the hosted daily quota
+                with zero client-side key exposure.
+              </p>
+              <div className="engine-ledger">
+                {[
+                  { n: "Sarvam-105B", d: "Grading, hints & Socratic follow-ups" },
+                  { n: "Saaras v4", d: "Codemix voice transcription" },
+                  { n: "Bulbul v4", d: "Spoken prompts & feedback" },
+                  { n: "Document AI", d: "PDF & image notes extraction" },
+                ].map((e) => (
+                  <div className="engine-row" key={e.n}>
+                    <strong>{e.n}</strong>
+                    <span>{e.d}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="close-band" aria-label="Get started">
+          <div>
+            <h2>
+              {L(
+                "Sharpen your ML intuition.",
+                "अपनी समझ को परखें।",
+                "Apni intuition test karo.",
+              )}
+            </h2>
+            <p>
+              Start with two quick diagnostic claims or jump straight into any
+              of the 16 tracks.
+            </p>
+          </div>
+          <div className="close-actions">
             <button
-              className="cta-pill"
+              className="close-pri"
               onClick={() =>
                 userEmail ? go(p.setup ? "Home" : "Welcome") : openAuth("signin")
               }
             >
-              <span className="cta-disc">
-                <ArrowRight />
-              </span>
               {L("Start learning", "सीखना शुरू करें", "Shuru karo")}
+              <ArrowRight />
             </button>
             <button
-              className="cta-ghost"
+              className="close-sec"
               onClick={() => start(0, "Demo", bank.slice(0, 2))}
             >
-              <Play />
-              {L("60s demo", "60s डेमो", "60s demo")}
+              {L("Play 60s demo", "60-सेकंड डेमो", "60s demo")}
             </button>
           </div>
-        </div>
+        </section>
 
-        <div className="workbench" aria-label="Interactive ML bug preview">
-          <div className="wb-bar">
-            <div className="wb-tabs" role="tablist" aria-label="Code examples">
-              {landingSamples.map((s, i) => (
-                <button
-                  key={s.label}
-                  role="tab"
-                  aria-selected={landingTab === i}
-                  className={"wb-tab " + (landingTab === i ? "is-active" : "")}
-                  onClick={() => {
-                    landingTab = i;
-                    render();
-                  }}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-            <span className="wb-file">{sample.file}</span>
+        <footer className="site-footer">
+          <div className="footer-credit">
+            <span>Powered by</span>
+            <SarvamLogo />
           </div>
-
-          <div className="wb-code" key={sample.file}>
-            {sample.lines.map((line) => (
-              <div className={"wb-line is-" + line.t} key={line.n}>
-                <span className="wb-ln">{line.n}</span>
-                <span className="wb-sig">
-                  {line.t === "bad" ? "−" : line.t === "good" ? "+" : " "}
-                </span>
-                <code>{line.c}</code>
-              </div>
-            ))}
+          <div className="footer-links">
+            <button className="ghost-btn" onClick={() => go("Home")}>
+              Dashboard
+            </button>
+            <button className="ghost-btn" onClick={() => go("Settings")}>
+              BYOK Settings
+            </button>
           </div>
-
-          <div className="wb-verdict">
-            <p>{sample.verdict}</p>
-            <div className="wb-foot">
-              <div className="wb-score">
-                <span>Detection {sample.score[0]}</span>
-                <span>Reasoning {sample.score[1]}</span>
-                <span>Answer {sample.score[2]}</span>
-                <span>Clarity {sample.score[3]}</span>
-              </div>
-              <button
-                className="ghost-link"
-                onClick={() => {
-                  p.t = sample.topic;
-                  start(sample.mode);
-                }}
-              >
-                Open <ArrowRight />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div className="proof-strip" aria-label="Platform overview">
-        <div>
-          <b>64</b>
-          <span>Authored ML challenges</span>
-        </div>
-        <div>
-          <b>16</b>
-          <span>Core to frontier topics</span>
-        </div>
-        <div>
-          <b>4</b>
-          <span>Sarvam AI engines</span>
-        </div>
-        <div>
-          <b>3</b>
-          <span>EN · हिन्दी · Hinglish</span>
-        </div>
+        </footer>
       </div>
-
-      <section className="bento" aria-label="How Tark works">
-        <div className="bento-main">
-          <div className="bento-head">
-            <h3>Four ways to sharpen judgement</h3>
-            <div className="bento-tabs" role="tablist" aria-label="Game modes">
-              {modePreviews.map((mp, i) => (
-                <button
-                  key={mp.name}
-                  role="tab"
-                  aria-selected={landingMode === i}
-                  className={
-                    "bento-tab " + (landingMode === i ? "is-active" : "")
-                  }
-                  onClick={() => {
-                    landingMode = i;
-                    render();
-                  }}
-                >
-                  {mp.name}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <p className="bento-desc">{activeMode.summary}</p>
-
-          <div className="bento-viz" key={activeMode.name}>
-            {activeMode.bars && (
-              <div className="viz-bars">
-                {activeMode.bars.map((b) => (
-                  <div className="viz-bar-row" key={b.label}>
-                    <span>{b.label}</span>
-                    <div className="viz-track">
-                      <i style={{ width: (b.val / b.max) * 100 + "%" }} />
-                    </div>
-                    <b>{b.val}</b>
-                  </div>
-                ))}
-              </div>
-            )}
-            {activeMode.steps && (
-              <div className="viz-steps">
-                {activeMode.steps.map((st) => (
-                  <div
-                    className={"viz-step " + (st.bad ? "is-bad" : "")}
-                    key={st.code}
-                  >
-                    <code>{st.code}</code>
-                    <span>{st.text}</span>
-                    {st.bad && <em>bug</em>}
-                  </div>
-                ))}
-              </div>
-            )}
-            {activeMode.turns && (
-              <div className="viz-turns">
-                {activeMode.turns.map((turn) => (
-                  <div
-                    className={
-                      "viz-turn " + (turn.role === "Tark" ? "is-ai" : "")
-                    }
-                    key={turn.role}
-                  >
-                    <strong>{turn.role}</strong>
-                    <p>{turn.text}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-            {activeMode.calib && (
-              <div className="viz-calib">
-                {activeMode.calib.map((c) => (
-                  <div className="viz-calib-col" key={c.label}>
-                    <div className="viz-calib-meter">
-                      <i style={{ height: c.pct + "%" }} />
-                    </div>
-                    <b>{c.pct}%</b>
-                    <span>{c.label}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="bento-stack">
-          <div className="bento-card is-teal">
-            <h3>Spaced review built in</h3>
-            <p>
-              High-confidence slips resurface first on a 1, 3, 7, and 14-day
-              schedule. Past corrections become Tark’s memory on transfer tasks.
-            </p>
-            <div className="retention-bars" aria-hidden="true">
-              <div style={{ height: "34%" }}>
-                <span>1d</span>
-              </div>
-              <div style={{ height: "54%" }}>
-                <span>3d</span>
-              </div>
-              <div style={{ height: "76%" }}>
-                <span>7d</span>
-              </div>
-              <div style={{ height: "100%" }}>
-                <span>14d</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="bento-card">
-            <h3>Four Sarvam AI models</h3>
-            <div className="engine-grid">
-              <div>
-                <strong>Sarvam-105B</strong>
-                <span>Grading, hints & Socratic probes</span>
-              </div>
-              <div>
-                <strong>Saaras v4</strong>
-                <span>Codemix voice transcription</span>
-              </div>
-              <div>
-                <strong>Bulbul v4</strong>
-                <span>Spoken feedback & prompts</span>
-              </div>
-              <div>
-                <strong>Document AI</strong>
-                <span>PDF & notes to challenges</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="curriculum-band" aria-label="Curriculum">
-        <div className="curriculum-band-head">
-          <h3>From leakage to frontier LLMs</h3>
-          <button className="ghost-link" onClick={() => go("Home")}>
-            Open dashboard <ArrowRight />
-          </button>
-        </div>
-        <div className="track-rows">
-          {tracks.map((tr, ti) => (
-            <div className="track-row" key={tr.name}>
-              <div className="track-row-title">
-                <strong>{tr.name}</strong>
-                <span>{tr.range[1] - tr.range[0]} topics</span>
-              </div>
-              <div className="track-row-chips">
-                {topics.slice(tr.range[0], tr.range[1]).map((name, offset) => {
-                  const idx = tr.range[0] + offset;
-                  return (
-                    <button
-                      key={name}
-                      className="topic-chip"
-                      onClick={() => {
-                        p.subject = ti;
-                        p.t = idx;
-                        save();
-                        start(0);
-                      }}
-                    >
-                      {name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="final-cta" aria-label="Get started">
-        <h2>
-          {L(
-            "Challenge your intuition.",
-            "अपनी समझ को परखें।",
-            "Apni intuition test karo.",
-          )}
-        </h2>
-        <div className="landing-actions">
-          <button
-            className="primary"
-            onClick={() =>
-              userEmail ? go(p.setup ? "Home" : "Welcome") : openAuth("signin")
-            }
-          >
-            {L("Start learning", "सीखना शुरू करें", "Shuru karo")} <ArrowRight />
-          </button>
-          <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
-            {L("Try 60-second demo", "60-सेकंड डेमो", "60-sec demo")}
-          </button>
-        </div>
-      </section>
-
-      <footer className="landing-footer">
-        <span>Powered by</span>
-        <SarvamLogo />
-      </footer>
     </div>
   );
 }
 
 function game() {
   const {
-      q,
-      m,
-      kind,
-      results,
-      choice,
-      conf,
-      first,
-      hint: hs,
-      memory,
-      review,
-    } = g,
-    teaching = m === 2,
-    trust = m === 3,
-    recording = rec?.state === "recording";
+    q,
+    m,
+    kind,
+    results,
+    choice,
+    conf,
+    first,
+    hint: hs,
+    memory,
+    review,
+  } = g;
+  const teaching = m === 2;
+  const trust = m === 3;
+  const recording = rec?.state === "recording";
   const title = teaching
-    ? L("Teach me", "मुझे समझाएँ", "Mujhe sikhao") + " • " + topics[q.t]
+    ? L("Teach me", "मुझे समझाएँ", "Mujhe sikhao") + " · " + topics[q.t]
     : q.ask;
   const prompt = first
     ? g.follow
@@ -1429,7 +1604,7 @@ function game() {
     <div className="narrow">
       <div className="between">
         <small>
-          {kind} / {modeLabel(m)}
+          {kind} · {modeLabel(m)}
         </small>
         <code>
           {results.length + 1} / {g.total}
@@ -1437,32 +1612,37 @@ function game() {
       </div>
       <progress value={results.length + 1} max={g.total} />
       {memory && !teaching && (
-        <aside>
-          <Brain /> {L("You taught me", "आपने मुझे सिखाया", "Tumne sikhaya")} •{" "}
-          {memory.shown.why}{" "}
-          {kind === "Demo"
-            ? L(
-                "I used that baseline check on a 98/2 churn dataset and checked recall instead of accuracy. Now check my next claim.",
-                "मैंने 98/2 डेटा पर एक्यूरेसी की जगह रिकॉल जाँचा। अब अगला दावा देखें।",
-                "Maine 98/2 dataset par accuracy ki jagah recall check kiya. Ab agla claim dekho.",
-              )
-            : "Try applying that idea here."}
-        </aside>
+        <div className="callout">
+          <Brain />
+          <span>
+            <strong>{L("You taught Tark", "आपने सिखाया", "Tumne sikhaya")}:</strong>{" "}
+            {memory.shown.why}{" "}
+            {kind === "Demo"
+              ? L(
+                  "Applied that baseline check on a 98/2 churn dataset. Now check this next claim.",
+                  "98/2 डेटा पर एक्यूरेसी की जगह रिकॉल जाँचा। अब अगला दावा देखें।",
+                  "98/2 dataset par accuracy ki jagah recall check kiya. Ab agla claim dekho.",
+                )
+              : "Apply that lesson here."}
+          </span>
+        </div>
       )}
-      <section>
+      <div className="surface-panel">
         <div className="between">
-          <label>
+          <small>
             {topicOf(q)} · {levels[q.d]}
-          </label>
+          </small>
           {listen(q.ask + ". " + (q.steps?.join(". ") || prompt))}
         </div>
         {(q.page || kind === "AI variation") && (
-          <aside>
-            AI-generated • Verify the wording against{" "}
-            {q.page || "the reference after answering"}.
-          </aside>
+          <div className="callout">
+            <span>
+              AI-generated wording — verify against{" "}
+              {q.page || "the reference after answering"}.
+            </span>
+          </div>
         )}
-        <div className="teacher">
+        <div className="prompt-head">
           <Tark
             mood={
               recording
@@ -1477,23 +1657,23 @@ function game() {
           <div>
             <h2>{formula(title)}</h2>
             <h3>
-              {teaching && !first ? q.ask + " • " : ""}
+              {teaching && !first ? q.ask + " — " : ""}
               {formula(prompt)}
             </h3>
           </div>
         </div>
         {m === 1
-          ? q.steps.map((s, i) => (
+          ? q.steps.map((s: string, i: number) => (
               <button
                 key={s + i}
                 onClick={() => {
                   g.choice = i;
                   render();
                 }}
-                className={"step " + (choice === i ? "active" : "")}
+                className={"step-btn" + (choice === i ? " active" : "")}
               >
                 <code>0{i + 1}</code>
-                {formula(s)}
+                <span>{formula(s)}</span>
               </button>
             ))
           : !teaching &&
@@ -1511,27 +1691,31 @@ function game() {
               choice,
               (i) => (g.choice = i),
             )}
-        {hs.map((s, i) => (
-          <aside key={i}>
-            {i + 1} · {s}
-          </aside>
+        {hs.map((s: string, i: number) => (
+          <div className="callout" key={i}>
+            <Lightbulb />
+            <span>
+              Hint {i + 1}: {s}
+            </span>
+          </div>
         ))}
         {!trust && (
           <>
-            <div className="between">
+            <div className="between field-heading">
               <h4>
                 {first
                   ? "Follow-up"
                   : L("Your reasoning", "आपका तर्क", "Apni reasoning")}
               </h4>
               <button
+                className="ghost-btn"
                 disabled={recording || hs.length === 3 || review}
                 onClick={hint}
               >
                 <Lightbulb /> {L("Hint", "संकेत", "Hint")} {hs.length}/3
               </button>
             </div>
-            {first && <label>{first}</label>}
+            {first && <p>{first}</p>}
             <textarea
               aria-label="Your reasoning"
               maxLength={1400}
@@ -1552,12 +1736,12 @@ function game() {
                 {recording ? (
                   <>
                     <Square />
-                    Stop{" "}
+                    Stop
                     <span className="wave">
-                      {Array.from({ length: 16 }, (_, i) => (
+                      {Array.from({ length: 12 }, (_, i) => (
                         <i
                           key={i}
-                          style={{ animationDelay: -i * 0.143 + "s" }}
+                          style={{ animationDelay: -i * 0.14 + "s" }}
                         />
                       ))}
                     </span>
@@ -1572,22 +1756,26 @@ function game() {
                 )}
               </button>
             ) : (
-              <label>Voice input is currently unavailable.</label>
+              <small>Voice input is currently unavailable.</small>
             )}
           </>
         )}
         {review ? (
-          <>
-            <aside>
-              <strong>{L("Self-review", "खुद जाँचें", "Khud check karo")}</strong> ·{" "}
-              {q.right} — {q.why}
-            </aside>
+          <div className="ruled-block" style={{ marginTop: 20 }}>
+            <div className="callout">
+              <span>
+                <strong>
+                  {L("Self-review", "खुद जाँचें", "Khud check karo")}
+                </strong>{" "}
+                · {q.right} — {q.why}
+              </span>
+            </div>
             {[
               "My reasoning explains why",
               "My answer matches or is equivalent",
               "I explained it clearly",
             ].map((s, i) => (
-              <p key={s}>
+              <label className="check-row" key={s} htmlFor={"c" + i}>
                 <input
                   type="checkbox"
                   id={"c" + i}
@@ -1597,10 +1785,10 @@ function game() {
                     render();
                   }}
                 />
-                <label htmlFor={"c" + i}>{s}</label>
-              </p>
+                <span>{s}</span>
+              </label>
             ))}
-            <div className="row">
+            <div className="row" style={{ marginTop: 14 }}>
               <button
                 onClick={() => {
                   g.review = false;
@@ -1623,10 +1811,10 @@ function game() {
                 {L("Save review", "सहेजें", "Save karo")}
               </button>
             </div>
-          </>
+          </div>
         ) : (
           <>
-            <h4>
+            <h4 className="field-heading">
               {L(
                 "How confident are you?",
                 "कितना भरोसा है?",
@@ -1659,11 +1847,12 @@ function game() {
             </button>
           </>
         )}
-      </section>
+      </div>
     </div>
   );
 }
-function demoExample(q, style) {
+
+function demoExample(q: any, style: string) {
   if (![0, 1].includes(q.id) || q.localized) return "";
   const hi =
     "जब असली केस कम हों, तो एक्यूरेसी धोखा देती है।\n" +
@@ -1689,20 +1878,21 @@ function demoExample(q, style) {
     }[style] || ""
   );
 }
-function friendly(x) {
+
+function friendly(x: any) {
   const msg = x.text.replace(/^Sarvam • /, "");
   if (!x.text.startsWith("Sarvam • ")) return "";
   if (x.q.id <= 1 && !x.q.localized && x.m === 0) {
     return x.ok
       ? L(
           x.correct
-            ? "Good call! Always verify the metric against the data distribution."
-            : "Nice catch! Accuracy hides missed rare cases.",
+            ? "Good call. Always verify the metric against the data distribution."
+            : "Exact catch. Accuracy hides missed rare cases.",
           "बढ़िया पकड़ा! दुर्लभ मामलों में एक्यूरेसी छूटे हुए केस छिपा देती है।",
           "Sahi pakda! Rare cases mein accuracy misses ko chhupa deti hai.",
         )
       : L(
-          "Ask what score a dummy model that always predicts the majority class would get.",
+          "Ask what score a dummy model predicting only the majority class would get.",
           "सोचें कि हमेशा बड़ा वर्ग चुनने वाला साधारण मॉडल कितना स्कोर पाता।",
           "Socho ki always-majority dumb model ka accuracy kitna hota.",
         );
@@ -1722,13 +1912,14 @@ function friendly(x) {
     .replace(/^Strengths?\s*:/i, "")
     .trim();
 }
+
 function result() {
-  const { q, m, results: rs, correct } = g,
-    x = rs.at(-1);
+  const { q, m, results: rs, correct } = g;
+  const x = rs.at(-1);
   return (
     <div className="narrow">
-      <section>
-        <div className="teacher">
+      <div className="surface-panel">
+        <div className="prompt-head">
           <Tark mood={x.ok ? "celebrating" : "learning"} />
           <div>
             <small>
@@ -1737,25 +1928,25 @@ function result() {
             <h2>
               {x.ok
                 ? correct
-                  ? L("Well reasoned!", "सही तर्क!", "Sahi logic!")
-                  : L("You taught Tark!", "तर्क ने सीख लिया!", "Tark seekh gaya!")
-                : L("Let’s revisit this", "फिर से समझें", "Dobara dekho")}
+                  ? L("Well reasoned", "सही तर्क", "Sahi logic")
+                  : L("You taught Tark", "तर्क ने सीख लिया", "Tark seekh gaya")
+                : L("Revisit this one", "फिर से समझें", "Dobara dekho")}
             </h2>
           </div>
         </div>
         {m !== 2 && !correct && (
           <div className="bad">
-            <X /> {q.steps ? "Step " + (q.bad + 1) + " • " : ""}
-            {q.wrong}
+            <X />
+            <span>
+              {q.steps ? "Step " + (q.bad + 1) + " — " : ""}
+              {q.wrong}
+            </span>
           </div>
         )}
-        {(q.fix || [q.right]).map((s, i) => (
-          <div
-            className="good"
-            style={{ animationDelay: i * 0.23 + "s" }}
-            key={i}
-          >
-            <Check /> {formula(s)}
+        {(q.fix || [q.right]).map((s: string, i: number) => (
+          <div className="good" key={i}>
+            <Check />
+            <span>{formula(s)}</span>
           </div>
         ))}
         <div className="takeaway">
@@ -1771,15 +1962,16 @@ function result() {
         {q.alternatives?.length > 1 && !q.page && (
           <details>
             <summary>Equivalent answers</summary>
-            {q.alternatives.join(" • ")}
+            <p>{q.alternatives.join(" · ")}</p>
           </details>
         )}
         {q.page && (
-          <aside>
-            Check against {q.page} • AI-generated, verify with your notes.
-          </aside>
+          <div className="callout">
+            <span>
+              Check against {q.page} — AI-generated, verify with your notes.
+            </span>
+          </div>
         )}
-
         {x.response && (
           <details>
             <summary>
@@ -1789,7 +1981,7 @@ function result() {
           </details>
         )}
         <div className="metrics">
-          {x.parts.map((n, i) => (
+          {x.parts.map((n: number, i: number) => (
             <div key={i}>
               <b>
                 {n}/{m === 3 ? 100 : [30, 35, 25, 10][i]}
@@ -1807,26 +1999,6 @@ function result() {
             </div>
           ))}
         </div>
-        <p>
-          {m === 3
-            ? x.parts[0]
-              ? "Correct verdict."
-              : "The verdict did not match the reference."
-            : [
-                x.parts[0]
-                  ? ""
-                  : m === 1
-                    ? "Find the earliest error, even if a later step is also wrong."
-                    : m === 2
-                      ? "State the main concept."
-                      : "Check the verdict.",
-                x.parts[1] ? "" : "Show why the rule applies.",
-                x.parts[2] ? "" : "Give the corrected answer with any units.",
-                x.parts[3] ? "" : "Make the link between steps clear.",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-        </p>
         {live() && (
           <details>
             <summary>
@@ -1893,91 +2065,98 @@ function result() {
             )}
           </details>
         )}
-        <div className="between">
+        <div className="between" style={{ marginTop: 22 }}>
           {m !== 3 && (
             <button onClick={dispute}>
-              {L("Challenge this evaluation", "फिर से जाँचें", "Dobara check karo")}
+              {L("Challenge evaluation", "फिर से जाँचें", "Dobara check karo")}
             </button>
           )}
           <button className="primary" onClick={next}>
             {rs.length === g.total
               ? L("See report", "रिपोर्ट देखें", "Report dekho")
-              : L("Next challenge", "अगला सवाल", "Agla question")}{" "}
+              : L("Next challenge", "अगला सवाल", "Agla question")}
             <ArrowRight />
           </button>
         </div>
-      </section>
+      </div>
     </div>
   );
 }
+
 function report() {
-  const a = g.results,
-    score = mean(a.map((x) => x.score)),
-    ok = a.filter((x) => x.ok).length;
+  const a = g.results;
+  const score = mean(a.map((x: any) => x.score));
+  const ok = a.filter((x: any) => x.ok).length;
   return (
     <div className="narrow">
-      <small>{g.kind} complete</small>
-      <h2>
-        {g.m === 3
-          ? "Confidence calibration"
-          : g.m === 2
-            ? "Teaching report"
-            : "Session report"}
-      </h2>
-      <section>
+      <div className="page-head">
+        <small>{g.kind} complete</small>
+        <h2>
+          {g.m === 3
+            ? "Confidence calibration"
+            : g.m === 2
+              ? "Teaching report"
+              : "Session report"}
+        </h2>
+      </div>
+      <div className="surface-panel">
         <div className="metrics">
           <div>
             <b>
               {ok}/{a.length}
             </b>
-            Correct
+            <label>Correct</label>
           </div>
           <div>
-            <b>{score}%</b>Average score
+            <b>{score}%</b>
+            <label>Average score</label>
           </div>
           <div>
-            <b>{a.reduce((n, x) => n + x.score, 0)}</b> XP earned
+            <b>{a.reduce((n: number, x: any) => n + x.score, 0)}</b>
+            <label>XP earned</label>
           </div>
         </div>
-        <p>
-          {a.filter((x) => !x.ok && x.conf === 2).length} high-confidence misses
-          · {a.filter((x) => x.ok && !x.conf).length} unsure but correct
+        <p style={{ marginBottom: 16 }}>
+          {a.filter((x: any) => !x.ok && x.conf === 2).length} high-confidence
+          misses · {a.filter((x: any) => x.ok && !x.conf).length} unsure but
+          correct
         </p>
         {g.m === 3 &&
           ["Unsure", "Fairly confident", "Very confident"].map((s, i) => {
-            let b = a.filter((x) => x.conf === i);
+            const b = a.filter((x: any) => x.conf === i);
             return (
               <p key={s}>
-                {s} · {b.filter((x) => x.ok).length} correct of {b.length}
+                {s} · {b.filter((x: any) => x.ok).length} correct of {b.length}
               </p>
             );
           })}
-        {a.map((x, i) => (
-          <article key={i}>
+        {a.map((x: any, i: number) => (
+          <div className="list-item" key={i}>
             <small>
-              {x.ok ? "Understood" : "Revise"} • {topicOf(x.q)}
+              {x.ok ? "Understood" : "Revise"} · {topicOf(x.q)}
             </small>
             <h3>
               {x.shown.ask} → {x.shown.right}
             </h3>
             <p>{x.shown.why}</p>
             {g.m === 2 && (
-              <p>
-                {friendly(x)} • Clarity {x.parts[3]}/10
-              </p>
+              <small>
+                {friendly(x)} · Clarity {x.parts[3]}/10
+              </small>
             )}
-          </article>
+          </div>
         ))}
-        <div className="row">
+        <div className="row" style={{ marginTop: 22 }}>
           <button className="primary" onClick={() => go("Home")}>
             Home <ArrowRight />
           </button>
           <button onClick={() => go("Memory")}>Things You Taught Tark</button>
         </div>
-      </section>
+      </div>
     </div>
   );
 }
+
 function generate() {
   const reference = choose(p.t, p.d);
   wait("Sarvam • Preparing a challenge…", async () => {
@@ -2008,6 +2187,7 @@ function generate() {
     ]);
   });
 }
+
 function auth() {
   const isReg = authMode === "register";
   const isVerify = authMode === "verify";
@@ -2015,50 +2195,53 @@ function auth() {
   return (
     <div className="auth-shell">
       <div className="auth-left">
-        <button
-          className="logo auth-logo"
-          onClick={() => {
-            stopAuthTimer();
-            go("landing");
-          }}
-        >
-          <TarkLogo size={32} />
-          <span>Tark</span>
-        </button>
-
-        <div className="auth-desk-wrap">
-          <img
-            src="/tark-desk.jpg"
-            className="auth-desk-art"
-            alt="Late-night machine learning lab desk"
-          />
-          <div className="auth-desk-copy">
-            <h1>
-              {L(
-                "Catch the flaw. Prove why.",
-                "गलती पकड़ो। कारण साबित करो।",
-                "Galti pakdo. Reason prove karo.",
-              )}
-            </h1>
-            <div className="auth-stamps">
-              <span className="stamp is-mint">64 ML CHECKS</span>
-              <span className="stamp is-aqua">4 SARVAM MODELS</span>
-              <span className="stamp is-vanilla">BYOK READY</span>
-            </div>
-          </div>
+        <img
+          src="/tark-auth-plate.jpg"
+          className="auth-plate-bg"
+          alt=""
+          aria-hidden="true"
+        />
+        <div className="auth-left-shade" aria-hidden="true" />
+        <div className="auth-left-top">
+          <button
+            className="brand-btn"
+            onClick={() => {
+              stopAuthTimer();
+              go("landing");
+            }}
+          >
+            <TarkLogo size={24} />
+            <span>Tark</span>
+          </button>
         </div>
 
-        <div className="auth-left-foot">
-          <span>Powered by</span>
-          <SarvamLogo />
+        <div className="auth-left-bottom">
+          <h1>
+            {L(
+              "Catch the flaw. Prove why.",
+              "गलती पकड़ो। कारण साबित करो।",
+              "Galti pakdo. Reason prove karo.",
+            )}
+          </h1>
+          <p>
+            64 ML failure cases and live multilingual evaluation powered by
+            Sarvam AI.
+          </p>
+          <div className="auth-left-credit">
+            <span>Powered by</span>
+            <SarvamLogo />
+          </div>
         </div>
       </div>
 
       <div className="auth-right">
         <div className="auth-utils">
-          <Languages />
-          {select(p.lang, langs, (i) => (p.lang = i))}
+          <span className="lang-select-wrap">
+            <Languages />
+            {select(p.lang, langs, (i) => (p.lang = i))}
+          </span>
           <button
+            className="icon-btn"
             aria-label="Switch theme"
             onClick={() => {
               p.light = !p.light;
@@ -2077,7 +2260,7 @@ function auth() {
                 <button
                   role="tab"
                   aria-selected={!isReg}
-                  className={"auth-tab " + (!isReg ? "is-active" : "")}
+                  className={"auth-tab" + (!isReg ? " is-active" : "")}
                   onClick={() => {
                     authMode = "signin";
                     authError = "";
@@ -2090,7 +2273,7 @@ function auth() {
                 <button
                   role="tab"
                   aria-selected={isReg}
-                  className={"auth-tab " + (isReg ? "is-active" : "")}
+                  className={"auth-tab" + (isReg ? " is-active" : "")}
                   onClick={() => {
                     authMode = "register";
                     authError = "";
@@ -2149,10 +2332,10 @@ function auth() {
                       required
                       minLength={isReg ? 8 : 1}
                       maxLength={128}
-                      autoComplete={
-                        isReg ? "new-password" : "current-password"
+                      autoComplete={isReg ? "new-password" : "current-password"}
+                      placeholder={
+                        isReg ? "8+ chars, letter & number" : "Enter password"
                       }
-                      placeholder={isReg ? "8+ chars, letter & number" : "Enter password"}
                       value={authPassword}
                       onChange={(e) => {
                         authPassword = e.target.value;
@@ -2187,9 +2370,7 @@ function auth() {
                           />
                         ))}
                       </div>
-                      <span className={"s" + str.score}>
-                        {authPassword ? str.label : "Strength"}
-                      </span>
+                      <span>{authPassword ? str.label : "Strength"}</span>
                     </div>
 
                     <div className="field-group">
@@ -2212,6 +2393,7 @@ function auth() {
                   </>
                 )}
 
+                {authInfo && <p className="auth-info">{authInfo}</p>}
                 {authError && (
                   <p className="auth-err" role="alert">
                     {authError}
@@ -2222,9 +2404,7 @@ function auth() {
                   type="submit"
                   disabled={authBusy || authSuccess}
                   className={
-                    "primary wide auth-submit" +
-                    (authSuccess ? " is-done" : "") +
-                    (authBusy ? " is-loading" : "")
+                    "primary auth-submit" + (authSuccess ? " is-done" : "")
                   }
                 >
                   {authSuccess ? (
@@ -2233,12 +2413,13 @@ function auth() {
                     </>
                   ) : authBusy ? (
                     <>
-                      <Loader2 className="spin" />{" "}
+                      <Loader2 className="spin" />
                       {isReg ? "Sending code…" : "Signing in…"}
                     </>
                   ) : (
                     <>
-                      {isReg ? "Create account" : "Continue"} <ArrowRight />
+                      {isReg ? "Create account" : "Continue"}
+                      <ArrowRight />
                     </>
                   )}
                 </button>
@@ -2298,7 +2479,7 @@ function auth() {
                         (digit ? " is-filled" : "") +
                         (i === 3 ? " has-gap" : "")
                       }
-                      style={{ animationDelay: i * 45 + "ms" }}
+                      style={{ animationDelay: i * 40 + "ms" }}
                       value={digit}
                       disabled={authBusy || authSuccess}
                       onChange={(e) => {
@@ -2329,6 +2510,7 @@ function auth() {
                   ))}
                 </div>
 
+                {authInfo && <p className="auth-info">{authInfo}</p>}
                 {authError && (
                   <p className="auth-err" role="alert">
                     {authError}
@@ -2339,9 +2521,7 @@ function auth() {
                   type="submit"
                   disabled={authBusy || authSuccess || authOtp.some((d) => !d)}
                   className={
-                    "primary wide auth-submit" +
-                    (authSuccess ? " is-done" : "") +
-                    (authBusy ? " is-loading" : "")
+                    "primary auth-submit" + (authSuccess ? " is-done" : "")
                   }
                 >
                   {authSuccess ? (
@@ -2427,14 +2607,19 @@ function profile() {
   const hasByok = !!getByok();
   return (
     <div className="narrow">
-      <h2>{setup ? "Make Tark yours" : "Settings & accessibility"}</h2>
+      <div className="page-head">
+        <h2>{setup ? "Make Tark yours" : "Settings & accessibility"}</h2>
+        <p>Configure language, track focus, voice, and your Sarvam API key.</p>
+      </div>
       {!setup && (
-        <section>
-          <h4>Profile</h4>
+        <div className="surface-panel">
           <div className="between">
-            <p className="profile-line">
-              {userEmail ? userEmail : "Guest profile (not signed in)"}
-            </p>
+            <div>
+              <h4>Account</h4>
+              <p className="profile-line">
+                {userEmail || "Guest profile (not signed in)"}
+              </p>
+            </div>
             {userEmail ? (
               <button
                 onClick={() => {
@@ -2450,11 +2635,11 @@ function profile() {
               </button>
             )}
           </div>
-        </section>
+        </div>
       )}
-      <section>
+      <div className="surface-panel">
         <h4>Sarvam API key (BYOK)</h4>
-        <p>
+        <p style={{ marginTop: 6 }}>
           {hasByok
             ? "Active in this tab. Requests use your key and bypass the shared daily limit."
             : configured && hosted && dailyLimit
@@ -2483,7 +2668,9 @@ function profile() {
             type="password"
             aria-label="Sarvam API key"
             autoComplete="off"
-            placeholder={hasByok ? "Key saved in this tab" : "Paste SARVAM_API_KEY"}
+            placeholder={
+              hasByok ? "Key saved in this tab" : "Paste SARVAM_API_KEY"
+            }
             value={byokDraft}
             onChange={(e) => {
               byokDraft = e.target.value;
@@ -2506,30 +2693,32 @@ function profile() {
             </button>
           )}
         </form>
-        <label className="byok-note">
+        <span className="byok-note">
           Stored only in sessionStorage for this browser tab. Never saved on our
           server.
-        </label>
-      </section>
-      <section>
+        </span>
+      </div>
+      <div className="surface-panel">
         <h4>Language</h4>
-        {chips(langs, p.lang, (i) => {
-          p.lang = i;
-          save();
-        })}
-        <h4>Experience level</h4>
+        <div style={{ marginTop: 10 }}>
+          {chips(langs, p.lang, (i) => {
+            p.lang = i;
+            save();
+          })}
+        </div>
+        <h4 className="field-heading">Experience level</h4>
         {chips(learnerLevels, Math.min(2, Math.max(0, p.grade)), (i) => {
           p.grade = i;
           p.d = i;
           save();
         })}
-        <h4>Focus track</h4>
+        <h4 className="field-heading">Focus track</h4>
         {chips(subjects, p.subject, (i) => {
           p.subject = i;
           p.t = [0, 8, 12][i];
           save();
         })}
-        <h4>Learning goal</h4>
+        <h4 className="field-heading">Learning goal</h4>
         {chips(
           ["Core intuition", "ML interviews", "Shipping systems"],
           Math.max(
@@ -2543,42 +2732,42 @@ function profile() {
             save();
           },
         )}
-        <h4>Practice preferences</h4>
+        <h4 className="field-heading">Preferences</h4>
         {Object.entries({
           light: "Light mode",
           motion: "Reduce motion",
           mute: "Mute Tark",
         }).map(([k, v]) => (
-          <p key={k}>
-            <label>
-              <input
-                type="checkbox"
-                checked={!!p[k]}
-                onChange={() => {
-                  stop();
-                  p[k] = !p[k];
-                  save();
-                  render();
-                }}
-              />
-              {v}
-            </label>
-          </p>
+          <label className="check-row" key={k}>
+            <input
+              type="checkbox"
+              checked={!!p[k]}
+              onChange={() => {
+                stop();
+                p[k] = !p[k];
+                save();
+                render();
+              }}
+            />
+            <span>{v}</span>
+          </label>
         ))}
-        <label>Playback speed </label>
-        {select(
-          [0.75, 1, 1.25, 1.5].indexOf(p.speed),
-          ["0.75×", "1×", "1.25×", "1.5×"],
-          (i) => (p.speed = [0.75, 1, 1.25, 1.5][i]),
-        )}
-        <p>
+        <div className="row" style={{ marginTop: 14 }}>
+          <label>Playback speed</label>
+          {select(
+            [0.75, 1, 1.25, 1.5].indexOf(p.speed),
+            ["0.75×", "1×", "1.25×", "1.5×"],
+            (i) => (p.speed = [0.75, 1, 1.25, 1.5][i]),
+          )}
+        </div>
+        <p style={{ marginTop: 16, fontSize: 13.5 }}>
           {live()
             ? hasByok
               ? "Sarvam AI active using your BYOK key for this tab."
               : "Sarvam AI active. Answers, recordings and selected notes are sent to Sarvam."
             : "Sarvam AI is unavailable. Add your own key above or try again later."}
         </p>
-        <div className="row">
+        <div className="row" style={{ marginTop: 22 }}>
           <button
             className="primary"
             onClick={() => {
@@ -2601,26 +2790,49 @@ function profile() {
             </button>
           )}
         </div>
-      </section>
+      </div>
     </div>
   );
 }
+
 function picker() {
   return (
     <div className="narrow">
-      <small>Practice studio</small>
-      <h2>{modeLabel(mode)}</h2>
-      <section>
+      <div className="page-head">
+        <small>Practice studio</small>
+        <h2>{modeLabel(mode)}</h2>
+        <p>{modeSummaries[mode]}</p>
+      </div>
+      <div className="surface-panel">
+        <h4>Mode</h4>
+        <div className="row" style={{ marginTop: 10 }}>
+          {modes.map((_, i) => (
+            <button
+              key={i}
+              className={mode === i ? "active" : ""}
+              aria-pressed={mode === i}
+              onClick={() => {
+                mode = i;
+                render();
+              }}
+            >
+              {modeLabel(i)}
+            </button>
+          ))}
+        </div>
         {mode === 1 ? (
-          <p>Training, eval & LLM pipelines</p>
+          <p style={{ marginTop: 18 }}>
+            Covers data leakage, training loops, causal attention, cross-entropy,
+            eval mode, and DPO pipelines.
+          </p>
         ) : (
           <>
-            <h4>{L("Track", "ट्रैक", "Track")}</h4>
+            <h4 className="field-heading">{L("Track", "ट्रैक", "Track")}</h4>
             {chips(subjects, p.subject, (i) => {
               p.subject = i;
               p.t = [0, 8, 12][i];
             })}
-            <h4>{L("Topic", "अध्याय", "Topic")}</h4>
+            <h4 className="field-heading">{L("Topic", "अध्याय", "Topic")}</h4>
             <div className="row">
               {topics.map(
                 (t, i) =>
@@ -2640,7 +2852,9 @@ function picker() {
             </div>
           </>
         )}
-        <h4>{mode === 3 ? "Mixed difficulty" : "Starting difficulty"}</h4>
+        <h4 className="field-heading">
+          {mode === 3 ? "Mixed difficulty" : "Starting difficulty"}
+        </h4>
         {mode !== 3 && chips(levels, p.d, (i) => (p.d = i))}
         <button
           className="wide primary"
@@ -2649,48 +2863,71 @@ function picker() {
             start();
           }}
         >
-          {L("Start session", "शुरू करें", "Shuru karo")} <ArrowRight />
+          {L("Start session", "शुरू करें", "Shuru karo")}
+          <ArrowRight />
         </button>
         {live() && mode === 0 && (
           <button className="wide" onClick={generate}>
             Generate a variation with Sarvam
           </button>
         )}
-      </section>
+      </div>
     </div>
   );
 }
+
 function home() {
-  const { due, by, acc, master, xp } = stats(),
-    h = history(),
-    t = by.at(-1)?.t ?? p.t,
-    nextQ = choose(t, p.d),
-    { streak, todayCount, todayIdx, labels, counts, max } = streakAndWeek(),
-    clk = clockSnapshot(),
-    trending = [
-      { label: "EVALS", t: 1, tone: "is-mint" },
-      { label: "LEAKAGE", t: 0, tone: "is-coral" },
-      { label: "ATTENTION", t: 8, tone: "is-aqua" },
-      { label: "FLASHATTN", t: 9, tone: "is-vanilla" },
-      { label: "GRPO / DPO", t: 10, tone: "is-mint" },
-      { label: "RAG", t: 11, tone: "is-aqua" },
-      { label: "LORA", t: 12, tone: "is-vanilla" },
-      { label: "AGENTS", t: 14, tone: "is-coral" },
-    ];
-  const sarvamStack = [
-    { name: "Sarvam-105B", role: "Grading & probes" },
-    { name: "Saaras v4", role: "Codemix voice" },
-    { name: "Bulbul v4", role: "Spoken feedback" },
-    { name: "Document AI", role: "Notes OCR" },
+  const { due, by, acc, master, xp } = stats();
+  const h = history();
+  const t = by.at(-1)?.t ?? p.t;
+  const nextQ = choose(t, p.d);
+  const { streak, todayCount, todayIdx, labels, counts, max } = streakAndWeek();
+  const quickTopics = [
+    { name: "Metrics & evals", t: 1 },
+    { name: "Data & splits", t: 0 },
+    { name: "Attention & transformers", t: 8 },
+    { name: "Scaling & efficiency", t: 9 },
+    { name: "Post-training & alignment", t: 10 },
+    { name: "Fine-tuning & adapters", t: 12 },
   ];
   return (
-    <div className="lab-home">
-      <div className="lab-feed">
-        <div className="lab-tabs" role="tablist" aria-label="Dashboard view">
+    <div className="home-grid">
+      <div className="home-feed">
+        <div className="home-header">
+          <div>
+            <h1>
+              {greetingTime()}, {greetingName()}
+            </h1>
+            <p>
+              {L(
+                "Pick a claim, find the flaw, and defend your call.",
+                "एक दावा चुनें, गलती पकड़ें और कारण साबित करें।",
+                "Ek claim chuno, galti pakdo aur apna reason prove karo.",
+              )}
+            </p>
+          </div>
+          <div className="home-cta-row">
+            <button
+              className="primary"
+              onClick={() => {
+                p.t = t;
+                start(p.goal === "ML interviews" ? 2 : 0);
+              }}
+            >
+              {h.length ? "Continue session" : "Start session"}
+              <ArrowRight />
+            </button>
+            <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
+              <Play /> 60s demo
+            </button>
+          </div>
+        </div>
+
+        <div className="home-tabs" role="tablist" aria-label="Dashboard view">
           <button
             role="tab"
             aria-selected={homeTab === "focus"}
-            className={"lab-tab " + (homeTab === "focus" ? "is-active" : "")}
+            className={"home-tab" + (homeTab === "focus" ? " is-active" : "")}
             onClick={() => {
               homeTab = "focus";
               render();
@@ -2701,7 +2938,7 @@ function home() {
           <button
             role="tab"
             aria-selected={homeTab === "topics"}
-            className={"lab-tab " + (homeTab === "topics" ? "is-active" : "")}
+            className={"home-tab" + (homeTab === "topics" ? " is-active" : "")}
             onClick={() => {
               homeTab = "topics";
               render();
@@ -2709,46 +2946,6 @@ function home() {
           >
             All topics <span>{topics.length}</span>
           </button>
-        </div>
-
-        <div className="greet-row">
-          <div className="greet-copy">
-            <h1>
-              {greetingTime()}
-              <br />
-              <span className="greet-name">{greetingName()}.</span>
-            </h1>
-            <p>
-              {L(
-                "Challenge Tark on a modern ML claim today.",
-                "आज तर्क को किसी आधुनिक ML दावे पर परखें।",
-                "Aaj Tark ko ek modern ML claim par test karo.",
-              )}
-            </p>
-            <div className="greet-actions">
-              <button
-                className="cta-pill"
-                onClick={() => {
-                  p.t = t;
-                  start(p.goal === "ML interviews" ? 2 : 0);
-                }}
-              >
-                <span className="cta-disc">
-                  <ArrowRight />
-                </span>
-                {h.length ? "Continue session" : "Start a session"}
-              </button>
-              <button
-                className="cta-ghost"
-                onClick={() => start(0, "Demo", bank.slice(0, 2))}
-              >
-                <Play /> 60s demo
-              </button>
-            </div>
-          </div>
-          <div className="greet-art-wrap" aria-hidden="true">
-            <img src="/tark-buddy.png" className="buddy-greet" alt="" />
-          </div>
         </div>
 
         {g && g.results.length < g.total && (
@@ -2773,52 +2970,37 @@ function home() {
           </div>
         )}
 
-        <div className="mode-pill-strip" aria-label="Quick modes">
-          {modes.map((_, i) => {
-            const Icon = icons[i];
-            return (
-              <button
-                key={i}
-                className="mode-pill"
-                onClick={() => {
-                  mode = i;
-                  go("Practice");
-                }}
-              >
-                <Icon />
-                <span>{modeLabel(i)}</span>
-              </button>
-            );
-          })}
-        </div>
-
         {homeTab === "focus" ? (
-          <div className="stream-list">
-            <article className="featured-entry">
-              <div className="entry-head">
-                <span className="stamp is-mint">
-                  {topics[t].toUpperCase()} / {levels[nextQ.d].toUpperCase()}
+          <>
+            <article className="featured-claim">
+              <div className="claim-meta">
+                <span>
+                  <strong>{topics[t]}</strong> · {levels[nextQ.d]}
                 </span>
-                <span className="entry-meta">
-                  {subject(t)} · Up next
-                </span>
+                <span>{subject(t)} · Up next</span>
               </div>
-              <h3>{nextQ.ask}</h3>
-              <p className="entry-claim">
-                Tark claims: <code>“{nextQ.wrong}”</code>
-              </p>
-              <div className="entry-foot">
+              <h2>{nextQ.ask}</h2>
+              <div className="redline-quote">
+                <span>−</span>
+                <span>{nextQ.wrong}</span>
+              </div>
+              <div className="claim-actions">
                 <button
-                  className="entry-btn"
+                  className="accent"
                   onClick={() => {
                     p.t = t;
-                    start(0, "Practice", [nextQ, ...bank.filter((x) => x.t === t && x.id !== nextQ.id).slice(0, 2)]);
+                    start(0, "Practice", [
+                      nextQ,
+                      ...bank
+                        .filter((x) => x.t === t && x.id !== nextQ.id)
+                        .slice(0, 2),
+                    ]);
                   }}
                 >
                   Challenge this claim <ArrowRight />
                 </button>
                 <button
-                  className="ghost-link"
+                  className="link-btn"
                   onClick={() => {
                     mode = 1;
                     start(1);
@@ -2829,58 +3011,63 @@ function home() {
               </div>
             </article>
 
-            {h.length ? (
-              h
-                .slice(-5)
-                .reverse()
-                .map((x) => (
-                  <article className="log-entry" key={x.time}>
-                    <div className="entry-head">
-                      <span
-                        className={
-                          "stamp " + (x.ok ? "is-aqua" : "is-coral")
-                        }
-                      >
-                        {(x.shown?.kind || "ML").toUpperCase()}
-                      </span>
-                      <span className="entry-meta">
-                        {new Date(x.time).toLocaleDateString()}
-                      </span>
-                    </div>
-                    <div className="log-body">
-                      <div>
-                        <strong>{topicOf(x.q)}</strong>
-                        <p>{x.shown?.ask}</p>
+            <div className="mode-strip" aria-label="Quick modes">
+              {modes.map((_, i) => {
+                const Icon = modeIcons[i];
+                return (
+                  <button
+                    key={i}
+                    className="mode-tile"
+                    onClick={() => {
+                      mode = i;
+                      go("Practice");
+                    }}
+                  >
+                    <Icon />
+                    <span>{modeLabel(i)}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="log-section">
+              <h4>Recent checks</h4>
+              {h.length ? (
+                <div className="log-list">
+                  {h
+                    .slice(-6)
+                    .reverse()
+                    .map((x) => (
+                      <div className="log-row" key={x.time}>
+                        <div>
+                          <strong>{topicOf(x.q)}</strong>
+                          <p>{x.shown?.ask}</p>
+                        </div>
+                        <button
+                          className={
+                            "log-score " + (x.ok ? "is-good" : "is-bad")
+                          }
+                          onClick={() => go(x.ok ? "Progress" : "Notebook")}
+                        >
+                          {x.score}/100
+                        </button>
                       </div>
-                      <button
-                        className={
-                          "log-score " + (x.ok ? "is-good" : "is-bad")
-                        }
-                        onClick={() => go(x.ok ? "Progress" : "Notebook")}
-                      >
-                        {x.score}/100
-                      </button>
-                    </div>
-                  </article>
-                ))
-            ) : (
-              <article className="log-entry is-empty">
-                <div className="entry-head">
-                  <span className="stamp is-vanilla">FIELD LOG</span>
+                    ))}
                 </div>
-                <p>
-                  No reviews logged yet. Catch your first flaw above or run the
+              ) : (
+                <div className="empty-line">
+                  No checks logged yet. Open the claim above or run the
                   60-second demo to watch Tark learn from your correction.
-                </p>
-              </article>
-            )}
-          </div>
+                </div>
+              )}
+            </div>
+          </>
         ) : (
-          <div className="all-topics-panel">
+          <div className="topics-list">
             {subjects.map((trackName, ti) => (
-              <div className="all-track-group" key={trackName}>
-                <h4 className="section-label">{trackName}</h4>
-                <div className="topic-grid-2">
+              <div className="topic-group" key={trackName}>
+                <h4>{trackName}</h4>
+                <div className="topic-table">
                   {topics
                     .map((name, i) => ({
                       name,
@@ -2891,7 +3078,7 @@ function home() {
                     .map(({ name, i, stat }) => (
                       <button
                         key={name}
-                        className="topic-cell"
+                        className="topic-row-btn"
                         onClick={() => {
                           p.t = i;
                           p.subject = ti;
@@ -2915,35 +3102,26 @@ function home() {
         )}
       </div>
 
-      <aside className="lab-right">
-        <div className="today-card">
-          <div className="today-head">
-            <span className="today-kicker">TODAY</span>
-            <button
-              className="icon-tiny"
-              aria-label="Open analytics"
-              onClick={() => go("Progress")}
-            >
-              <ChartNoAxesColumn />
-            </button>
+      <aside className="home-rail">
+        <div className="rail-block">
+          <div className="rail-head">
+            <h4>Today</h4>
+            <small>
+              {streak} {streak === 1 ? "day" : "days"}
+            </small>
           </div>
-          <div className="today-stat-row">
-            <div>
-              <b className="today-num">{xp}</b>
-              <span className="today-sub">
-                {todayCount
-                  ? `${todayCount} check${todayCount === 1 ? "" : "s"} logged today`
-                  : `${due.length} due · ${acc ? acc + "% acc" : "fresh lab"}`}
-              </span>
+          <div>
+            <div className="rail-xp">{xp} XP</div>
+            <div className="rail-sub">
+              {todayCount
+                ? `${todayCount} check${todayCount === 1 ? "" : "s"} logged today`
+                : `${due.length} due · ${acc ? acc + "% acc" : `${master}/16 mastered`}`}
             </div>
-            <span className="stamp is-vanilla">
-              {streak} {streak === 1 ? "DAY" : "DAYS"}
-            </span>
           </div>
           <div className="week-bars" aria-label="Weekly activity">
             {labels.map((lbl, idx) => (
               <div
-                className={"week-col " + (idx === todayIdx ? "is-today" : "")}
+                className={"week-col" + (idx === todayIdx ? " is-today" : "")}
                 key={idx}
               >
                 <div className="week-track">
@@ -2960,105 +3138,138 @@ function home() {
               </div>
             ))}
           </div>
-          <div className="today-actions">
-            <button className="today-sec" onClick={() => go("Progress")}>
-              Stats <ArrowRight />
-            </button>
-            <button className="today-pri" onClick={daily}>
+          <div className="row">
+            <button className="primary" style={{ flex: 1 }} onClick={daily}>
               <Zap /> Daily 5
             </button>
+            <button onClick={() => go("Progress")}>Stats</button>
           </div>
         </div>
 
-        <div className="rail-card">
-          <div className="rail-card-head">
-            <h4>Sarvam AI stack</h4>
-            <button className="rail-link" onClick={() => go("Settings")}>
-              {getByok() ? "BYOK" : `${dailyRemaining || 0} left`}
-            </button>
-          </div>
-          <div className="stack-list">
-            {sarvamStack.map((s) => (
-              <div className="stack-row" key={s.name}>
-                <span className="stack-dot" aria-hidden="true" />
-                <div>
-                  <strong>{s.name}</strong>
-                  <span>{s.role}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rail-card">
-          <h4 className="rail-title">Trending topics</h4>
-          <div className="stamp-cloud">
-            {trending.map((tr) => (
+        <div className="rail-block">
+          <h4>Jump to topic</h4>
+          <div className="quick-topics">
+            {quickTopics.map((qt) => (
               <button
-                key={tr.label}
-                className={"stamp is-btn " + tr.tone}
+                key={qt.name}
+                className="quick-topic-btn"
                 onClick={() => {
-                  p.t = tr.t;
-                  p.subject = tr.t < 8 ? 0 : tr.t < 12 ? 1 : 2;
+                  p.t = qt.t;
+                  p.subject = qt.t < 8 ? 0 : qt.t < 12 ? 1 : 2;
                   save();
                   start(0);
                 }}
               >
-                {tr.label}
+                <span>{qt.name}</span>
+                <ChevronRight />
               </button>
             ))}
           </div>
         </div>
 
-        <div className="rail-meta">
-          <span>
-            {clk.dateStr} · {master}/16 mastered
-          </span>
+        <div className="rail-block">
+          <div className="rail-head">
+            <h4>Sarvam AI</h4>
+            <button className="link-btn" onClick={() => go("Settings")}>
+              <small>
+                {getByok()
+                  ? "BYOK"
+                  : hosted && dailyLimit
+                    ? `${dailyRemaining}/${dailyLimit}`
+                    : "Settings"}
+              </small>
+            </button>
+          </div>
+          <div className="rail-stack">
+            <div className="rail-stack-row">
+              <strong>Sarvam-105B</strong>
+              <span>Grading & probes</span>
+            </div>
+            <div className="rail-stack-row">
+              <strong>Saaras v4</strong>
+              <span>Codemix STT</span>
+            </div>
+            <div className="rail-stack-row">
+              <strong>Bulbul v4</strong>
+              <span>Voice TTS</span>
+            </div>
+            <div className="rail-stack-row">
+              <strong>Document AI</strong>
+              <span>Notes OCR</span>
+            </div>
+          </div>
         </div>
       </aside>
     </div>
   );
 }
+
 function notebook() {
-  let mem = screenName === "Memory",
-    list = mem
-      ? history()
-          .filter((x) => x.ok && !x.correct && x.m !== 3)
-          .reverse()
-      : stats().queue;
+  const mem = screenName === "Memory";
+  const list = mem
+    ? history()
+        .filter((x) => x.ok && !x.correct && x.m !== 3)
+        .reverse()
+    : stats().queue;
   return (
-    <>
-      <h2>{mem ? "Things You Taught Tark" : "Mistake notebook"}</h2>
-      <p>
-        {mem
-          ? "Tark remembers corrections in your guest profile. The model is not retrained."
-          : "Review after 1, 3, 7 and 14 days. High-confidence slips appear first."}
-      </p>
+    <div className="narrow">
+      <div className="page-head">
+        <h2>{mem ? "Things You Taught Tark" : "Mistake notebook"}</h2>
+        <p>
+          {mem
+            ? "Tark retrieves these corrections on later transfer tasks. The underlying model is not retrained."
+            : "Review after 1, 3, 7, and 14 days. High-confidence slips appear first."}
+        </p>
+        <div className="home-tabs" style={{ marginTop: 18 }}>
+          <button
+            className={"home-tab" + (!mem ? " is-active" : "")}
+            onClick={() => go("Notebook")}
+          >
+            Mistakes <span>{stats().queue.length}</span>
+          </button>
+          <button
+            className={"home-tab" + (mem ? " is-active" : "")}
+            onClick={() => go("Memory")}
+          >
+            Memory{" "}
+            <span>
+              {history().filter((x) => x.ok && !x.correct && x.m !== 3).length}
+            </span>
+          </button>
+        </div>
+      </div>
       {!list.length && (
-        <section>
-          No entries yet.{" "}
-          <button onClick={() => go("Home")}>Practise now</button>
-        </section>
+        <div className="surface-panel">
+          <p style={{ marginBottom: 14 }}>No entries yet.</p>
+          <button className="primary" onClick={() => go("Home")}>
+            Practise now <ArrowRight />
+          </button>
+        </div>
       )}
-      {list.map((r) => {
-        let x = r.miss || r,
-          q = x.shown;
+      {list.map((r: any) => {
+        const x = r.miss || r;
+        const q = x.shown;
         return (
-          <section key={r.time}>
+          <div className="surface-panel" key={r.time}>
             <small>
-              {q.kind}{" "}
+              {q.kind}
               {mem
                 ? ""
-                : (x.conf === 2 ? "• Priority " : "") +
-                  " • " +
+                : (x.conf === 2 ? " · Priority" : "") +
+                  " · " +
                   new Date(r.due).toLocaleDateString()}
             </small>
-            <h3>
-              {q.ask} · {x.correct ? q.right : q.wrong}
+            <h3 style={{ marginTop: 6 }}>
+              {q.ask}
             </h3>
-            <p>You · {x.response || ["Doubt", "Trust"][x.choice]}</p>
-            <div className="good">{q.right}</div>
-            <p>{q.why}</p>
+            <p style={{ marginTop: 8 }}>
+              You: {x.response || ["Doubt", "Trust"][x.choice]}
+            </p>
+            <div className="good">
+              <Check />
+              <span>{q.right}</span>
+            </div>
+            <p style={{ marginBottom: 16 }}>{q.why}</p>
             <button
               onClick={() =>
                 start(
@@ -3070,78 +3281,115 @@ function notebook() {
             >
               {mem && !q.page ? "Apply this lesson" : "Retry"}
             </button>
-          </section>
+          </div>
         );
       })}
-    </>
+    </div>
   );
 }
+
 function analytics() {
-  let { by, master, acc, xp } = stats(),
-    h = history(),
-    a = h.filter((x) => x.m !== 3),
-    wins = a.filter((x) => x.ok && !x.correct);
+  const { by, master, acc, xp } = stats();
+  const h = history();
+  const a = h.filter((x) => x.m !== 3);
+  const wins = a.filter((x) => x.ok && !x.correct);
   return (
-    <>
-      <h2>Learning analytics</h2>
+    <div className="narrow">
+      <div className="page-head">
+        <h2>Learning analytics</h2>
+        <p>Accuracy, explanation quality, and calibration over time.</p>
+      </div>
       {!h.length ? (
-        <p>Complete a challenge to see your first report.</p>
-      ) : (
-        <section>
-          <h3>
-            Level {1 + Math.floor(xp / 500)} · {xp} XP · {acc}% accuracy
-          </h3>
-          <p>
-            {master} mastered (80% over at least two attempts) · {wins.length}{" "}
-            corrections ·{" "}
-            {a.length
-              ? mean(a.map((x) => (100 * (x.parts[1] + x.parts[3])) / 45)) + "%"
-              : "—"}{" "}
-            explanation quality
+        <div className="surface-panel">
+          <p style={{ marginBottom: 14 }}>
+            Complete a challenge to see your first report.
           </p>
-          <h4>Recent scores • last 20</h4>
+          <button className="primary" onClick={() => go("Practice")}>
+            Start a session <ArrowRight />
+          </button>
+        </div>
+      ) : (
+        <div className="surface-panel">
+          <div className="metrics" style={{ borderTop: 0, paddingTop: 4 }}>
+            <div>
+              <b>Lv {1 + Math.floor(xp / 500)}</b>
+              <label>{xp} XP</label>
+            </div>
+            <div>
+              <b>{acc}%</b>
+              <label>Accuracy</label>
+            </div>
+            <div>
+              <b>{master}/16</b>
+              <label>Mastered</label>
+            </div>
+            <div>
+              <b>
+                {a.length
+                  ? mean(a.map((x) => (100 * (x.parts[1] + x.parts[3])) / 45)) +
+                    "%"
+                  : "—"}
+              </b>
+              <label>Explanation</label>
+            </div>
+          </div>
+          <h4 className="field-heading">Recent scores (last 20)</h4>
           <div className="bars">
             {h.slice(-20).map((x) => (
               <span
                 key={x.time}
                 title={x.score + "%"}
-                style={{ height: 2 + x.score + "%" }}
+                style={{ height: Math.max(4, x.score) + "%" }}
               />
             ))}
           </div>
-          <p>
-            Strongest · {by[0].name} / Review · {by.at(-1).name}
+          <p style={{ marginBottom: 14 }}>
+            Strongest: <strong>{by[0].name}</strong> · Review next:{" "}
+            <strong>{by.at(-1).name}</strong>
           </p>
           {by.map((x) => (
-            <article key={x.t}>
-              {x.name} · {x.rate}% ({x.n} attempts)
-              <progress value={x.rate} max="100" />
-            </article>
+            <div className="list-item" key={x.t}>
+              <div className="between">
+                <span>{x.name}</span>
+                <small>
+                  {x.rate}% ({x.n} attempts)
+                </small>
+              </div>
+              <progress value={x.rate} max="100" style={{ marginBottom: 2 }} />
+            </div>
           ))}
-          <h4>Achievements</h4>
-          {[
-            "First Catch",
-            "Calibrated Mind",
-            "Systems Debugger",
-            "Failure Hunter",
-            "Sharp Explainer",
-            "Tark’s Mentor",
-          ].map(
-            (v, i) =>
-              [
-                wins.length >= 1,
-                h.filter((x) => x.ok && x.correct).length >= 3,
-                by.some(
-                  (x) => [6, 8, 9, 10].includes(x.t) && x.n >= 3 && x.rate >= 90,
+          <h4 className="field-heading">Achievements</h4>
+          <div className="row">
+            {[
+              "First Catch",
+              "Calibrated Mind",
+              "Systems Debugger",
+              "Failure Hunter",
+              "Sharp Explainer",
+              "Tark’s Mentor",
+            ].map(
+              (v, i) =>
+                [
+                  wins.length >= 1,
+                  h.filter((x) => x.ok && x.correct).length >= 3,
+                  by.some(
+                    (x) =>
+                      [6, 8, 9, 10].includes(x.t) && x.n >= 3 && x.rate >= 90,
+                  ),
+                  new Set(wins.map((x) => x.q.kind)).size >= 4,
+                  a.some((x) => x.score === 100),
+                  wins.length >= 10,
+                ][i] && (
+                  <div className="callout" key={i} style={{ margin: 0 }}>
+                    <Check />
+                    <span>{v}</span>
+                  </div>
                 ),
-                new Set(wins.map((x) => x.q.kind)).size >= 4,
-                a.some((x) => x.score === 100),
-                wins.length >= 10,
-              ][i] && <aside key={i}>{v}</aside>,
-          )}
-        </section>
+            )}
+          </div>
+        </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -3149,19 +3397,20 @@ function notes() {
   const page = p.notes[pageIndex];
   return (
     <div className="narrow">
-      <h2>Study materials</h2>
-      <section>
+      <div className="page-head">
+        <h2>Study materials</h2>
         <p>
-          Upload a short PDF, PNG or JPG • {hosted ? 4 : 5} MB maximum. Sarvam
-          reads the file. Review extracted text before generating a challenge.
-          Only the first 20 pages are shown.
+          Upload a PDF, PNG, or JPG ({hosted ? 4 : 5} MB max). Sarvam parses the
+          first 20 pages so you can turn notes into reasoning checks.
         </p>
+      </div>
+      <div className="surface-panel">
         {live() ? (
           <input
             type="file"
             accept=".pdf,.png,.jpg,.jpeg"
             onChange={(e) => {
-              let file = e.target.files[0];
+              const file = e.target.files?.[0];
               if (!file) return;
               wait("Document AI • Reading pages…", async () => {
                 if (file.size > (hosted ? 4194304 : 5242880))
@@ -3175,7 +3424,7 @@ function notes() {
                 const pages = await api("pages", f);
                 if (!pages.length) throw Error("No readable pages.");
                 pageIndex = 0;
-                p.notes = pages.map((r) => ({
+                p.notes = pages.map((r: any) => ({
                   ...r,
                   name: file.name + " • p. " + r.number,
                 }));
@@ -3184,20 +3433,24 @@ function notes() {
             }}
           />
         ) : (
-          <p>Enable Sarvam in settings to upload.</p>
+          <p>Enable Sarvam in Settings to upload notes.</p>
         )}
         {page && (
-          <>
-            <h4>Material</h4>
-            {select(
-              pageIndex,
-              p.notes.map((r) => r.name),
-              (i) => (pageIndex = i),
-            )}
-            <aside>
-              OCR may be uncertain. Check formulas, names and numbers against
-              the original.
-            </aside>
+          <div className="ruled-block" style={{ marginTop: 20 }}>
+            <div className="between" style={{ marginBottom: 10 }}>
+              <h4>Material</h4>
+              {select(
+                pageIndex,
+                p.notes.map((r: any) => r.name),
+                (i) => (pageIndex = i),
+              )}
+            </div>
+            <div className="callout">
+              <span>
+                OCR may be uncertain. Check formulas, names, and numbers against
+                the original document.
+              </span>
+            </div>
             <textarea
               aria-label="Extracted text"
               value={page.text}
@@ -3210,6 +3463,7 @@ function notes() {
             />
             <div className="row">
               <button
+                className="primary"
                 disabled={!live() || !page.text.trim()}
                 onClick={() =>
                   wait("Finding topics…", async () => {
@@ -3235,56 +3489,73 @@ function notes() {
             </div>
             {page.topics?.length > 0 && (
               <>
-                <h4>Select a topic to generate a question</h4>
-                {page.topics.map((s) => (
-                  <button
-                    key={s}
-                    disabled={!live()}
-                    onClick={() =>
-                      wait("Creating question…", async () => {
-                        let q = await ai("question", {
-                          topic: s,
-                          source: page.text,
-                          level: levels[p.d],
-                          grade: p.grade,
-                          goal: p.goal,
-                        });
-                        start(0, "My notes", [
-                          {
-                            ...q,
-                            custom: s,
-                            t: -1,
-                            d: p.d,
-                            id: Date.now(),
-                            page: page.name,
-                          },
-                        ]);
-                      })
-                    }
-                  >
-                    {s}
-                  </button>
-                ))}
+                <h4 className="field-heading">
+                  Select a topic to generate a question
+                </h4>
+                <div className="row">
+                  {page.topics.map((s: string) => (
+                    <button
+                      key={s}
+                      disabled={!live()}
+                      onClick={() =>
+                        wait("Creating question…", async () => {
+                          const q = await ai("question", {
+                            topic: s,
+                            source: page.text,
+                            level: levels[p.d],
+                            grade: p.grade,
+                            goal: p.goal,
+                          });
+                          start(0, "My notes", [
+                            {
+                              ...q,
+                              custom: s,
+                              t: -1,
+                              d: p.d,
+                              id: Date.now(),
+                              page: page.name,
+                            },
+                          ]);
+                        })
+                      }
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
               </>
             )}
-          </>
+          </div>
         )}
-      </section>
+      </div>
     </div>
   );
 }
-const nav: any = {
-  Home: House,
-  Notebook: NotebookPen,
-  Memory: Brain,
-  Notes: Upload,
-  Progress: ChartNoAxesColumn,
-};
+
+const navItems: { key: string; label: string; Icon: any; hideSm?: boolean }[] = [
+  { key: "Home", label: "Home", Icon: House },
+  { key: "Practice", label: "Practice", Icon: Target },
+  { key: "Notebook", label: "Notebook", Icon: NotebookPen },
+  { key: "Memory", label: "Memory", Icon: Brain, hideSm: true },
+  { key: "Notes", label: "Notes", Icon: Upload },
+  { key: "Progress", label: "Progress", Icon: ChartNoAxesColumn },
+];
+
+function applyTheme() {
+  const isDark = !p.light;
+  document.documentElement.className =
+    (isDark ? "dark " : "") + (p.motion ? "still" : "");
+  document.documentElement.lang = p.lang === 1 ? "hi" : "en";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", isDark ? "#0e1014" : "#f7f7f4");
+}
+
 function render() {
-  const land = screenName === "landing",
-    isAuth = screenName === "Auth",
-    isHome = screenName === "Home",
-    content = {
+  const land = screenName === "landing";
+  const isAuth = screenName === "Auth";
+  const isHome = screenName === "Home";
+  const content = (
+    {
       landing,
       Auth: auth,
       Home: home,
@@ -3298,25 +3569,27 @@ function render() {
       Memory: notebook,
       Progress: analytics,
       Notes: notes,
-    }[screenName];
-  const clk = clockSnapshot();
+    } as Record<string, () => any>
+  )[screenName];
   const initial = (userEmail ? userEmail[0] : "G").toUpperCase();
-  document.documentElement.className =
-    (p.light ? "light " : "") + (p.motion ? "still" : "");
-  document.documentElement.lang = p.lang === 1 ? "hi" : "en";
+  applyTheme();
+
   root.render(
     <>
       {land && (
-        <header inert={!!busy}>
-          <nav>
-            <button className="logo" onClick={() => go("landing")}>
-              <TarkLogo size={32} />
+        <header className="site-header" inert={!!busy}>
+          <div className="site-header-inner">
+            <button className="brand-btn" onClick={() => go("landing")}>
+              <TarkLogo size={24} />
               <span>Tark</span>
             </button>
-            <div className="row tools">
-              <Languages />
-              {select(p.lang, langs, (i) => (p.lang = i))}
+            <div className="site-nav-tools">
+              <span className="lang-select-wrap">
+                <Languages />
+                {select(p.lang, langs, (i) => (p.lang = i))}
+              </span>
               <button
+                className="icon-btn"
                 aria-label="Switch theme"
                 onClick={() => {
                   p.light = !p.light;
@@ -3327,13 +3600,14 @@ function render() {
                 {p.light ? <Moon /> : <Sun />}
               </button>
               <button
-                className="guest"
+                className="primary nav-signin"
                 onClick={() => (userEmail ? go("Home") : openAuth("signin"))}
               >
-                {userEmail ? "Dashboard" : "Sign in"} <ArrowRight />
+                {userEmail ? "Dashboard" : "Sign in"}
+                <ArrowRight />
               </button>
             </div>
-          </nav>
+          </div>
         </header>
       )}
       {isAuth || land ? (
@@ -3341,82 +3615,15 @@ function render() {
           <fieldset disabled={!!busy}>{content()}</fieldset>
         </main>
       ) : (
-        <div className={"app-shell" + (isHome ? " is-home" : "")}>
-          <aside className="lab-rail" aria-label="Primary navigation">
-            <button
-              className="rail-logo"
-              title="Tark landing"
-              aria-label="Tark landing"
-              onClick={() => go("landing")}
-            >
-              <TarkLogo size={28} />
+        <div className="app-shell">
+          <div className="mobile-bar">
+            <button className="brand-btn" onClick={() => go("landing")}>
+              <TarkLogo size={22} />
+              <span>Tark</span>
             </button>
-            <div className="rail-nav">
-              {Object.entries(nav).map(([s, I]: any) => (
-                <button
-                  key={s}
-                  title={s}
-                  aria-label={s}
-                  className={
-                    "rail-btn " + (s === screenName ? "is-active" : "")
-                  }
-                  onClick={() => go(s)}
-                >
-                  <I />
-                </button>
-              ))}
+            <div className="row" style={{ gap: 4 }}>
               <button
-                title="Practice"
-                aria-label="Practice"
-                className={
-                  "rail-btn " + (screenName === "Practice" ? "is-active" : "")
-                }
-                onClick={() => go("Practice")}
-              >
-                <Target />
-              </button>
-            </div>
-            <div className="rail-bottom">
-              <button
-                className="rail-play"
-                title="Quick 60s demo"
-                aria-label="Quick 60s demo"
-                onClick={() => start(0, "Demo", bank.slice(0, 2))}
-              >
-                <Play />
-              </button>
-              <button
-                className="rail-btn"
-                title={p.mute ? "Unmute" : "Mute"}
-                aria-label="Mute"
-                onClick={() => {
-                  stop();
-                  p.mute = !p.mute;
-                  save();
-                  render();
-                }}
-              >
-                {p.mute ? <VolumeX /> : <Volume2 />}
-              </button>
-              <button
-                className="rail-btn"
-                title="Settings"
-                aria-label="Settings"
-                onClick={() => go("Settings")}
-              >
-                <Settings />
-              </button>
-              <button
-                className="rail-avatar"
-                title={userEmail || "Guest — sign in"}
-                aria-label="Account"
-                onClick={() => (userEmail ? go("Settings") : openAuth("signin"))}
-              >
-                {initial}
-              </button>
-              <button
-                className="rail-btn"
-                title="Switch theme"
+                className="icon-btn"
                 aria-label="Switch theme"
                 onClick={() => {
                   p.light = !p.light;
@@ -3426,25 +3633,49 @@ function render() {
               >
                 {p.light ? <Moon /> : <Sun />}
               </button>
+              <button
+                className="icon-btn"
+                aria-label="Settings"
+                onClick={() => go("Settings")}
+              >
+                <Settings />
+              </button>
             </div>
-          </aside>
+          </div>
 
-          {isHome && (
-            <div className="focus-strip" aria-hidden="true">
-              <span className="focus-date">{clk.dateStr}</span>
-              <div className="focus-clock">
-                <strong className="focus-clock-num">{clk.time}</strong>
-                <span className="focus-clock-ampm">{clk.ampm}</span>
-              </div>
-              <span className="focus-mode-lbl">TARK LAB</span>
+          <aside className="sidebar" aria-label="Primary navigation">
+            <div className="sidebar-top">
+              <button className="brand-btn" onClick={() => go("landing")}>
+                <TarkLogo size={24} />
+                <span>Tark</span>
+              </button>
+            </div>
+            <nav className="sidebar-nav">
+              {navItems.map(({ key, label, Icon, hideSm }) => (
+                <button
+                  key={key}
+                  aria-label={label}
+                  className={
+                    "sb-link" +
+                    (key === screenName ? " is-active" : "") +
+                    (hideSm ? " sb-link-hide-sm" : "")
+                  }
+                  onClick={() => go(key)}
+                >
+                  <Icon />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
+            <div className="sidebar-bottom">
               {hosted && dailyLimit > 0 && (
-                <div className="focus-quota">
+                <div className="sb-quota">
                   <span>
                     {getByok()
-                      ? "BYOK"
-                      : `${dailyRemaining}/${dailyLimit} calls`}
+                      ? "BYOK active"
+                      : `${dailyRemaining}/${dailyLimit} daily calls`}
                   </span>
-                  <div className="focus-quota-bar">
+                  <div className="sb-quota-bar">
                     <i
                       style={{
                         width: getByok()
@@ -3456,16 +3687,65 @@ function render() {
                   </div>
                 </div>
               )}
+              <div className="sb-account-row">
+                <button
+                  className="sb-account"
+                  title={userEmail || "Guest — sign in"}
+                  onClick={() =>
+                    userEmail ? go("Settings") : openAuth("signin")
+                  }
+                >
+                  <span className="sb-avatar">{initial}</span>
+                  <span className="sb-email">{userEmail || "Guest"}</span>
+                </button>
+              </div>
+              <div className="sb-tools">
+                <button
+                  className="icon-btn"
+                  title={p.mute ? "Unmute" : "Mute"}
+                  aria-label="Mute"
+                  onClick={() => {
+                    stop();
+                    p.mute = !p.mute;
+                    save();
+                    render();
+                  }}
+                >
+                  {p.mute ? <VolumeX /> : <Volume2 />}
+                </button>
+                <button
+                  className="icon-btn"
+                  title="Switch theme"
+                  aria-label="Switch theme"
+                  onClick={() => {
+                    p.light = !p.light;
+                    save();
+                    render();
+                  }}
+                >
+                  {p.light ? <Moon /> : <Sun />}
+                </button>
+                <button
+                  className="icon-btn"
+                  title="Settings"
+                  aria-label="Settings"
+                  onClick={() => go("Settings")}
+                >
+                  <Settings />
+                </button>
+              </div>
             </div>
-          )}
+          </aside>
 
           <main className={"app-main" + (isHome ? " is-home-main" : "")}>
             <fieldset disabled={!!busy}>{content()}</fieldset>
             <footer className="app-footer">
-              <span>Powered by</span>
-              <SarvamLogo />
-              <span className="sep">·</span>
-              <span>{userEmail || "Guest"}</span>
+              <div className="footer-credit">
+                <span>Powered by</span>
+                <SarvamLogo />
+                <span>·</span>
+                <span>{userEmail || "Guest"}</span>
+              </div>
             </footer>
           </main>
         </div>
@@ -3526,12 +3806,14 @@ function render() {
     </>,
   );
 }
+
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && showSignOut) {
     showSignOut = false;
     render();
   }
 });
+
 Promise.all([
   api("state"),
   authCall("me").catch(() => ({ ok: false, data: { configured: false } })),
@@ -3552,17 +3834,17 @@ Promise.all([
           localStorage.getItem(profileKey(userEmail)) || "{}",
         );
         Object.assign(p, saved);
-        if (saved.themeV !== 4) {
-          p.light = false;
-          p.themeV = 4;
+        if (saved.themeV !== THEME_VERSION) {
+          p.light = true;
+          p.themeV = THEME_VERSION;
           localStorage.setItem(profileKey(userEmail), JSON.stringify(p));
         }
       } catch {}
     } else {
       Object.assign(p, r.data);
-      if (r.data?.themeV !== 4) {
-        p.light = false;
-        p.themeV = 4;
+      if (r.data?.themeV !== THEME_VERSION) {
+        p.light = true;
+        p.themeV = THEME_VERSION;
       }
     }
     configured = r.configured;

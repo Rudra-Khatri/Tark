@@ -1,4 +1,4 @@
-export function TarkLogo({ size = 34 }: { size?: number }) {
+export function TarkLogo({ size = 26 }: { size?: number }) {
   return (
     <svg
       className="tark-mark"

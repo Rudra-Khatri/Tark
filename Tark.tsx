@@ -1,133 +1,79 @@
-export function Tark({ mood = "confident" }) {
-  let happy = /learning|celebrating/.test(mood);
+export function Tark({ mood = "confident" }: { mood?: string }) {
+  const isOk = mood === "celebrating";
+  const isListening = mood === "listening";
+  const isSpeaking = mood === "speaking";
+  const isThinking = mood === "thinking";
+  const isLearning = mood === "learning";
+  const isConfused = mood === "confused";
+
   return (
     <svg
-      viewBox="0 0 480 375"
-      className={"tark " + mood}
+      viewBox="0 0 64 64"
+      className={"tark-signal is-" + mood}
       role="img"
-      aria-label={"Tark " + mood}
+      aria-label={"Tark status: " + mood}
+      fill="none"
     >
-      <defs>
-        <linearGradient id="shell" x2=".35" y2="1">
-          <stop stopColor="#fff" />
-          <stop offset=".65" stopColor="#e6e7f4" />
-          <stop offset="1" stopColor="#989cb9" />
-        </linearGradient>
-        <linearGradient id="ink" x2=".5" y2="1">
-          <stop stopColor="#414454" />
-          <stop offset="1" stopColor="#11131c" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="240" cy="346" rx="92" ry="10" fill="#000" opacity=".27" />
-      <g
-        className="float"
-        stroke="#0b0d14"
-        strokeWidth="5"
-        strokeLinejoin="round"
-      >
+      <rect
+        x="1"
+        y="1"
+        width="62"
+        height="62"
+        rx="12"
+        className="sig-frame"
+      />
+      <line x1="32" y1="9" x2="32" y2="15" className="sig-tick" />
+      <line x1="32" y1="49" x2="32" y2="55" className="sig-tick" />
+      <line x1="9" y1="32" x2="15" y2="32" className="sig-tick" />
+      <line x1="49" y1="32" x2="55" y2="32" className="sig-tick" />
+      <circle cx="32" cy="32" r="16" className="sig-ring" />
+      {isThinking && (
         <path
-          d="M170 230 Q145 305 212 317 Q300 333 313 235Z"
-          fill="url(#shell)"
+          d="M32 16 A16 16 0 0 1 48 32"
+          className="sig-arc"
+          strokeLinecap="round"
         />
-        <g transform="rotate(7 240 160)">
-          <path d="M235 95V46" stroke="#9999ab" strokeWidth="9" />
-          <circle cx="235" cy="42" r="14" fill="#D0DB97" />
-          <rect x="93" y="127" width="286" height="76" rx="28" fill="#3A7D44" />
-          <rect
-            x="115"
-            y="72"
-            width="243"
-            height="170"
-            rx="70"
-            fill="url(#shell)"
-          />
-          <path
-            d="M146 111Q160 84 213 85"
-            stroke="white"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <rect
-            x="131"
-            y="101"
-            width="203"
-            height="119"
-            rx="49"
-            fill="url(#ink)"
-          />
-          <path
-            d="M149 145Q155 114 192 114"
-            stroke="#626579"
-            fill="none"
-            strokeLinecap="round"
-          />
-          <g
-            stroke="#D0DB97"
-            strokeWidth="15"
-            strokeLinecap="round"
-            fill="none"
-            className="eyes"
-          >
-            {happy ? (
-              <path d="M173 160q12 -30 24 0M262 160q12 -30 24 0" />
-            ) : (
-              <path
-                d={
-                  mood === "confused"
-                    ? "M187 149v16 M275 145l12 -3"
-                    : "M187 140v24 M275 140v24"
-                }
-              />
-            )}
-            <path
-              strokeWidth="6"
-              d={
-                /speaking|surprised/.test(mood)
-                  ? "M219 180a11 10 0 1 0 22 0a11 10 0 1 0 -22 0"
-                  : "M217 181q13 16 27 0"
-              }
-            />
-          </g>
-          <path
-            stroke="#69B578"
-            strokeWidth="5"
-            d="M164 178l-4 9m13 -9l-4 9m120 -9l-4 9m13 -9l-4 9"
-          />
-        </g>
-        <g transform="rotate(-9 200 280)">
-          <path
-            fill="#fff"
-            d="M112 229l111 22 104 -22 -2 62 -101 32 -108 -32Z"
-          />
-          <path
-            fill="#254D32"
-            d="M105 239l117 23 111 -21 -3 72 -108 21 -113 -27Z"
-          />
-          <path d="M222 262v72" />
-          <path d="M139 266l32 7m-31 5l19 4" stroke="#D0DB97" />
-        </g>
-        <rect
-          x="83"
-          y="257"
-          width="51"
-          height="54"
-          rx="22"
-          fill="url(#shell)"
-          transform="rotate(-15 100 275)"
+      )}
+      {isOk && (
+        <path
+          d="M24 32.5 L29.5 38 L40.5 26"
+          className="sig-check"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        <g transform="rotate(30 361 235)">
-          <path fill="#D0DB97" d="M349 160l12 -37 13 37v140h-25Z" />
-          <path d="M349 165h24M349 280h24" />
-          <rect
-            x="331"
-            y="214"
-            width="57"
-            height="61"
-            rx="24"
-            fill="url(#shell)"
-          />
+      )}
+      {isListening && (
+        <g className="sig-bars">
+          <line x1="23" y1="27" x2="23" y2="37" />
+          <line x1="29" y1="22" x2="29" y2="42" />
+          <line x1="35" y1="24" x2="35" y2="40" />
+          <line x1="41" y1="28" x2="41" y2="36" />
         </g>
-      </g>
+      )}
+      {isSpeaking && (
+        <g className="sig-waves">
+          <path d="M26 26 Q22 32 26 38" />
+          <path d="M38 26 Q42 32 38 38" />
+          <circle cx="32" cy="32" r="3.5" className="sig-dot" />
+        </g>
+      )}
+      {isConfused && (
+        <g className="sig-probe">
+          <circle cx="32" cy="32" r="4" className="sig-dot" />
+          <path d="M22 32 H26 M38 32 H42" />
+        </g>
+      )}
+      {isLearning && (
+        <g className="sig-learn">
+          <path d="M24 37 L32 24 L40 37 Z" strokeLinejoin="round" />
+        </g>
+      )}
+      {!isOk &&
+        !isListening &&
+        !isSpeaking &&
+        !isThinking &&
+        !isConfused &&
+        !isLearning && <circle cx="32" cy="32" r="4.5" className="sig-dot" />}
     </svg>
   );
 }
