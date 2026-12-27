@@ -1313,6 +1313,49 @@ function calibCta(kind: "nav" | "hero" | "close") {
   );
 }
 
+const revealedBands = new Set<string>();
+let revealObserver: IntersectionObserver | null = null;
+
+function observeLandingReveals() {
+  if (screenName !== "landing") return;
+  if (typeof IntersectionObserver === "undefined" || p.motion) {
+    document
+      .querySelectorAll<HTMLElement>("[data-reveal]")
+      .forEach((el) => {
+        const id = el.dataset.reveal;
+        if (id) revealedBands.add(id);
+        el.classList.add("is-in");
+      });
+    return;
+  }
+  document.documentElement.classList.add("has-io");
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const el = entry.target as HTMLElement;
+          const id = el.dataset.reveal;
+          if (id) revealedBands.add(id);
+          el.classList.add("is-in");
+          revealObserver?.unobserve(el);
+        }
+      },
+      { threshold: 0.14, rootMargin: "0px 0px -36px 0px" },
+    );
+  }
+  document
+    .querySelectorAll<HTMLElement>("[data-reveal]:not(.is-in)")
+    .forEach((el) => {
+      const id = el.dataset.reveal || "";
+      if (revealedBands.has(id)) {
+        el.classList.add("is-in");
+      } else {
+        revealObserver?.observe(el);
+      }
+    });
+}
+
 function landing() {
   const sample = landingSamples[landingTab];
   const activeMode = modePreviews[landingMode];
@@ -1543,14 +1586,22 @@ function landing() {
               ))}
             </div>
 
-            <div className="mode-stage" key={activeMode.name[0]}>
+            <div
+              className="mode-stage"
+              data-mode={landingMode}
+              key={activeMode.name[0]}
+            >
               <div>
                 <p aria-live="polite">{activeMode.summary[p.lang]}</p>
               </div>
               {activeMode.bars && (
                 <div className="viz-bars">
-                  {activeMode.bars.map((b) => (
-                    <div className="viz-bar-row" key={b.label[0]}>
+                  {activeMode.bars.map((b, i) => (
+                    <div
+                      className="viz-bar-row"
+                      style={{ "--i": i } as React.CSSProperties}
+                      key={b.label[0]}
+                    >
                       <span>{b.label[p.lang]}</span>
                       <div className="viz-track">
                         <i style={{ width: (b.val / b.max) * 100 + "%" }} />
@@ -1562,8 +1613,9 @@ function landing() {
               )}
               {activeMode.steps && (
                 <div className="viz-steps">
-                  {activeMode.steps.map((st) => (
+                  {activeMode.steps.map((st, i) => (
                     <div
+                      style={{ "--i": i } as React.CSSProperties}
                       className={"viz-step" + (st.bad ? " is-bad" : "")}
                       key={st.code}
                     >
@@ -1576,8 +1628,9 @@ function landing() {
               )}
               {activeMode.turns && (
                 <div className="viz-turns">
-                  {activeMode.turns.map((turn) => (
+                  {activeMode.turns.map((turn, i) => (
                     <div
+                      style={{ "--i": i } as React.CSSProperties}
                       className={
                         "viz-turn" + (turn.role[0] === "Tark" ? " is-ai" : "")
                       }
@@ -1591,8 +1644,12 @@ function landing() {
               )}
               {activeMode.calib && (
                 <div className="viz-calib">
-                  {activeMode.calib.map((c) => (
-                    <div className="viz-calib-col" key={c.label[0]}>
+                  {activeMode.calib.map((c, i) => (
+                    <div
+                      className="viz-calib-col"
+                      style={{ "--i": i } as React.CSSProperties}
+                      key={c.label[0]}
+                    >
                       <div className="viz-calib-meter">
                         <i style={{ height: c.pct + "%" }} />
                       </div>
@@ -1607,7 +1664,11 @@ function landing() {
         </section>
 
         <section
-          className="band-section"
+          className={
+            "band-section reveal-topics" +
+            (revealedBands.has("topics") ? " is-in" : "")
+          }
+          data-reveal="topics"
           id="topics"
           aria-label={L("Curriculum", "पाठ्यक्रम", "Curriculum")}
         >
@@ -1626,7 +1687,11 @@ function landing() {
           </div>
           <div className="track-table">
             {tracks.map((tr, ti) => (
-              <div className="track-row" key={tr.name}>
+              <div
+                className="track-row"
+                style={{ "--ti": ti } as React.CSSProperties}
+                key={tr.name}
+              >
                 <div className="track-meta">
                   <h3>{trackTranslations[ti][p.lang]}</h3>
                   <span>
@@ -1641,6 +1706,7 @@ function landing() {
                       <button
                         key={name}
                         className="topic-link"
+                        style={{ "--ci": offset } as React.CSSProperties}
                         onClick={() => {
                           p.subject = ti;
                           p.t = idx;
@@ -1660,11 +1726,15 @@ function landing() {
         </section>
 
         <section
-          className="band-section"
+          className={
+            "band-section reveal-ledger" +
+            (revealedBands.has("retention") ? " is-in" : "")
+          }
+          data-reveal="retention"
           aria-label={L("Retention and models", "दोहराव और मॉडल", "Retention aur models")}
         >
           <div className="two-col-ledger">
-            <div>
+            <div className="ledger-left">
               <h2>
                 {L(
                   "High-confidence slips resurface first",
@@ -1685,8 +1755,12 @@ function landing() {
                   { d: ["3d", "3 दिन", "3d"], h: "50%" },
                   { d: ["7d", "7 दिन", "7d"], h: "74%" },
                   { d: ["14d", "14 दिन", "14d"], h: "100%" },
-                ].map((x) => (
-                  <div className="interval-col" key={x.d[0]}>
+                ].map((x, i) => (
+                  <div
+                    className="interval-col"
+                    style={{ "--i": i } as React.CSSProperties}
+                    key={x.d[0]}
+                  >
                     <div className="interval-bar" style={{ height: x.h }} />
                     <span>{x.d[p.lang]}</span>
                   </div>
@@ -1694,7 +1768,7 @@ function landing() {
               </div>
             </div>
 
-            <div>
+            <div className="ledger-right">
               <h2>
                 {L(
                   "Powered by four Sarvam AI engines",
@@ -1743,8 +1817,12 @@ function landing() {
                       "PDF aur image notes extraction",
                     ],
                   },
-                ].map((e) => (
-                  <div className="engine-row" key={e.n}>
+                ].map((e, i) => (
+                  <div
+                    className="engine-row"
+                    style={{ "--i": i } as React.CSSProperties}
+                    key={e.n}
+                  >
                     <strong>{e.n}</strong>
                     <span>{e.d[p.lang]}</span>
                   </div>
@@ -1755,7 +1833,11 @@ function landing() {
         </section>
 
         <section
-          className="close-band"
+          className={
+            "close-band reveal-close" +
+            (revealedBands.has("close") ? " is-in" : "")
+          }
+          data-reveal="close"
           aria-label={L("Get started", "शुरू करें", "Shuru karo")}
         >
           <div>
@@ -4341,6 +4423,9 @@ function render() {
       )}
     </>,
   );
+  if (land) {
+    requestAnimationFrame(observeLandingReveals);
+  }
 }
 
 window.addEventListener("keydown", (e) => {
