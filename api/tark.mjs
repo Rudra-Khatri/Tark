@@ -1,21 +1,37 @@
 import prompts from "./_lib/prompts.json" with { type: "json" };
+import {
+  clientIp,
+  consumeQuotas,
+  getBackendKind,
+  hashBucket,
+  hashToken,
+  istDayKey,
+  nextIstMidnightIso,
+  nextIstMidnightMs,
+  readQuotas,
+} from "./_lib/limiter.mjs";
 
 const ROUTES = new Set(["state", "listen", "pages", "speak", "ai"]);
+const ROUTE_COSTS = { ai: 1, speak: 1, listen: 2, pages: 4 };
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = 4.5 * 1024 * 1024;
-const rateBuckets = new Map();
-const dailyBuckets = new Map();
+const ACCESS_COOKIE = "__Host-tark-at";
 
-function istDayKey(now = Date.now()) {
-  const istOffsetMs = 5.5 * 3600000;
-  const d = new Date(now + istOffsetMs);
-  return d.toISOString().slice(0, 10);
-}
+// Bounded caches for verified session lookups and rejected BYOK keys.
+const authUserCache = new Map();
+const badByokCache = new Map();
+const MAX_CACHE_ENTRIES = 500;
 
-function nextIstMidnightIso(now = Date.now()) {
-  const istOffsetMs = 5.5 * 3600000;
-  const dayStartIst = Math.floor((now + istOffsetMs) / 86400000) * 86400000;
-  return new Date(dayStartIst + 86400000 - istOffsetMs).toISOString();
+function trimCache(map, now) {
+  if (map.size < MAX_CACHE_ENTRIES) return;
+  for (const [k, v] of map) {
+    if (v.expiresAt <= now) map.delete(k);
+  }
+  while (map.size >= MAX_CACHE_ENTRIES) {
+    const oldest = map.keys().next().value;
+    if (oldest === undefined) break;
+    map.delete(oldest);
+  }
 }
 
 function getDailyLimit() {
@@ -23,65 +39,164 @@ function getDailyLimit() {
   return Number.isInteger(raw) && raw > 0 && raw <= 5000 ? raw : 40;
 }
 
-function getDailyUsage(ip, day) {
-  if (dailyBuckets.size > 2000) {
-    for (const [k, v] of dailyBuckets) {
-      if (v.day !== day) dailyBuckets.delete(k);
+function getAnonDailyLimit(userLimit) {
+  const raw = Number(process.env.TARK_ANON_DAILY_LIMIT);
+  if (Number.isInteger(raw) && raw > 0 && raw <= 5000) {
+    return Math.min(userLimit, raw);
+  }
+  return Math.min(userLimit, 15);
+}
+
+function getGlobalDailyLimit() {
+  const raw = Number(process.env.TARK_GLOBAL_DAILY_LIMIT);
+  return Number.isInteger(raw) && raw > 0 && raw <= 100000 ? raw : 1000;
+}
+
+function getPagesLimit(limit) {
+  return Math.max(1, Math.min(10, Math.floor(limit / 8)));
+}
+
+function getCookie(req, name) {
+  const header = req.headers.get("cookie") || "";
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(idx + 1).trim());
+      } catch {
+        return "";
+      }
     }
   }
-  const entry = dailyBuckets.get(ip);
-  if (!entry || entry.day !== day) return { day, count: 0, pages: 0 };
-  return entry;
+  return "";
 }
 
-function consumeDaily(ip, route) {
+function getSupabaseAuthConfig() {
+  const rawUrl = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") || "";
+  const anonKey =
+    process.env.SUPABASE_ANON_KEY?.trim() ||
+    process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    "";
+  if (!rawUrl || !anonKey) return null;
+  try {
+    if (new URL(rawUrl).protocol !== "https:") return null;
+  } catch {
+    return null;
+  }
+  return { base: rawUrl + "/auth/v1", anonKey };
+}
+
+async function resolveVerifiedUserId(req) {
+  const token = getCookie(req, ACCESS_COOKIE);
+  if (!token || token.length < 20 || token.length > 4096) return "";
+  const cfg = getSupabaseAuthConfig();
+  if (!cfg) return "";
+
   const now = Date.now();
-  const day = istDayKey(now);
-  const limit = getDailyLimit();
-  const pageLimit = Math.max(1, Math.min(20, Math.floor(limit / 8)));
-  const entry = getDailyUsage(ip, day);
-  if (entry.count >= limit || (route === "pages" && entry.pages >= pageLimit)) {
-    return {
-      ok: false,
-      limit,
-      remaining: Math.max(0, limit - entry.count),
-      resetAt: nextIstMidnightIso(now),
-    };
+  const key = hashToken(token);
+  const cached = authUserCache.get(key);
+  if (cached && cached.expiresAt > now) return cached.userId;
+
+  try {
+    const r = await fetch(cfg.base + "/user", {
+      method: "GET",
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: "Bearer " + token,
+      },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!r.ok) return "";
+    const data = await r.json();
+    const uid =
+      typeof data?.id === "string" &&
+      /^[a-f0-9-]{8,64}$/i.test(data.id) &&
+      data?.email_confirmed_at
+        ? data.id.toLowerCase()
+        : "";
+    if (!uid) return "";
+    trimCache(authUserCache, now);
+    authUserCache.set(key, { userId: uid, expiresAt: now + 60000 });
+    return uid;
+  } catch {
+    return "";
   }
-  entry.count += 1;
-  if (route === "pages") entry.pages += 1;
-  dailyBuckets.set(ip, entry);
-  return {
-    ok: true,
-    limit,
-    remaining: Math.max(0, limit - entry.count),
-    resetAt: nextIstMidnightIso(now),
-  };
 }
 
-function clientIp(req) {
-  return (
-    req.headers.get("x-real-ip") ||
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "local"
-  );
+function buildDailyChecks({ ip, userId, route, day, ttlSec }) {
+  const userLimit = getDailyLimit();
+  const anonLimit = getAnonDailyLimit(userLimit);
+  const globalLimit = getGlobalDailyLimit();
+  const ipCeiling = Math.max(userLimit * 3, 120);
+  const cost = ROUTE_COSTS[route] || 1;
+  const activeLimit = userId ? userLimit : anonLimit;
+  const actorKey = userId
+    ? hashBucket("user_day", userId)
+    : hashBucket("anon_day", ip);
+
+  const checks = [
+    {
+      label: "actor",
+      key: actorKey,
+      windowId: day,
+      limit: activeLimit,
+      cost,
+      ttlSec,
+    },
+    {
+      label: "global",
+      key: hashBucket("global_day", "shared"),
+      windowId: day,
+      limit: globalLimit,
+      cost,
+      ttlSec,
+    },
+  ];
+
+  // Prevent creating many verified accounts from one IP to multiply daily quota.
+  if (userId) {
+    checks.push({
+      label: "ip_ceiling",
+      key: hashBucket("ip_day", ip),
+      windowId: day,
+      limit: ipCeiling,
+      cost,
+      ttlSec,
+    });
+  }
+
+  // Tighter sub-limit for expensive Document AI OCR jobs.
+  if (route === "pages") {
+    const pagesLimit = getPagesLimit(activeLimit);
+    checks.push({
+      label: "pages",
+      key: userId
+        ? hashBucket("user_pages", userId)
+        : hashBucket("anon_pages", ip),
+      windowId: day,
+      limit: pagesLimit,
+      cost: 1,
+      ttlSec,
+    });
+  }
+
+  return { checks, activeLimit, globalLimit, ipCeiling };
 }
 
-function allowRate(key, limit, windowMs) {
+function isBadByok(byokKey) {
   const now = Date.now();
-  if (rateBuckets.size > 1000) {
-    for (const [k, v] of rateBuckets) {
-      if (v.reset <= now) rateBuckets.delete(k);
-    }
-  }
-  const entry = rateBuckets.get(key);
-  if (!entry || entry.reset <= now) {
-    rateBuckets.set(key, { count: 1, reset: now + windowMs });
-    return true;
-  }
-  if (entry.count >= limit) return false;
-  entry.count += 1;
-  return true;
+  const h = hashToken(byokKey);
+  const entry = badByokCache.get(h);
+  if (entry && entry.expiresAt > now) return true;
+  if (entry) badByokCache.delete(h);
+  return false;
+}
+
+function markBadByok(byokKey) {
+  const now = Date.now();
+  trimCache(badByokCache, now);
+  badByokCache.set(hashToken(byokKey), { expiresAt: now + 600000 });
 }
 
 async function readJson(req, maxBytes) {
@@ -102,7 +217,8 @@ const reply = (data, status = 200, extra = {}) =>
     },
   });
 
-const fail = (status = 422) => reply({ error: "Request unavailable" }, status);
+const fail = (status = 422, extra = {}) =>
+  reply({ error: "Request unavailable" }, status, extra);
 
 function validByok(raw) {
   if (typeof raw !== "string") return "";
@@ -125,17 +241,51 @@ export default {
       const key = byokKey || serverKey;
       const ready = !!key;
       const ip = clientIp(req);
+      const now = Date.now();
+      const day = istDayKey(now);
+      const resetMs = nextIstMidnightMs(now);
+      const resetAt = nextIstMidnightIso(now);
+      const dayTtlSec = Math.max(60, Math.ceil((resetMs - now) / 1000) + 60);
+      const minWindow = String(Math.floor(now / 60000));
+      const sec10Window = String(Math.floor(now / 10000));
 
       if (route === "state" && req.method === "GET") {
-        const limit = getDailyLimit();
-        const used = getDailyUsage(ip, istDayKey());
+        // Rate-limit state reads to prevent backing-store amplification.
+        const stateBurst = await consumeQuotas([
+          {
+            key: hashBucket("state_min", ip),
+            windowId: minWindow,
+            limit: 60,
+            cost: 1,
+            ttlSec: 70,
+          },
+        ]);
+        if (!stateBurst.ok) {
+          return fail(429, { "Retry-After": "10" });
+        }
+
+        const userId = await resolveVerifiedUserId(req);
+        const { checks, activeLimit, globalLimit, ipCeiling } = buildDailyChecks(
+          { ip, userId, route: "ai", day, ttlSec: dayTtlSec },
+        );
+        const counts = await readQuotas(
+          checks.map((c) => ({ key: c.key, windowId: c.windowId })),
+        );
+        const actorRem = Math.max(0, activeLimit - (counts[0] || 0));
+        const globalRem = Math.max(0, globalLimit - (counts[1] || 0));
+        const ipRem = userId
+          ? Math.max(0, ipCeiling - (counts[2] || 0))
+          : actorRem;
+
         return reply({
           hosted: true,
           configured: !!serverKey,
           byokSupported: true,
-          dailyLimit: limit,
-          dailyRemaining: Math.max(0, limit - used.count),
-          dailyReset: nextIstMidnightIso(),
+          quotaScope: userId ? "account" : "guest",
+          quotaPersistent: getBackendKind() !== "memory",
+          dailyLimit: activeLimit,
+          dailyRemaining: Math.min(actorRem, globalRem, ipRem),
+          dailyReset: resetAt,
           data: {},
         });
       }
@@ -151,25 +301,88 @@ export default {
         return fail(403);
       }
 
-      if (!allowRate("post:" + ip, 35, 60000)) return fail(429);
-
       if (!ready) return fail(503);
 
-      // BYOK users spend their own Sarvam credits, so skip the shared daily cap.
+      // Reject recently-failed invalid BYOK keys before hitting upstream Sarvam API.
+      if (byokKey && isBadByok(byokKey)) {
+        return reply({ error: "Invalid Sarvam API key" }, 401);
+      }
+
+      // Two-tier burst rate limit applies to every POST (hosted and BYOK).
+      const ipShortLimit = byokKey ? 10 : 6;
+      const ipMinLimit = byokKey ? 30 : 25;
+      const burstChecks = [
+        {
+          label: "ip_10s",
+          key: hashBucket("post_10s", ip),
+          windowId: sec10Window,
+          limit: ipShortLimit,
+          cost: 1,
+          ttlSec: 15,
+        },
+        {
+          label: "ip_min",
+          key: hashBucket("post_min", ip),
+          windowId: minWindow,
+          limit: ipMinLimit,
+          cost: 1,
+          ttlSec: 70,
+        },
+      ];
+
       let quotaHeaders = {};
-      if (!byokKey) {
-        const quota = consumeDaily(ip, route);
-        quotaHeaders = {
-          "X-RateLimit-Limit": String(quota.limit),
-          "X-RateLimit-Remaining": String(quota.remaining),
-          "X-RateLimit-Reset": quota.resetAt,
-        };
-        if (!quota.ok) {
+      if (byokKey) {
+        const burst = await consumeQuotas(burstChecks);
+        if (!burst.ok) {
           return reply(
-            { error: "Daily limit reached", resetAt: quota.resetAt },
+            { error: "Too many requests. Wait a few seconds." },
             429,
-            quotaHeaders,
+            { "Retry-After": burst.failedIndex === 0 ? "10" : "60" },
           );
+        }
+      } else {
+        // Hosted key: enforce burst limits + actor/global/IP-ceiling/OCR daily limits atomically.
+        const userId = await resolveVerifiedUserId(req);
+        const { checks: dailyChecks, activeLimit, globalLimit, ipCeiling } =
+          buildDailyChecks({ ip, userId, route, day, ttlSec: dayTtlSec });
+        const allChecks = [...burstChecks, ...dailyChecks];
+        const quota = await consumeQuotas(allChecks);
+
+        const actorCount = quota.counts[2] || 0;
+        const globalCount = quota.counts[3] || 0;
+        const actorRem = Math.max(0, activeLimit - actorCount);
+        const globalRem = Math.max(0, globalLimit - globalCount);
+        const ipRem = userId
+          ? Math.max(0, ipCeiling - (quota.counts[4] || 0))
+          : actorRem;
+        const effectiveRemaining = Math.min(actorRem, globalRem, ipRem);
+
+        quotaHeaders = {
+          "X-RateLimit-Limit": String(activeLimit),
+          "X-RateLimit-Remaining": String(effectiveRemaining),
+          "X-RateLimit-Reset": resetAt,
+        };
+
+        if (!quota.ok) {
+          const failedLabel = allChecks[quota.failedIndex]?.label || "";
+          const retryAfter =
+            failedLabel === "ip_10s"
+              ? 10
+              : failedLabel === "ip_min"
+                ? 60
+                : Math.max(1, Math.ceil((resetMs - now) / 1000));
+          const msg =
+            failedLabel === "ip_10s" || failedLabel === "ip_min"
+              ? "Too many requests. Slow down and try again shortly."
+              : failedLabel === "global"
+                ? "Shared daily capacity reached. Add your own Sarvam key in Settings or try again after 00:00 IST."
+                : failedLabel === "pages"
+                  ? "Daily document upload limit reached. Try again after 00:00 IST or add your own Sarvam key."
+                  : "Daily limit reached";
+          return reply({ error: msg, resetAt }, 429, {
+            ...quotaHeaders,
+            "Retry-After": String(retryAfter),
+          });
         }
       }
 
@@ -184,29 +397,43 @@ export default {
           body: form ? body : body ? JSON.stringify(body) : undefined,
           signal: AbortSignal.timeout(24000),
         });
-        if (!r.ok) throw r.status;
+        if (!r.ok) {
+          if (byokKey && (r.status === 401 || r.status === 403)) {
+            markBadByok(byokKey);
+          }
+          throw r.status;
+        }
         return r.json();
       }
 
       if (route === "listen" || route === "pages") {
         const declared = Number(req.headers.get("content-length"));
         if (Number.isFinite(declared) && declared > MAX_MULTIPART_BYTES) {
-          return fail(413);
+          return fail(413, quotaHeaders);
         }
-        const file = (await req.formData()).get("file");
+        let file;
+        try {
+          file = (await req.formData()).get("file");
+        } catch {
+          return fail(415, quotaHeaders);
+        }
         if (!(file instanceof Blob) || file.size > MAX_UPLOAD_BYTES) {
-          return fail(413);
+          return fail(413, quotaHeaders);
         }
         const header = Buffer.from(
           await file.slice(0, 8).arrayBuffer(),
         ).toString("hex");
         const f = new FormData();
         if (route === "listen") {
-          if (!header.startsWith("52494646")) return fail(415);
+          if (!header.startsWith("52494646")) return fail(415, quotaHeaders);
           f.set("file", file, "answer.wav");
           f.set("mode", "codemix");
           f.set("model", "saaras:v4");
-          return reply({ text: (await call("speech-to-text", f)).transcript });
+          return reply(
+            { text: (await call("speech-to-text", f)).transcript },
+            200,
+            quotaHeaders,
+          );
         }
         const ext = header.startsWith("255044462d")
           ? "pdf"
@@ -215,10 +442,13 @@ export default {
             : header === "89504e470d0a1a0a"
               ? "png"
               : null;
-        if (!ext) return fail(415);
+        if (!ext) return fail(415, quotaHeaders);
         f.set("file", file, "notes." + ext);
         f.set("output_format", "json");
         const { job_id } = await call("doc-ai/v1/job/parse", f);
+        if (typeof job_id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(job_id)) {
+          return fail(502, quotaHeaders);
+        }
         const base = "doc-ai/v1/job/" + encodeURIComponent(job_id);
         for (let i = 0; i < 10; i++) {
           await new Promise((r) => setTimeout(r, 1500));
@@ -235,15 +465,17 @@ export default {
                   .join(" ")
                   .slice(0, 6000),
               })),
+              200,
+              quotaHeaders,
             );
           }
           if (["failed", "rejected"].includes(status.toLowerCase())) break;
         }
-        return fail(502);
+        return fail(502, quotaHeaders);
       }
 
       const t = await readJson(req, 60000);
-      if (!t || typeof t !== "object") return fail();
+      if (!t || typeof t !== "object") return fail(422, quotaHeaders);
 
       if (route === "speak") {
         if (
@@ -251,21 +483,25 @@ export default {
           typeof t.text !== "string" ||
           t.text.length > 1200
         ) {
-          return fail();
+          return fail(422, quotaHeaders);
         }
-        return reply({
-          audio: (
-            await call("text-to-speech", {
-              model: "bulbul:v4-flash",
-              speaker:
-                t.lang === "hi-IN"
-                  ? "ishita_hi_devotional"
-                  : "simran_en_customer",
-              target_language_code: t.lang,
-              text: t.text,
-            })
-          ).audios[0],
-        });
+        return reply(
+          {
+            audio: (
+              await call("text-to-speech", {
+                model: "bulbul:v4-flash",
+                speaker:
+                  t.lang === "hi-IN"
+                    ? "ishita_hi_devotional"
+                    : "simran_en_customer",
+                target_language_code: t.lang,
+                text: t.text,
+              })
+            ).audios[0],
+          },
+          200,
+          quotaHeaders,
+        );
       }
 
       if (
@@ -275,7 +511,7 @@ export default {
         typeof t.data !== "string" ||
         t.data.length > 12500
       ) {
-        return fail();
+        return fail(422, quotaHeaders);
       }
 
       const { prompt, schema } = prompts[t.action];
@@ -307,14 +543,16 @@ export default {
           (s.type === "string" &&
             (!obj[k].trim() || obj[k].length > (s.maxLength || 1800)))
         ) {
-          return fail(502);
+          return fail(502, quotaHeaders);
         }
       }
-      if (obj.right && obj.right === obj.wrong) return fail(502);
-      return reply(obj);
+      if (obj.right && obj.right === obj.wrong) return fail(502, quotaHeaders);
+      return reply(obj, 200, quotaHeaders);
     } catch (e) {
+      if (e?.status === 503) return fail(503);
       if (e === 413) return fail(413);
       if (e instanceof SyntaxError) return fail(422);
+      if (e === 401 || e === 403) return fail(401);
       return fail(e === 429 || e === 402 ? 429 : 502);
     }
   },

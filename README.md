@@ -48,9 +48,18 @@ Tark uses 4 Sarvam AI products across the hosted Vercel backend (`api/tark.mjs`)
 
 Open https://tark-weld-rho.vercel.app/.
 
-- **Shared daily limit:** Live Sarvam AI requests use a per-user daily limit (resets at 00:00 IST, configurable via `TARK_DAILY_LIMIT`, default 40 calls/day per IP, with a tighter cap for Document AI OCR). Limits return HTTP `429` with `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` headers.
-- **In-app BYOK (Bring Your Own Key):** On both the hosted site and local runs, open **Settings -> Sarvam API key (BYOK)** and paste your own key to bypass the shared daily cap. The key lives only in `sessionStorage` for that browser tab and is forwarded per request via `X-Sarvam-Key` without being logged or stored server-side.
-- In-memory counters on Vercel apply per warm serverless instance. For strict global quotas across cold starts, pair them with Vercel Firewall rate limiting and a spend cap in the Sarvam AI dashboard.
+- **Shared daily limit:** Live Sarvam AI requests enforce multi-layer limits (resetting at `00:00 IST`):
+  - **Signed-in accounts:** `TARK_DAILY_LIMIT` units/day per verified account (default `40`) plus an anti-Sybil per-IP ceiling (`max(limit * 3, 120)`/day).
+  - **Guests:** `TARK_ANON_DAILY_LIMIT` units/day per IP (default `min(limit, 15)`).
+  - **Global circuit breaker:** `TARK_GLOBAL_DAILY_LIMIT` units/day across all hosted traffic (default `1000`).
+  - **Weighted route costs & bursts:** `ai` = 1, `speak` = 1, `listen` = 2, `pages` (OCR) = 4 (with a dedicated daily document sub-limit), plus `6/10s` and `25/min` burst limits per IP (`60/min` on `GET /api/state`).
+  - **IP hardening:** Prefers Vercel's non-spoofable `x-vercel-forwarded-for`, normalizes IPv4-mapped IPv6, and groups IPv6 addresses by `/64` prefix. Identifiers are HMAC-SHA256 hashed before storage.
+  - **Auth protection:** `api/auth.mjs` applies per-email limits on OTP `verify` (`8/15m`), `resend` (`3/10m`), `login` (`10/15m`), and `signup` (`3/h` email, `5/h` IP) to block IP-rotation brute force and inbox bombing.
+- **Persistent backing store (recommended for Production):** Serverless memory resets on cold starts and is per-instance. `api/_lib/limiter.mjs` automatically uses the first configured atomic store:
+  1. **Upstash Redis REST:** set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (uses a single atomic Lua `EVAL`).
+  2. **Supabase Postgres RPC:** run `supabase/002_rate_limits.sql` once in Supabase SQL Editor and set `SUPABASE_SERVICE_ROLE_KEY` (uses a row-locked transaction).
+  3. Set optional `TARK_RATE_LIMIT_SALT` (random secret) and `TARK_REQUIRE_PERSISTENT_LIMIT=1` to fail closed (`503`) if no durable store is configured.
+- **In-app BYOK (Bring Your Own Key):** On both the hosted site and local runs, open **Settings -> Sarvam API key (BYOK)** and paste your own key to bypass the shared daily cap. Invalid keys rejected with `401`/`403` by Sarvam are briefly negative-cached in memory so repeat calls fail fast without hitting upstream. The key lives only in `sessionStorage` for that browser tab and is forwarded per request via `X-Sarvam-Key` without being logged or stored server-side.
 
 ## Running locally (BYOK)
 

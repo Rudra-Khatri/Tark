@@ -1,33 +1,23 @@
+import { clientIp, consumeQuotas, hashBucket } from "./_lib/limiter.mjs";
+
 const ACTIONS = new Set(["me", "signup", "verify", "resend", "login", "logout"]);
 const ACCESS_COOKIE = "__Host-tark-at";
 const REFRESH_COOKIE = "__Host-tark-rt";
 const ACCESS_MAX_AGE = 3600;
 const REFRESH_MAX_AGE = 7 * 86400;
-const rateBuckets = new Map();
 
-function clientIp(req) {
-  return (
-    req.headers.get("x-real-ip") ||
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "local"
-  );
-}
-
-function allowRate(key, limit, windowMs) {
-  const now = Date.now();
-  if (rateBuckets.size > 2000) {
-    for (const [k, v] of rateBuckets) {
-      if (v.reset <= now) rateBuckets.delete(k);
-    }
-  }
-  const entry = rateBuckets.get(key);
-  if (!entry || entry.reset <= now) {
-    rateBuckets.set(key, { count: 1, reset: now + windowMs });
-    return true;
-  }
-  if (entry.count >= limit) return false;
-  entry.count += 1;
-  return true;
+async function allowAuthRate(namespace, id, limit, windowSec) {
+  const win = String(Math.floor(Date.now() / (windowSec * 1000)));
+  const res = await consumeQuotas([
+    {
+      key: hashBucket(namespace, id),
+      windowId: win,
+      limit,
+      cost: 1,
+      ttlSec: windowSec + 10,
+    },
+  ]);
+  return res.ok;
 }
 
 function parseCookies(header) {
@@ -172,6 +162,9 @@ export default {
         if (!at && !rt) {
           return reply({ configured: true, authenticated: false, user: null });
         }
+        if (!(await allowAuthRate("auth_me_ip", clientIp(req), 60, 60))) {
+          return reply({ error: "Too many requests." }, 429);
+        }
         if (at) {
           const check = await supa(cfg, "/user", { method: "GET", token: at });
           if (check.ok && check.data?.email) {
@@ -234,12 +227,18 @@ export default {
       }
 
       if (action === "resend") {
-        if (!allowRate("resend:" + ip, 5, 300000)) {
+        if (!(await allowAuthRate("auth_resend_ip", ip, 5, 300))) {
           return reply({ error: "Too many code requests. Wait a minute." }, 429);
         }
         const body = await readJson(req);
         const email = validEmail(body?.email);
         if (!email) return reply({ error: "Enter a valid email address." }, 422);
+        if (!(await allowAuthRate("auth_resend_email", email, 3, 600))) {
+          return reply(
+            { error: "Too many code requests for this email. Wait a few minutes." },
+            429,
+          );
+        }
         const res = await supa(cfg, "/resend", {
           body: { type: "signup", email },
         });
@@ -258,7 +257,7 @@ export default {
         return reply({ ok: true });
       }
 
-      if (!allowRate("auth:" + ip, 20, 300000)) {
+      if (!(await allowAuthRate("auth_ip", ip, 20, 300))) {
         return reply({ error: "Too many attempts. Try again shortly." }, 429);
       }
 
@@ -267,6 +266,18 @@ export default {
       if (!email) return reply({ error: "Enter a valid email address." }, 422);
 
       if (action === "signup") {
+        if (!(await allowAuthRate("auth_signup_ip", ip, 5, 3600))) {
+          return reply(
+            { error: "Too many account signups from this network. Try later." },
+            429,
+          );
+        }
+        if (!(await allowAuthRate("auth_signup_email", email, 3, 3600))) {
+          return reply(
+            { error: "Too many signup attempts for this email. Try later." },
+            429,
+          );
+        }
         if (!validPassword(body?.password)) {
           return reply(
             { error: "Use at least 8 characters with a letter and a number." },
@@ -348,6 +359,12 @@ export default {
       }
 
       if (action === "verify") {
+        if (!(await allowAuthRate("auth_verify_email", email, 8, 900))) {
+          return reply(
+            { error: "Too many verification attempts. Wait 15 minutes or resend a code." },
+            429,
+          );
+        }
         const token = typeof body?.code === "string" ? body.code.trim() : "";
         if (!/^\d{6}$/.test(token)) {
           return reply({ error: "Enter the 6-digit verification code." }, 422);
@@ -373,6 +390,12 @@ export default {
       }
 
       if (action === "login") {
+        if (!(await allowAuthRate("auth_login_email", email, 10, 900))) {
+          return reply(
+            { error: "Too many sign-in attempts for this email. Wait a few minutes." },
+            429,
+          );
+        }
         const password = typeof body?.password === "string" ? body.password : "";
         if (!password || password.length > 128) {
           return reply({ error: "Enter your password." }, 422);
@@ -409,6 +432,7 @@ export default {
 
       return reply({ error: "Not found" }, 404);
     } catch (e) {
+      if (e?.status === 503) return reply({ error: "Auth service unavailable." }, 503);
       if (e === 413) return reply({ error: "Payload too large." }, 413);
       if (e instanceof SyntaxError) return reply({ error: "Invalid request." }, 422);
       return reply({ error: "Auth service unavailable." }, 502);

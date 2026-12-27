@@ -178,6 +178,12 @@ export function setByok(key: string) {
   } catch {}
 }
 
+let quotaListener: ((limit: number, remaining: number) => void) | null = null;
+
+export function onQuota(fn: (limit: number, remaining: number) => void) {
+  quotaListener = fn;
+}
+
 export async function api(path: string, data?: any) {
   const byok = getByok();
   const r = await fetch(
@@ -197,11 +203,31 @@ export async function api(path: string, data?: any) {
         }
       : {},
   );
-  if (!r.ok)
-    throw Error(
-      r.status === 429
-        ? "Daily limit reached. Add your own Sarvam key in Settings or try again after 00:00 IST."
-        : "Service unavailable. Please try again in a moment.",
-    );
+  const lim = r.headers.get("X-RateLimit-Limit");
+  const rem = r.headers.get("X-RateLimit-Remaining");
+  if (quotaListener && lim !== null && rem !== null) {
+    const nLim = Number(lim);
+    const nRem = Number(rem);
+    if (Number.isFinite(nLim) && Number.isFinite(nRem)) quotaListener(nLim, nRem);
+  }
+  if (!r.ok) {
+    if (r.status === 429) {
+      let msg = "";
+      try {
+        msg = String((await r.json())?.error || "");
+      } catch {}
+      throw Error(
+        /too many|slow down/i.test(msg)
+          ? msg
+          : msg && msg !== "Daily limit reached"
+            ? msg
+            : "Daily limit reached. Add your own Sarvam key in Settings or try again after 00:00 IST.",
+      );
+    }
+    if (r.status === 401 && byok) {
+      throw Error("Your Sarvam API key was rejected. Check or clear it in Settings.");
+    }
+    throw Error("Service unavailable. Please try again in a moment.");
+  }
   return r.json();
 }

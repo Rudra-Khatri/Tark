@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import tark from "./api/tark.mjs";
+import auth from "./api/auth.mjs";
+import {
+  clientIp,
+  getMemoryBucketCountForTest,
+  hashBucket,
+  normalizeIp,
+  resetMemoryBucketsForTest,
+} from "./api/_lib/limiter.mjs";
 
 const req = (route, json, extraHeaders = {}) =>
   tark.fetch(
@@ -11,14 +19,65 @@ const req = (route, json, extraHeaders = {}) =>
     }),
   );
 
-// Without API key configured
+const authReq = (action, json, extraHeaders = {}) =>
+  auth.fetch(
+    new Request("https://example.invalid/api/auth/" + action, {
+      method: json !== undefined ? "POST" : "GET",
+      body: json !== undefined ? JSON.stringify(json) : undefined,
+      headers: { "X-Tark": "1", ...extraHeaders },
+    }),
+  );
+
+function clearLimitEnv() {
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_ANON_KEY;
+  delete process.env.SUPABASE_PUBLISHABLE_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.TARK_REQUIRE_PERSISTENT_LIMIT;
+  delete process.env.TARK_FAIL_CLOSED;
+  delete process.env.TARK_ANON_DAILY_LIMIT;
+  delete process.env.TARK_GLOBAL_DAILY_LIMIT;
+  resetMemoryBucketsForTest();
+}
+
+// 1. Without API key configured
+clearLimitEnv();
 delete process.env.SARVAM_API_KEY;
 assert.equal((await (await req("state")).json()).configured, false);
 assert.equal((await req("ai", { action: "other" })).status, 503);
 assert.equal((await req("unknown")).status, 404);
 assert.equal((await req("access", { code: "test" })).status, 404);
 
-// With API key configured
+// 2. IP normalization & spoof resistance
+assert.equal(
+  normalizeIp("2001:db8:abcd:1234::1"),
+  normalizeIp("2001:db8:abcd:1234:ffff:eeee:dddd:0001"),
+);
+assert.equal(normalizeIp("::ffff:203.0.113.10"), "203.0.113.10");
+assert.equal(
+  clientIp(
+    new Request("https://example.invalid", {
+      headers: {
+        "x-vercel-forwarded-for": "198.51.100.7",
+        "x-forwarded-for": "1.1.1.1",
+        "x-real-ip": "2.2.2.2",
+      },
+    }),
+  ),
+  "198.51.100.7",
+);
+assert.equal(
+  clientIp(
+    new Request("https://example.invalid", {
+      headers: { "x-real-ip": "not-an-ip", "x-forwarded-for": "bad" },
+    }),
+  ),
+  "unknown",
+);
+
+// 3. Configure hosted key & strict mock fetch
 process.env.SARVAM_API_KEY = randomUUID();
 process.env.TARK_DAILY_LIMIT = "2";
 global.fetch = () => {
@@ -46,40 +105,180 @@ assert.equal(
   403,
 );
 
-// Open live access with per-user daily limits
-const ipHeader = { "x-real-ip": "203.0.113.10" };
+// 4. Open live access with per-user daily limits + headers on non-429 responses
+const ipHeader = { "x-vercel-forwarded-for": "203.0.113.10" };
 const stateBefore = await (await req("state", null, ipHeader)).json();
 assert.equal(stateBefore.configured, true);
 assert.equal(stateBefore.dailyLimit, 2);
 assert.equal(stateBefore.dailyRemaining, 2);
+assert.equal(stateBefore.quotaScope, "guest");
+assert.equal(stateBefore.quotaPersistent, false);
 
-assert.equal((await req("ai", { action: "other" }, ipHeader)).status, 422);
-assert.equal((await req("ai", { action: "other" }, ipHeader)).status, 422);
-const limited = await req("ai", { action: "other" }, ipHeader);
+const first = await req("ai", { action: "other" }, ipHeader);
+assert.equal(first.status, 422);
+assert.equal(first.headers.get("x-ratelimit-limit"), "2");
+assert.equal(first.headers.get("x-ratelimit-remaining"), "1");
+
+// Same IP via IPv4-mapped IPv6 shares the exact same bucket
+const second = await req(
+  "ai",
+  { action: "other" },
+  { "x-vercel-forwarded-for": "::ffff:203.0.113.10" },
+);
+assert.equal(second.status, 422);
+assert.equal(second.headers.get("x-ratelimit-remaining"), "0");
+
+// Spoofing x-forwarded-for cannot evade x-vercel-forwarded-for
+const limited = await req(
+  "ai",
+  { action: "other" },
+  {
+    "x-vercel-forwarded-for": "203.0.113.10",
+    "x-forwarded-for": "192.0.2.99",
+  },
+);
 assert.equal(limited.status, 429);
 assert.equal(limited.headers.get("x-ratelimit-remaining"), "0");
+assert.ok(Number(limited.headers.get("retry-after")) > 0);
 
-// BYOK key bypasses the shared daily limit (still validates request schema)
+// 5. IPv6 /64 prefix shares quota across rotated suffixes
+resetMemoryBucketsForTest();
+assert.equal(
+  (await req("ai", { action: "other" }, { "x-vercel-forwarded-for": "2001:db8:1:2::1" })).status,
+  422,
+);
+assert.equal(
+  (await req("ai", { action: "other" }, { "x-vercel-forwarded-for": "2001:db8:1:2::beef" })).status,
+  422,
+);
+assert.equal(
+  (await req("ai", { action: "other" }, { "x-vercel-forwarded-for": "2001:db8:1:2:9::7" })).status,
+  429,
+);
+
+// 6. Weighted cost: pages (cost 4) blocks when remaining < 4
+resetMemoryBucketsForTest();
+process.env.TARK_DAILY_LIMIT = "5";
+assert.equal(
+  (await req("pages", { action: "other" }, { "x-vercel-forwarded-for": "203.0.113.44" })).status,
+  415,
+);
+const stateAfterPage = await (
+  await req("state", null, { "x-vercel-forwarded-for": "203.0.113.44" })
+).json();
+assert.equal(stateAfterPage.dailyRemaining, 1);
+assert.equal(
+  (await req("pages", { action: "other" }, { "x-vercel-forwarded-for": "203.0.113.44" })).status,
+  429,
+);
+
+// 7. Global daily limit stops distributed IP rotation
+resetMemoryBucketsForTest();
+process.env.TARK_DAILY_LIMIT = "10";
+process.env.TARK_GLOBAL_DAILY_LIMIT = "2";
+assert.equal(
+  (await req("ai", { action: "other" }, { "x-vercel-forwarded-for": "198.51.100.1" })).status,
+  422,
+);
+assert.equal(
+  (await req("ai", { action: "other" }, { "x-vercel-forwarded-for": "198.51.100.2" })).status,
+  422,
+);
+const globalHit = await req(
+  "ai",
+  { action: "other" },
+  { "x-vercel-forwarded-for": "198.51.100.3" },
+);
+assert.equal(globalHit.status, 429);
+assert.match((await globalHit.json()).error, /capacity/i);
+
+// 8. BYOK bypasses shared daily cap (still validates schema + caches bad keys)
+process.env.TARK_GLOBAL_DAILY_LIMIT = "100";
 const byokHeader = { ...ipHeader, "x-sarvam-key": "sk_test_byok_1234567890" };
 assert.equal((await req("ai", { action: "other" }, byokHeader)).status, 422);
 
-// Auth API checks (Supabase proxy)
-import auth from "./api/auth.mjs";
-const authReq = (action, json, extraHeaders = {}) =>
-  auth.fetch(
-    new Request("https://example.invalid/api/auth/" + action, {
-      method: json !== undefined ? "POST" : "GET",
-      body: json !== undefined ? JSON.stringify(json) : undefined,
-      headers: { "X-Tark": "1", ...extraHeaders },
-    }),
-  );
-delete process.env.SUPABASE_URL;
-delete process.env.SUPABASE_ANON_KEY;
-delete process.env.SUPABASE_PUBLISHABLE_KEY;
+let sarvamCalls = 0;
+global.fetch = async () => {
+  sarvamCalls++;
+  return new Response("{}", { status: 401 });
+};
+const badKeyHeader = {
+  "x-vercel-forwarded-for": "198.51.100.77",
+  "x-sarvam-key": "sk_bad_byok_key_123456",
+};
+const validPayload = {
+  action: "hint",
+  lang: "English",
+  data: JSON.stringify({ test: true }),
+};
+assert.equal((await req("ai", validPayload, badKeyHeader)).status, 401);
+assert.equal(sarvamCalls, 1);
+assert.equal((await req("ai", validPayload, badKeyHeader)).status, 401);
+assert.equal(sarvamCalls, 1); // Served from negative cache without calling Sarvam again!
+
+// 9. TARK_REQUIRE_PERSISTENT_LIMIT=1 fails closed without durable store
+process.env.TARK_REQUIRE_PERSISTENT_LIMIT = "1";
+global.fetch = () => {
+  throw Error("Unexpected external call");
+};
+assert.equal((await req("ai", { action: "other" }, ipHeader)).status, 503);
+delete process.env.TARK_REQUIRE_PERSISTENT_LIMIT;
+
+// 10. Upstash Redis REST atomic EVAL path (verifies hashed keys, never raw IP)
+process.env.UPSTASH_REDIS_REST_URL = "https://redis.example.invalid";
+process.env.UPSTASH_REDIS_REST_TOKEN = "test_token";
+process.env.TARK_DAILY_LIMIT = "2";
+let capturedBody = null;
+global.fetch = async (url, init) => {
+  assert.equal(url, "https://redis.example.invalid");
+  capturedBody = JSON.parse(init.body);
+  assert.equal(capturedBody[0], "EVAL");
+  assert.ok(!init.body.includes("203.0.113.200")); // Raw IP never stored!
+  return Response.json({ result: [1, 0, 1, 1, 1, 1] });
+};
+const redisRes = await req(
+  "ai",
+  { action: "other" },
+  { "x-vercel-forwarded-for": "203.0.113.200" },
+);
+assert.equal(redisRes.status, 422);
+assert.equal(redisRes.headers.get("x-ratelimit-remaining"), "1");
+assert.ok(capturedBody);
+clearLimitEnv();
+
+// 10b. Supabase Postgres RPC atomic path (verifies hashed keys + service_role bearer)
+process.env.SUPABASE_URL = "https://supa.example.invalid";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "service_role_test";
+process.env.TARK_DAILY_LIMIT = "2";
+let supaCalled = false;
+global.fetch = async (url, init) => {
+  assert.equal(url, "https://supa.example.invalid/rest/v1/rpc/tark_consume_quotas");
+  assert.equal(init.headers.Authorization, "Bearer service_role_test");
+  assert.ok(!init.body.includes("203.0.113.201")); // Raw IP never stored!
+  supaCalled = true;
+  return Response.json({ ok: true, failed_index: -1, counts: [1, 1, 2, 2] });
+};
+const supaRes = await req(
+  "ai",
+  { action: "other" },
+  { "x-vercel-forwarded-for": "203.0.113.201" },
+);
+assert.equal(supaRes.status, 422);
+assert.equal(supaRes.headers.get("x-ratelimit-remaining"), "0");
+assert.ok(supaCalled);
+clearLimitEnv();
+
+// 11. Auth proxy checks + per-email brute-force protection across rotating IPs
+global.fetch = () => {
+  throw Error("Unexpected external call");
+};
 const meUnconf = await (await authReq("me")).json();
 assert.equal(meUnconf.configured, false);
 assert.equal(meUnconf.authenticated, false);
-assert.equal((await authReq("signup", { email: "a@b.co", password: "Password1" })).status, 503);
+assert.equal(
+  (await authReq("signup", { email: "a@b.co", password: "Password1" })).status,
+  503,
+);
 assert.equal((await authReq("unknown")).status, 404);
 assert.equal(
   (await authReq("login", {}, { origin: "https://evil.invalid" })).status,
@@ -89,4 +288,36 @@ const outRes = await authReq("logout", {});
 assert.equal(outRes.status, 200);
 assert.match(outRes.headers.get("set-cookie") || "", /Max-Age=0/);
 
-console.log("Security, open access, daily limits, BYOK, and auth proxy verified");
+process.env.SUPABASE_URL = "https://supa.example.invalid";
+process.env.SUPABASE_ANON_KEY = "anon_test_key";
+global.fetch = async () => Response.json({ error: "invalid" }, { status: 400 });
+for (let i = 0; i < 8; i++) {
+  const res = await authReq(
+    "verify",
+    { email: "victim@example.com", code: "000000" },
+    { "x-vercel-forwarded-for": `198.51.100.${10 + i}` }, // rotating IPs!
+  );
+  assert.equal(res.status, 400);
+}
+const emailBlocked = await authReq(
+  "verify",
+  { email: "victim@example.com", code: "000000" },
+  { "x-vercel-forwarded-for": "198.51.100.99" },
+);
+assert.equal(emailBlocked.status, 429);
+
+// 12. Bounded memory fallback does not grow past cap under flood
+clearLimitEnv();
+process.env.TARK_DAILY_LIMIT = "2";
+process.env.TARK_GLOBAL_DAILY_LIMIT = "50000";
+for (let i = 0; i < 2400; i++) {
+  const a = (i >> 8) & 255;
+  const b = i & 255;
+  await req("state", null, { "x-vercel-forwarded-for": `10.0.${a}.${b}` });
+}
+assert.ok(getMemoryBucketCountForTest() <= 2000);
+assert.notEqual(hashBucket("anon_day", "1.2.3.4").includes("1.2.3.4"), true);
+
+console.log(
+  "Security, distributed limiter, IPv6 /64, weighted costs, global cap, BYOK cache, fail-closed, Redis EVAL, auth email caps, and bounded memory verified",
+);

@@ -42,7 +42,7 @@ import { LossSurface } from "./LossSurface";
 import { TarkLogo } from "./TarkLogo";
 import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
-import { Q, api, broken, mean, modes, getByok, setByok } from "./engine";
+import { Q, api, broken, mean, modes, getByok, setByok, onQuota } from "./engine";
 
 const root = createRoot(document.getElementById("root")!);
 const langs = ["English", "हिन्दी", "Hinglish"];
@@ -94,6 +94,24 @@ let writes = Promise.resolve();
 let hosted = false;
 let dailyLimit = 0;
 let dailyRemaining = 0;
+let quotaScope: "account" | "guest" = "guest";
+
+onQuota((lim, rem) => {
+  dailyLimit = lim;
+  dailyRemaining = rem;
+});
+
+function refreshQuota() {
+  api("state")
+    .then((r) => {
+      hosted = !!r.hosted;
+      dailyLimit = Number(r.dailyLimit) || 0;
+      dailyRemaining = Number(r.dailyRemaining) || 0;
+      quotaScope = r.quotaScope === "account" ? "account" : "guest";
+      render();
+    })
+    .catch(() => {});
+}
 let userEmail = "";
 let authConfigured = false;
 let authMode: "signin" | "register" | "verify" = "signin";
@@ -200,6 +218,7 @@ function finishSignedIn(email: string, isNew = false) {
   } catch {}
   p = blankProfile();
   save();
+  refreshQuota();
   go(isNew ? "Welcome" : "Home");
 }
 
@@ -400,6 +419,7 @@ async function signOut() {
   } catch {
     p = blankProfile();
   }
+  refreshQuota();
   go("landing");
 }
 
@@ -2556,7 +2576,7 @@ function profile() {
           {hasByok
             ? "Active in this tab. Requests use your key and bypass the shared daily limit."
             : configured && hosted && dailyLimit
-              ? `Using hosted Tark AI (${dailyRemaining} of ${dailyLimit} calls left today, resets 00:00 IST). Paste your own key for unlimited runs.`
+              ? `Using hosted Tark AI (${dailyRemaining} of ${dailyLimit} units left today for this ${quotaScope === "account" ? "account" : "guest session"}, resets 00:00 IST).${quotaScope === "guest" ? " Sign in for a higher daily limit or paste your own key for unlimited runs." : " Paste your own key for unlimited runs."}`
               : configured
                 ? "Using server SARVAM_API_KEY. Paste a key here to override for this tab."
                 : "No server key configured. Paste your own Sarvam API key to enable live AI."}
@@ -3796,6 +3816,7 @@ Promise.all([
     hosted = !!r.hosted;
     dailyLimit = Number(r.dailyLimit) || 0;
     dailyRemaining = Number(r.dailyRemaining) || 0;
+    quotaScope = r.quotaScope === "account" ? "account" : "guest";
     authConfigured = !!a?.data?.configured;
     if (a?.data?.authenticated && a?.data?.user?.email) {
       userEmail = String(a.data.user.email).toLowerCase();
