@@ -1,22 +1,23 @@
 # Design System — Tark
 
-Daylight Studio Paper (default) and Anodized Graphite (dark toggle). Grounded in a precision ML proof bench: open paper ground, crisp single-axis hairlines, razor carbon ink, and one decisive Blueprint Cobalt accent paired with semantic proof-red and verified-emerald.
+Daylight Studio Paper (light toggle) and Obsidian Electric Navy (dark). Grounded in a precision ML proof bench framed with continuous blueprint rails and seam crosshairs: open canvas, crisp `1px` matrix borders, starlight/carbon ink, and the electric-navy indigo ramp (`#02010A` / `#04052E` / `#140152` / `#22007C` / `#0D00A4`) paired with semantic proof-red and verified-emerald.
 
 ## Tokens (`style.css`)
 
-| Role | Light (default) | Dark (`.dark`) |
+| Role | Light | Dark (`.dark`) |
 | --- | --- | --- |
-| `--canvas` | `#f7f7f4` | `#0e1014` |
-| `--surface` | `#ffffff` | `#15181e` |
-| `--surface-subtle` | `#efefea` | `#1c2028` |
-| `--ink` | `#101114` | `#f2f3f5` |
-| `--ink-2` | `#4a4d57` | `#a5aab5` |
-| `--ink-3` | `#595d68` | `#8d93a1` |
-| `--line` | `#e2e3dc` | `#232730` |
-| `--line-strong` | `#c5c7be` | `#343a47` |
-| `--accent` | `#1b4dff` | `#5980ff` |
+| `--canvas` | `#f7f7f4` | `#02010a` |
+| `--surface` | `#ffffff` | `#04052e` |
+| `--surface-subtle` | `#eae9ff` | `#140152` |
+| `--ink` | `#0a0a18` | `#eef0ff` |
+| `--ink-2` | `#414360` | `#a9add4` |
+| `--ink-3` | `#575978` | `#8388b8` |
+| `--line` | `#dcdde8` | `#181a52` |
+| `--line-strong` | `#bebfe0` | `#22007c` |
+| `--accent` | `#0d00a4` | `#6368ff` |
+| `--accent-deep` | `#0d00a4` | `#0d00a4` |
 | `--good` | `#0b7a4b` | `#37b97e` |
-| `--bad` | `#c82824` | `#f0645c` |
+| `--bad` | `#c82824` | `#ff6b66` |
 
 ## Typography
 
