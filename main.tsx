@@ -4515,8 +4515,6 @@ function render() {
               <div className="footer-credit">
                 <span>Powered by</span>
                 <SarvamLogo />
-                <span>·</span>
-                <span>{userEmail || "Guest"}</span>
               </div>
             </footer>
           </main>
