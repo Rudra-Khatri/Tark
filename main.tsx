@@ -1525,30 +1525,6 @@ function landing() {
           </div>
 
           <div className="bench" data-anim={sample.id}>
-            <div className="bench-chrome">
-              <span className="bench-file">
-                {(
-                  {
-                    metrics: "metrics.py",
-                    attention: "attention.py",
-                    pytorch: "train_step.py",
-                    lora: "lora.py",
-                  } as Record<string, string>
-                )[sample.id] || "check.py"}
-              </span>
-              <span
-                className={
-                  "bench-status" +
-                  (showFix ? " is-fixed" : landingPicked > 0 ? " is-miss" : "")
-                }
-              >
-                {showFix
-                  ? L("Patched", "सुधारा गया", "Patched")
-                  : landingPicked > 0
-                    ? L("Retry", "फिर कोशिश करें", "Retry")
-                    : L("Inspect", "जाँचें", "Inspect")}
-              </span>
-            </div>
             <div
               className={
                 "bench-code" +
@@ -1967,35 +1943,17 @@ function landing() {
               calibCta("close")
             ) : (
               <button
-                className="hero-key"
+                className="close-pri btn-settle"
                 onClick={() =>
                   userEmail
                     ? go(p.setup ? "Home" : "Welcome")
                     : openAuth("register")
                 }
               >
-                <span className="hero-key-plate" aria-hidden="true">
-                  <span className="hero-key-base" />
-                  <span className="hero-key-flood" />
-                  <span className="hero-key-wedge" />
-                </span>
-                <span className="hero-key-inner">
-                  <span className="hero-key-label">
-                    {userEmail
-                      ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
-                      : L("Start learning", "सीखना शुरू करें", "Shuru karo")}
-                  </span>
-                  <span className="hero-key-glyph" aria-hidden="true">
-                    <svg viewBox="0 0 14 14" width="13" height="13" fill="none">
-                      <path
-                        d="M2 12L12 2M5 2h7v7"
-                        stroke="currentColor"
-                        strokeWidth="1.9"
-                        strokeLinecap="square"
-                      />
-                    </svg>
-                  </span>
-                </span>
+                {userEmail
+                  ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
+                  : L("Start learning", "सीखना शुरू करें", "Shuru karo")}
+                <ArrowRight />
               </button>
             )}
             <button
