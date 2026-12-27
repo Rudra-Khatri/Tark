@@ -3300,12 +3300,10 @@ function homeSkeleton() {
         <div className="home-header">
           <div style={{ flex: 1, minWidth: 220 }}>
             <span className="skel skel-title" />
-            <span className="skel skel-sub skel-d1" />
           </div>
           <div className="home-cta-row">
             <span className="skel skel-btn skel-d1" />
             <span className="skel skel-btn-sm skel-d2" />
-            <span className="skel skel-btn-sm skel-d2" style={{ width: 92 }} />
           </div>
         </div>
 
@@ -3314,7 +3312,6 @@ function homeSkeleton() {
             <div className="tele-cell" key={i}>
               <span className={"skel skel-tele-lbl skel-d" + i} />
               <span className={"skel skel-tele-val skel-d" + i} />
-              <span className={"skel skel-tele-bar skel-d" + (i % 4)} />
             </div>
           ))}
         </div>
@@ -3327,7 +3324,7 @@ function homeSkeleton() {
         <article className="specimen" aria-hidden="true">
           <div className="specimen-head">
             <span className="skel skel-meta-l" />
-            <span className="skel skel-meta-r skel-d1" />
+            <span className="skel skel-meta-r skel-d1" style={{ width: 32 }} />
           </div>
           <div className="specimen-body">
             <span className="skel skel-q1 skel-d1" />
@@ -3338,17 +3335,19 @@ function homeSkeleton() {
               <span className="skel skel-meta-r skel-d4" />
             </div>
           </div>
-          <div className="specimen-rubric">
-            <span className="skel skel-rubric-bar skel-d2" />
-          </div>
         </article>
 
         <div className="mode-matrix" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
             <div className="mode-cell" key={i}>
               <span className={"skel skel-icon skel-d" + i} />
-              <span className={"skel skel-mode-lbl skel-d" + i} />
-              <span className={"skel skel-mode-sub skel-d" + i} />
+              <div style={{ flex: 1 }}>
+                <span className={"skel skel-mode-lbl skel-d" + i} />
+                <span
+                  className={"skel skel-mode-sub skel-d" + i}
+                  style={{ marginTop: 6 }}
+                />
+              </div>
             </div>
           ))}
         </div>
@@ -3375,10 +3374,9 @@ function homeSkeleton() {
       <aside className="home-rail" aria-hidden="true">
         <div className="rail-block">
           <div className="rail-head">
-            <span className="skel skel-pill" style={{ width: 72 }} />
-            <span className="skel skel-pill" style={{ width: 42 }} />
+            <span className="skel skel-pill" style={{ width: 68 }} />
+            <span className="skel skel-pill" style={{ width: 32 }} />
           </div>
-          <span className="skel skel-xp skel-d1" />
           <div className="week-bars">
             {barHeights.map((h, i) => (
               <div className="week-col" key={i}>
@@ -3395,20 +3393,7 @@ function homeSkeleton() {
         </div>
 
         <div className="rail-block">
-          <span className="skel skel-meta-r skel-d1" style={{ width: 96 }} />
-          <div className="calib-rows">
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                className={"skel skel-row-l skel-d" + (i % 4)}
-                style={{ height: 16 }}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="rail-block">
-          <span className="skel skel-meta-r skel-d1" style={{ width: 96 }} />
+          <span className="skel skel-meta-r skel-d1" style={{ width: 92 }} />
           <div className="focus-list">
             {[0, 1, 2, 3, 4].map((i) => (
               <div className="focus-row" key={i}>
@@ -3433,12 +3418,10 @@ function home() {
   const h = history();
   const t = by.at(-1)?.t ?? p.t;
   const nextQ = choose(t, p.d);
-  const { streak, todayCount, todayIdx, labels, counts, max } = streakAndWeek();
+  const { streak, todayIdx, labels, counts, max } = streakAndWeek();
   const weekTotal = counts.reduce((s, n) => s + n, 0);
   const lv = 1 + Math.floor(xp / 500);
-  const lvXp = xp % 500;
-  const lvPct = Math.round((lvXp / 500) * 100);
-  const verified = h.filter((x) => x.ok).length;
+  const lvPct = Math.round(((xp % 500) / 500) * 100);
   const dueUrgent = due.filter((x) => x.miss?.conf === 2).length;
   const byMap = new Map(by.map((x) => [x.t, x]));
   const topicState = topics.map((_, i) => {
@@ -3476,25 +3459,21 @@ function home() {
       .map((ti) => ({ name: topics[ti], t: ti, stat: undefined })),
   ].slice(0, 5);
 
-  const modeMeta = ["64 cases", "6 pipelines", "Live probe", "Calibration"];
+  const modeBlurbs = [
+    "Spot flaws and explain why",
+    "Find the first broken step",
+    "Defend under Socratic probes",
+    "Test confidence on claims",
+  ];
   const caseId = String((nextQ.id ?? 0) + 1).padStart(2, "0");
 
   return (
     <div className="home-grid home-reveal">
       <div className="home-feed">
         <div className="home-header">
-          <div>
-            <h1>
-              {greetingTime()}, {greetingName()}
-            </h1>
-            <p>
-              {L(
-                "Pick a claim, find the flaw, and defend your call.",
-                "एक दावा चुनें, गलती पकड़ें और कारण साबित करें।",
-                "Ek claim chuno, galti pakdo aur apna reason prove karo.",
-              )}
-            </p>
-          </div>
+          <h1>
+            {greetingTime()}, {greetingName()}
+          </h1>
           <div className="home-cta-row">
             <button
               className="primary"
@@ -3509,28 +3488,13 @@ function home() {
             <button onClick={daily}>
               <Zap /> Daily 5
             </button>
-            <button
-              className="home-demo-btn"
-              onClick={() => start(0, "Demo", bank.slice(0, 2))}
-            >
-              <Play /> 60s demo
-            </button>
           </div>
         </div>
 
-        <section className="home-telemetry" aria-label="Workspace telemetry">
+        <section className="home-telemetry" aria-label="Progress summary">
           <div className="tele-cell">
             <span className="tele-label">Accuracy</span>
             <div className="tele-value">{h.length ? `${acc}%` : "—"}</div>
-            <div className="tele-sub">
-              {h.length ? `${verified}/${h.length} verified` : "No checks yet"}
-            </div>
-            <div className="tele-track" aria-hidden="true">
-              <i
-                className="is-good"
-                style={{ width: h.length ? `${acc}%` : "0%" }}
-              />
-            </div>
           </div>
 
           <button
@@ -3546,7 +3510,6 @@ function home() {
               {master}
               <small>/16</small>
             </div>
-            <div className="tele-sub">{by.length} topics explored</div>
             <div className="topic-pips" aria-hidden="true">
               {topicState.map((st, idx) => (
                 <i
@@ -3563,28 +3526,14 @@ function home() {
             className="tele-cell is-btn"
             onClick={() => go("Notebook")}
           >
-            <span className="tele-label">Due review</span>
+            <span className="tele-label">Due</span>
             <div className="tele-value">
               {due.length}
-              <small>/{queue.length}</small>
+              {queue.length > 0 && <small>/{queue.length}</small>}
             </div>
-            <div className={"tele-sub" + (dueUrgent ? " is-bad" : "")}>
-              {dueUrgent
-                ? `${dueUrgent} overconfident`
-                : queue.length
-                  ? `${queue.length} queued`
-                  : "Queue clear"}
-            </div>
-            <div className="tele-track" aria-hidden="true">
-              <i
-                className={dueUrgent ? "is-bad" : "is-ink"}
-                style={{
-                  width: queue.length
-                    ? `${Math.round((due.length / queue.length) * 100)}%`
-                    : "0%",
-                }}
-              />
-            </div>
+            {dueUrgent > 0 && (
+              <div className="tele-sub is-bad">{dueUrgent} overconfident</div>
+            )}
           </button>
 
           <button
@@ -3616,7 +3565,7 @@ function home() {
               render();
             }}
           >
-            Focus <span>{due.length || queue.length || 4}</span>
+            Focus
           </button>
           <button
             role="tab"
@@ -3659,14 +3608,11 @@ function home() {
               <span className="specimen-wedge" aria-hidden="true" />
               <div className="specimen-head">
                 <div className="specimen-id-row">
-                  <span className="specimen-id">CASE #{caseId}</span>
                   <span className="specimen-topic">{topics[t]}</span>
-                  <span className="specimen-sep" aria-hidden="true">/</span>
+                  <span className="specimen-sep" aria-hidden="true">·</span>
                   <span>{levels[nextQ.d]}</span>
                 </div>
-                <span className="specimen-track">
-                  {subject(t)} · {nextQ.kind}
-                </span>
+                <span className="specimen-id">#{caseId}</span>
               </div>
               <div className="specimen-body">
                 <h2>{nextQ.ask}</h2>
@@ -3702,20 +3648,6 @@ function home() {
                   </button>
                 </div>
               </div>
-              <div className="specimen-rubric">
-                <div className="rubric-bar" aria-hidden="true">
-                  <i style={{ width: "30%" }} className="is-r1" />
-                  <i style={{ width: "35%" }} className="is-r2" />
-                  <i style={{ width: "25%" }} className="is-r3" />
-                  <i style={{ width: "10%" }} className="is-r4" />
-                </div>
-                <div className="rubric-legend">
-                  <span>Detection 30</span>
-                  <span className="is-key">Reasoning 35</span>
-                  <span>Correction 25</span>
-                  <span>Clarity 10</span>
-                </div>
-              </div>
             </article>
 
             <div className="mode-matrix" aria-label="Practice modes">
@@ -3730,15 +3662,14 @@ function home() {
                       go("Practice");
                     }}
                   >
-                    <div className="mode-cell-top">
-                      <span className="mode-icon-box" aria-hidden="true">
-                        <Icon />
-                      </span>
-                      <span className="mode-meta">{modeMeta[i]}</span>
-                      <ArrowUpRight className="mode-arrow" aria-hidden="true" />
+                    <span className="mode-icon-box" aria-hidden="true">
+                      <Icon />
+                    </span>
+                    <div className="mode-cell-copy">
+                      <strong>{modeLabel(i)}</strong>
+                      <p>{modeBlurbs[i]}</p>
                     </div>
-                    <strong>{modeLabel(i)}</strong>
-                    <p>{modeSummaries[i]}</p>
+                    <ArrowUpRight className="mode-arrow" aria-hidden="true" />
                   </button>
                 );
               })}
@@ -3778,45 +3709,33 @@ function home() {
                           <div className="log-body">
                             <div className="log-meta-line">
                               <strong>{topicOf(x.q)}</strong>
-                              <span>{modeLabel(x.m ?? 0)}</span>
                               {slip && (
-                                <em className="log-slip">High-conf slip</em>
+                                <em className="log-slip">Overconfident</em>
                               )}
                             </div>
                             <p>{x.shown?.ask}</p>
                           </div>
-                          <div className="log-right">
-                            <span
-                              className={
-                                "log-score-num " +
-                                (x.ok ? "is-good" : "is-bad")
-                              }
-                            >
-                              {x.score}
-                              <small>/100</small>
-                            </span>
-                            <span className="log-mini-bar" aria-hidden="true">
-                              <i
-                                className={x.ok ? "is-good" : "is-bad"}
-                                style={{ width: Math.max(6, x.score) + "%" }}
-                              />
-                            </span>
-                          </div>
+                          <span
+                            className={
+                              "log-score-num " +
+                              (x.ok ? "is-good" : "is-bad")
+                            }
+                          >
+                            {x.score}
+                            <small>/100</small>
+                          </span>
                         </button>
                       );
                     })}
                 </div>
               ) : (
                 <div className="empty-line">
-                  <span>
-                    No checks logged yet. Open the case above or run the
-                    60-second demo to generate your first scored proof report.
-                  </span>
+                  <span>No checks logged yet.</span>
                   <button
                     className="link-btn"
                     onClick={() => start(0, "Demo", bank.slice(0, 2))}
                   >
-                    Run demo <ArrowRight />
+                    Try 60s demo <ArrowRight />
                   </button>
                 </div>
               )}
@@ -3833,16 +3752,12 @@ function home() {
                 }))
                 .filter((x) => subject(x.i) === trackName);
               const doneCount = items.filter((x) => x.stat).length;
-              const masteredCount = items.filter(
-                (x) => x.stat && x.stat.rate >= 80 && x.stat.n >= 2,
-              ).length;
               return (
                 <div className="topic-group" key={trackName}>
                   <div className="topic-group-head">
                     <h4>{trackName}</h4>
                     <span className="topic-group-meta">
-                      {doneCount}/{items.length} explored
-                      {masteredCount ? ` · ${masteredCount} mastered` : ""}
+                      {doneCount}/{items.length}
                     </span>
                   </div>
                   <div className="topic-table">
@@ -3867,7 +3782,7 @@ function home() {
                         >
                           <span className="topic-name">{name}</span>
                           <span className="topic-meta">
-                            {stat ? `${stat.rate}% · ${stat.n}x` : "4 cases"}
+                            {stat ? `${stat.rate}%` : "4 cases"}
                           </span>
                           <span className="topic-bar" aria-hidden="true">
                             <i
@@ -3890,20 +3805,7 @@ function home() {
         <div className="rail-block">
           <div className="rail-head">
             <h4>This week</h4>
-            <span className="rail-pill">
-              {streak}d streak
-            </span>
-          </div>
-          <div className="rail-metric-row">
-            <div className="rail-xp">{weekTotal}</div>
-            <div className="rail-metric-cap">
-              <strong>checks logged</strong>
-              <span>
-                {todayCount
-                  ? `${todayCount} today`
-                  : "Start one today"}
-              </span>
-            </div>
+            <small>{weekTotal} checks</small>
           </div>
           <div className="week-bars" aria-label="Weekly activity">
             {labels.map((lbl, idx) => (
@@ -3931,31 +3833,27 @@ function home() {
           </div>
         </div>
 
-        <div className="rail-block">
-          <div className="rail-head">
-            <h4>Calibration</h4>
-            <small className={highConfMisses ? "is-bad" : ""}>
-              {highConfMisses
-                ? `${highConfMisses} slip${highConfMisses === 1 ? "" : "s"}`
-                : "Confidence"}
-            </small>
-          </div>
-          {hasCalib ? (
+        {hasCalib && (
+          <div className="rail-block">
+            <div className="rail-head">
+              <h4>Calibration</h4>
+              {highConfMisses > 0 && (
+                <small className="is-bad">
+                  {highConfMisses} slip{highConfMisses === 1 ? "" : "s"}
+                </small>
+              )}
+            </div>
             <div className="calib-rows">
               {calibBuckets.map((b) => (
                 <div className="calib-row" key={b.label}>
                   <div className="calib-row-head">
                     <span>{b.label}</span>
-                    <b>{b.n ? `${b.rate}% · ${b.n}x` : "—"}</b>
+                    <b>{b.n ? `${b.rate}%` : "—"}</b>
                   </div>
                   <div className="calib-track" aria-hidden="true">
                     <i
                       className={
-                        b.overconfident
-                          ? "is-bad"
-                          : b.n
-                            ? "is-good"
-                            : ""
+                        b.overconfident ? "is-bad" : b.n ? "is-good" : ""
                       }
                       style={{ width: b.n ? `${b.rate}%` : "0%" }}
                     />
@@ -3967,26 +3865,12 @@ function home() {
                 </div>
               ))}
             </div>
-          ) : (
-            <p className="rail-empty">
-              Complete a Trust or Doubt check to compare stated confidence
-              against real accuracy.
-            </p>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="rail-block">
           <div className="rail-head">
-            <h4>{by.length ? "Focus queue" : "Suggested topics"}</h4>
-            <button
-              className="link-btn"
-              onClick={() => {
-                homeTab = "topics";
-                render();
-              }}
-            >
-              All 16
-            </button>
+            <h4>{by.length ? "Focus queue" : "Jump to topic"}</h4>
           </div>
           <div className="focus-list">
             {focusQueue.map((qt) => {
@@ -4011,36 +3895,22 @@ function home() {
                 >
                   <div className="focus-row-top">
                     <span>{qt.name}</span>
-                    <small>{qt.stat ? `${rate}%` : "New"}</small>
+                    {qt.stat ? (
+                      <small>{rate}%</small>
+                    ) : (
+                      <ChevronRight aria-hidden="true" />
+                    )}
                   </div>
-                  <span className="focus-bar" aria-hidden="true">
-                    <i className={tone} style={{ width: `${rate}%` }} />
-                  </span>
+                  {qt.stat && (
+                    <span className="focus-bar" aria-hidden="true">
+                      <i className={tone} style={{ width: `${rate}%` }} />
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
         </div>
-
-        <button
-          type="button"
-          className="rail-engine"
-          onClick={() => go("Settings")}
-        >
-          <div>
-            <strong>Sarvam AI</strong>
-            <span>
-              {quotaLoading && !getByok()
-                ? "Checking quota…"
-                : getByok()
-                  ? "BYOK active"
-                  : hosted && dailyLimit
-                    ? `${dailyRemaining}/${dailyLimit} calls left`
-                    : "Configure key"}
-            </span>
-          </div>
-          <ChevronRight aria-hidden="true" />
-        </button>
       </aside>
     </div>
   );
