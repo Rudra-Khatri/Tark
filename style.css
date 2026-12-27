@@ -1705,7 +1705,12 @@ main.is-auth > fieldset {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 64px;
-  align-items: start;
+  align-items: stretch;
+}
+
+.two-col-ledger > div {
+  display: flex;
+  flex-direction: column;
 }
 
 .two-col-ledger h2 {
@@ -1723,9 +1728,10 @@ main.is-auth > fieldset {
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   align-items: end;
-  height: 120px;
+  height: 132px;
+  margin-top: auto;
   padding-top: 16px;
-  border-bottom: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
 }
 
 .interval-col {
