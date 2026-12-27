@@ -4300,7 +4300,11 @@ function render() {
     <>
       {land && (
         <header
-          className={"site-header" + (authBooting ? " is-scanning" : "")}
+          className={
+            "site-header" +
+            (authBooting ? " is-scanning" : "") +
+            (headerDetached ? " is-detached" : "")
+          }
           inert={!!busy}
         >
           <div className="site-header-inner">
@@ -4342,7 +4346,13 @@ function render() {
         </main>
       ) : inDemo ? (
         <div className="demo-shell">
-          <header className="site-header demo-header" inert={!!busy}>
+          <header
+            className={
+              "site-header demo-header" +
+              (headerDetached ? " is-detached" : "")
+            }
+            inert={!!busy}
+          >
             <div className="demo-header-inner">
               <div className="demo-brand">
                 <button className="brand-btn" onClick={() => exitDemo()}>
@@ -4569,6 +4579,20 @@ function render() {
   }
 }
 
+let headerDetached = false;
+function syncHeaderDetach() {
+  const y = window.scrollY || 0;
+  const next = headerDetached ? y > 6 : y > 20;
+  if (next !== headerDetached) {
+    headerDetached = next;
+    document
+      .querySelectorAll(".site-header")
+      .forEach((el) => el.classList.toggle("is-detached", next));
+  }
+}
+
+window.addEventListener("scroll", syncHeaderDetach, { passive: true });
+window.addEventListener("resize", syncHeaderDetach, { passive: true });
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && showSignOut) {
     showSignOut = false;
@@ -4576,6 +4600,7 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
+syncHeaderDetach();
 render();
 
 const bootUnlock = setTimeout(() => {
