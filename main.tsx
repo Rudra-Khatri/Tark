@@ -600,6 +600,14 @@ function choose(t: number, d: number, skip = -1) {
     )[0];
 }
 
+function exitDemo(dest?: string) {
+  const target =
+    dest || (g?.demoFrom === "Home" && userEmail ? "Home" : "landing");
+  g = null;
+  if (target === "Auth") openAuth("register");
+  else go(target);
+}
+
 function start(m = mode, kind = "Practice", qs: Q[] = []) {
   mode = m;
   if (m === 3 && !qs.length) {
@@ -608,7 +616,8 @@ function start(m = mode, kind = "Practice", qs: Q[] = []) {
       bank.find((q) => q.t !== p.t && subject(q.t) === subjects[p.subject])!,
     );
   }
-  g = { m, kind, qs, results: [], d: p.d, total: qs.length || 3 };
+  const demoFrom = screenName === "Home" && userEmail ? "Home" : "landing";
+  g = { m, kind, qs, results: [], d: p.d, total: qs.length || 3, demoFrom };
   next();
 }
 
@@ -2147,10 +2156,32 @@ function report() {
           </div>
         ))}
         <div className="row" style={{ marginTop: 22 }}>
-          <button className="primary" onClick={() => go("Home")}>
-            Home <ArrowRight />
-          </button>
-          <button onClick={() => go("Memory")}>Things You Taught Tark</button>
+          {g.kind === "Demo" ? (
+            <>
+              {userEmail ? (
+                <button className="primary" onClick={() => exitDemo("Home")}>
+                  Go to dashboard <ArrowRight />
+                </button>
+              ) : (
+                <button className="primary" onClick={() => exitDemo("Auth")}>
+                  Create free account <ArrowRight />
+                </button>
+              )}
+              <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
+                Replay demo
+              </button>
+              <button className="ghost-btn" onClick={() => exitDemo("landing")}>
+                Back to Tark
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="primary" onClick={() => go("Home")}>
+                Home <ArrowRight />
+              </button>
+              <button onClick={() => go("Memory")}>Things You Taught Tark</button>
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -3554,6 +3585,8 @@ function render() {
   const land = screenName === "landing";
   const isAuth = screenName === "Auth";
   const isHome = screenName === "Home";
+  const inDemo =
+    g?.kind === "Demo" && ["game", "result", "report"].includes(screenName);
   const content = (
     {
       landing,
@@ -3614,6 +3647,60 @@ function render() {
         <main className={isAuth ? "is-auth" : "is-landing"}>
           <fieldset disabled={!!busy}>{content()}</fieldset>
         </main>
+      ) : inDemo ? (
+        <div className="demo-shell">
+          <header className="site-header demo-header" inert={!!busy}>
+            <div className="demo-header-inner">
+              <div className="demo-brand">
+                <button className="brand-btn" onClick={() => exitDemo()}>
+                  <TarkLogo size={24} />
+                  <span>Tark</span>
+                </button>
+                <span className="demo-sep" aria-hidden="true">/</span>
+                <small className="demo-label">{L("60s demo", "60-सेकंड डेमो", "60s demo")}</small>
+              </div>
+              <div className="site-nav-tools">
+                <button
+                  className="icon-btn"
+                  title={p.mute ? "Unmute" : "Mute"}
+                  aria-label="Mute"
+                  onClick={() => {
+                    stop();
+                    p.mute = !p.mute;
+                    save();
+                    render();
+                  }}
+                >
+                  {p.mute ? <VolumeX /> : <Volume2 />}
+                </button>
+                <button
+                  className="icon-btn"
+                  aria-label="Switch theme"
+                  onClick={() => {
+                    p.light = !p.light;
+                    save();
+                    render();
+                  }}
+                >
+                  {p.light ? <Moon /> : <Sun />}
+                </button>
+                <button className="ghost-btn demo-exit" onClick={() => exitDemo()}>
+                  {L("Exit demo", "डेमो बंद करें", "Demo band karo")}
+                  <X />
+                </button>
+              </div>
+            </div>
+          </header>
+          <main className="demo-main">
+            <fieldset disabled={!!busy}>{content()}</fieldset>
+          </main>
+          <footer className="app-footer">
+            <div className="footer-credit">
+              <span>Powered by</span>
+              <SarvamLogo />
+            </div>
+          </footer>
+        </div>
       ) : (
         <div className="app-shell">
           <div className="mobile-bar">
