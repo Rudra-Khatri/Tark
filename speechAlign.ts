@@ -235,6 +235,7 @@ export function stopHighlightLoop() {
   }
   activeScope = "";
   if (typeof document === "undefined") return;
+  document.documentElement.removeAttribute("data-sw-reading");
   document
     .querySelectorAll(".sw-word.is-active, .sw-word.is-spoken, .sw-cue-active")
     .forEach((el) => {
@@ -251,6 +252,9 @@ export function startHighlightLoop(
   stopHighlightLoop();
   if (!plan.words.length && !plan.cues.length) return;
   activeScope = scope;
+  if (typeof document !== "undefined") {
+    document.documentElement.setAttribute("data-sw-reading", scope);
+  }
 
   let lastActiveWord = "";
   const wordState = new Map<string, number>(); // 0 pending, 1 active, 2 spoken
