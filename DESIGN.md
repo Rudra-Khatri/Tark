@@ -1,38 +1,40 @@
 # Design System — Tark
 
-Daylight Studio Paper (default) and Anodized Graphite (dark toggle). Grounded in a precision ML proof bench: open paper ground, crisp single-axis hairlines, razor carbon ink, and one decisive Signal Emerald accent paired with semantic proof-red and verified-emerald.
+Warm alabaster paper outer frame (`#f6f6f3`) with a pure-white rounded inset workspace sheet (`#ffffff`) and Anodized Graphite dark mode (`#0e100f` / `#161918`). Grounded in a calm editorial ML review studio: generous breathing room, whisper hairlines, literary serif headlines paired with crisp grotesk UI text, rounded tactile pills, and one restrained botanical emerald accent (`#0d6e4c` / `#45c28e`).
 
 ## Tokens (`style.css`)
 
 | Role | Light (default) | Dark (`.dark`) |
 | --- | --- | --- |
-| `--canvas` | `#f7f7f4` | `#0e1014` |
-| `--surface` | `#ffffff` | `#15181e` |
-| `--surface-subtle` | `#efefea` | `#1c2028` |
-| `--ink` | `#101114` | `#f2f3f5` |
-| `--ink-2` | `#4a4d57` | `#a5aab5` |
-| `--ink-3` | `#595d68` | `#8d93a1` |
-| `--line` | `#e2e3dc` | `#232730` |
-| `--line-strong` | `#c5c7be` | `#343a47` |
-| `--accent` | `#087f4f` | `#37c985` |
-| `--good` | `#0b7a4b` | `#37b97e` |
-| `--bad` | `#c82824` | `#f0645c` |
+| `--rail-bg` / `--canvas` | `#f6f6f3` | `#0e100f` |
+| `--surface` | `#ffffff` | `#161918` |
+| `--stone` | `#efefea` | `#1e2220` |
+| `--ink` | `#181816` | `#f1f1ec` |
+| `--ink-2` | `#5c5c56` | `#a4a7a1` |
+| `--ink-3` | `#787870` | `#7d817b` |
+| `--line` | `rgba(24, 24, 22, 0.08)` | `rgba(241, 241, 236, 0.08)` |
+| `--line-strong` | `rgba(24, 24, 22, 0.14)` | `rgba(241, 241, 236, 0.15)` |
+| `--accent` | `#0d6e4c` | `#45c28e` |
+| `--good` | `#0d6e4c` | `#45c28e` |
+| `--bad` | `#b8322a` | `#ec7066` |
 
 ## Typography
 
 Self-hosted via `@fontsource-variable/*` to comply with strict CSP (`font-src 'self' data:`):
-- Display & UI: `Schibsted Grotesk Variable` with `Noto Sans Devanagari Variable` fallback for Hindi.
+- Display headings & editorial voice: `Newsreader Variable` (weight ~420, italic emerald emphasis where appropriate), falling back to `Noto Sans Devanagari Variable` for Hindi.
+- UI & reading prose: `Schibsted Grotesk Variable` with `Noto Sans Devanagari Variable` fallback.
 - Code & tabular metrics only: `Geist Mono Variable` (`font-variant-numeric: tabular-nums`).
 
 ## Assets
 
-- `LossSurface.tsx` draws the emerald loss landscape on the landing page and the desktop account panel. The light account panel reverses the mesh to white on emerald.
-- `TarkLogo.tsx` — geometric sliced-T brand mark (`--logo-a` carbon/white, `--logo-b` emerald).
+- `TarkIcons.tsx` — custom 24×24 duotone/monoline navigation and mode icons (`IconHome`, `IconPractice`, `IconNotebook`, `IconMemory`, `IconNotes`, `IconProgress`, `IconPanel`, `IconModeDot`).
+- `LossSurface.tsx` — interactive emerald loss landscape on the landing page and desktop account panel.
+- `TarkLogo.tsx` — geometric sliced-T brand mark (`--logo-a` charcoal/off-white, `--logo-b` emerald).
 - `Tark.tsx` — geometric calibration reticle status mark (`confident`, `confused`, `listening`, `speaking`, `thinking`, `learning`, `celebrating`).
 
 ## Layout & Rules
 
-- No card-itus: prefer open canvas spacing and single-axis `1px solid var(--line)` hairlines; reserve bordered surfaces for true optical sheets, active challenges, modals, and forms.
-- The hero pairs a two-line headline with the loss landscape. The interactive code example immediately below starts with the answer hidden. Account screens prioritize the form and hide the illustration at 860px and below.
-- App shell uses a `228px` sticky left sidebar on desktop collapsing to a `60px` bottom dock + slim mobile top bar below `820px`.
+- Authenticated app shell uses a dual-rail frame on desktop (`56px` slim icon rail + collapsible `228px` secondary sidebar) bordering a rounded inset `.app-sheet` (`border-radius: 16px`). Below `820px`, it collapses cleanly into a slim top bar and a `60px` fixed bottom dock.
+- Home centers a Newsreader serif heading over a layered warm-stone outer tray (`border-radius: 24px`) wrapping a pure-white rounded card (`border-radius: 19px`) with mode pill tabs, quick note/voice tools, `Daily 5`, and a circular arrow-up launch button, followed by a calm 2-column `Topics` / `Recent` index.
+- Primary landing, close-band, and account CTAs use tactile rounded pills (`border-radius: 9999px`) without gimmicky text overlays.
 - Respect `prefers-reduced-motion` and the in-app `.still` toggle.

@@ -366,7 +366,6 @@ export function Tutorial({
   if (mode === "invite") {
     return (
       <aside className="tour-invite" role="dialog" aria-labelledby="invite-title">
-        <span className="hud-wedge" aria-hidden="true" />
         <div className="tour-invite-top">
           <div className="tour-invite-brand">
             <TarkLogo size={18} />
@@ -436,7 +435,6 @@ export function Tutorial({
       </div>
 
       <div className={"tour-hud" + (dockTop ? " is-top" : "")}>
-        <span className="hud-wedge" aria-hidden="true" />
         <div className="hud-rail" aria-hidden="true">
           <i style={{ transform: `scaleX(${pct / 100})` }} />
         </div>

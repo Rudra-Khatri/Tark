@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import {
   ArrowRight,
-  ArrowUpRight,
+  ArrowUp,
+  Paperclip,
   Play,
   Languages,
   Sun,
@@ -11,8 +12,6 @@ import {
   Settings,
   Brain,
   ScanSearch,
-  ChartNoAxesColumn,
-  NotebookPen,
   Upload,
   Mic,
   Square,
@@ -24,26 +23,36 @@ import {
   GraduationCap,
   Layers,
   ShieldQuestion,
-  House,
-  ChevronRight,
+  Compass,
   RotateCcw,
-  Target,
   Eye,
   EyeOff,
   Loader2,
   Zap,
+  Plus,
 } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/newsreader/wght-italic.css";
 import "@fontsource-variable/schibsted-grotesk";
 import "@fontsource-variable/noto-sans-devanagari";
 import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { Tark } from "./Tark";
 import { LossSurface } from "./LossSurface";
-import { ProofLoupe } from "./ProofLoupe";
 import { Tutorial } from "./Tutorial";
 import { TarkLogo } from "./TarkLogo";
+import {
+  IconHome,
+  IconPractice,
+  IconNotebook,
+  IconMemory,
+  IconNotes,
+  IconProgress,
+  IconPanel,
+  IconModeDot,
+} from "./TarkIcons";
 import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
 import { Q, api, broken, mean, modes, pipelineCount, getByok, setByok, onQuota } from "./engine";
@@ -173,6 +182,8 @@ let authCooldown = 0;
 let authTimer: any = null;
 let showSignOut = false;
 let tourMode: "invite" | "active" | null = null;
+let sbCollapsed = false;
+let homeMode = 0;
 let byokDraft = "";
 
 const L = (en: string, hi: string, mix = en) => [en, hi, mix][p.lang];
@@ -1397,37 +1408,34 @@ function landing() {
               {p.lang === 1 ? (
                 <>
                   <span className="hero-line">
-                    <span>
-                      <ProofLoupe word="गलती" restX={0.5} restY={0.56} reduceMotion={p.motion} />{" "}
-                      पकड़कर
-                    </span>
+                    <span>गलती पकड़कर</span>
                   </span>
                   <span className="hero-line is-second">
-                    <span>ML सीखें।</span>
+                    <span>
+                      <em>ML सीखें।</em>
+                    </span>
                   </span>
                 </>
               ) : p.lang === 2 ? (
                 <>
                   <span className="hero-line">
-                    <span>
-                      <ProofLoupe word="Galti" restX={0.52} restY={0.55} reduceMotion={p.motion} />{" "}
-                      pakad kar
-                    </span>
+                    <span>Galti pakad kar</span>
                   </span>
                   <span className="hero-line is-second">
-                    <span>ML seekho.</span>
+                    <span>
+                      <em>ML seekho.</em>
+                    </span>
                   </span>
                 </>
               ) : (
                 <>
                   <span className="hero-line">
-                    <span>
-                      Learn ML by{" "}
-                      <ProofLoupe word="finding" restX={0.52} restY={0.55} reduceMotion={p.motion} />
-                    </span>
+                    <span>Learn ML by finding</span>
                   </span>
                   <span className="hero-line is-second">
-                    <span>real errors.</span>
+                    <span>
+                      <em>real errors.</em>
+                    </span>
                   </span>
                 </>
               )}
@@ -1444,60 +1452,25 @@ function landing() {
                 calibCta("hero")
               ) : (
                 <button
-                  className="hero-key"
+                  className="pill-pri"
                   onClick={() =>
                     userEmail
                       ? go(p.setup ? "Home" : "Welcome")
                       : openAuth("register")
                   }
                 >
-                  <span className="hero-key-plate" aria-hidden="true">
-                    <span className="hero-key-base" />
-                    <span className="hero-key-flood" />
-                    <span className="hero-key-wedge" />
-                  </span>
-                  <span className="hero-key-inner">
-                    <span className="hero-key-label">
-                      {userEmail
-                        ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
-                        : L("Start learning", "सीखना शुरू करें", "Shuru karo")}
-                    </span>
-                    <span className="hero-key-glyph" aria-hidden="true">
-                      <svg viewBox="0 0 14 14" width="13" height="13" fill="none">
-                        <path
-                          d="M2 12L12 2M5 2h7v7"
-                          stroke="currentColor"
-                          strokeWidth="1.9"
-                          strokeLinecap="square"
-                        />
-                      </svg>
-                    </span>
-                  </span>
+                  {userEmail
+                    ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
+                    : L("Create account", "अकाउंट बनाएँ", "Account banao")}
+                  <ArrowRight />
                 </button>
               )}
               <button
-                className="hero-gate"
+                className="pill-sec"
                 onClick={() => start(0, "Demo", bank.slice(0, 2))}
               >
-                <span className="hero-gate-bg" aria-hidden="true">
-                  <span className="hero-gate-scan" />
-                </span>
-                <span className="hero-gate-frame" aria-hidden="true" />
-                <span className="hero-gate-bars" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <span className="hero-gate-label">
-                  <span className="hero-gate-text">
-                    {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
-                  </span>
-                  <span className="hero-gate-text is-hover" aria-hidden="true">
-                    {L("Try 60-second demo", "60-सेकंड डेमो", "60s demo")}
-                  </span>
-                </span>
-                <span className="hero-gate-scrub" aria-hidden="true" />
+                <Play />
+                {L("Try a quick demo", "छोटा डेमो देखें", "Quick demo dekho")}
               </button>
             </div>
           </div>
@@ -3355,61 +3328,27 @@ function picker() {
 function homeSkeleton() {
   return (
     <div
-      className="home-canvas"
+      className="home-sheet-inner"
       role="status"
       aria-busy="true"
       aria-label="Loading dashboard"
     >
-      <div className="home-top">
-        <div>
-          <span className="skel skel-title" style={{ width: 250, height: 34 }} />
-          <span
-            className="skel skel-sub skel-d1"
-            style={{ width: 210, height: 13, marginTop: 10 }}
-          />
-        </div>
-        <span className="skel skel-btn-sm skel-d1" style={{ width: 96 }} />
-      </div>
-
-      <article className="home-stage is-skel" aria-hidden="true">
-        <div className="stage-meta">
-          <span className="skel skel-stage-bar" style={{ width: 148 }} />
-          <span className="skel skel-stage-bar skel-d1" style={{ width: 32 }} />
-        </div>
+      <div className="composer-center">
         <span
-          className="skel skel-stage-bar skel-d1"
-          style={{ width: "78%", height: 28, marginTop: 18 }}
+          className="skel"
+          style={{
+            width: 300,
+            height: 42,
+            borderRadius: 10,
+            margin: "0 auto 28px",
+          }}
         />
-        <span
-          className="skel skel-stage-bar skel-d2"
-          style={{ width: "52%", height: 28, marginTop: 8 }}
-        />
-        <span
-          className="skel skel-stage-bar skel-d2"
-          style={{ width: "62%", height: 16, marginTop: 20 }}
-        />
-        <div className="stage-actions" style={{ marginTop: 28 }}>
-          <span
-            className="skel skel-stage-bar skel-d3"
-            style={{ width: 184, height: 42, borderRadius: 6 }}
-          />
-        </div>
-      </article>
-
-      <div className="home-modes" aria-hidden="true">
-        {[0, 1, 2, 3].map((i) => (
-          <div className="mode-item" key={i}>
-            <span className={"skel skel-icon skel-d" + i} />
-            <span
-              className={"skel skel-mode-lbl skel-d" + i}
-              style={{ marginTop: 6, width: "64%" }}
-            />
-            <span
-              className={"skel skel-mode-sub skel-d" + i}
-              style={{ width: "80%" }}
-            />
+        <div className="composer-tray is-skel" aria-hidden="true">
+          <div className="composer-card" style={{ minHeight: 146 }}>
+            <span className="skel skel-q1" style={{ width: "86%" }} />
+            <span className="skel skel-q2 skel-d1" style={{ width: "54%" }} />
           </div>
-        ))}
+        </div>
       </div>
     </div>
   );
@@ -3423,171 +3362,178 @@ function home() {
   const h = history();
   const t = by.at(-1)?.t ?? p.t;
   const nextQ = choose(t, p.d);
-  const { streak, todayIdx, labels, counts, max } = streakAndWeek();
+  const { streak } = streakAndWeek();
   const byMap = new Map(by.map((x) => [x.t, x]));
-  const caseId = String((nextQ.id ?? 0) + 1).padStart(2, "0");
-  const modeHints = [
-    "Check claims and explain why",
-    "Find the first broken step",
-    "Explain and answer follow-ups",
-    "Measure confidence calibration",
-  ];
   const activeTab = h.length === 0 ? "topics" : homeTab;
+  const previewText =
+    homeMode === 1
+      ? L(
+          `Find the first incorrect step across ${pipelineCount} PyTorch and data pipelines.`,
+          `${pipelineCount} PyTorch और डेटा पाइपलाइन में पहला गलत चरण ढूँढें।`,
+          `${pipelineCount} PyTorch aur data pipelines mein pehla galat step dhundo.`,
+        )
+      : nextQ.ask;
+
+  const launchActive = () => {
+    p.t = t;
+    mode = homeMode;
+    if (homeMode === 0) {
+      start(0, "Practice", [
+        nextQ,
+        ...bank.filter((x) => x.t === t && x.id !== nextQ.id).slice(0, 2),
+      ]);
+    } else {
+      start(homeMode);
+    }
+  };
 
   return (
-    <div className="home-canvas home-reveal">
-      <header className="home-top">
-        <div className="home-top-copy">
-          <h1>
-            {greetingTime()}, {greetingName()}
-          </h1>
-          <div className="home-pulse">
-            {h.length > 0 ? (
-              <>
-                <span>
-                  <b>{acc}%</b> accuracy
-                </span>
-                <span className="pulse-sep" aria-hidden="true">·</span>
-                <span>
-                  <b>{master}/16</b> mastered
-                </span>
-                <span className="pulse-sep" aria-hidden="true">·</span>
-                <span>
-                  <b>{streak}d</b> streak
-                </span>
-                {due.length > 0 && (
-                  <>
-                    <span className="pulse-sep" aria-hidden="true">·</span>
-                    <button
-                      type="button"
-                      className="pulse-due"
-                      onClick={() => go("Notebook")}
-                    >
-                      {due.length} due
-                    </button>
-                  </>
-                )}
-                <span className="pulse-week" aria-label="Last 7 days">
-                  {labels.map((lbl, idx) => (
-                    <i
-                      key={idx}
-                      title={`${lbl}: ${counts[idx]} check${counts[idx] === 1 ? "" : "s"}`}
-                      className={
-                        (counts[idx] ? "is-on" : "") +
-                        (idx === todayIdx ? " is-today" : "")
-                      }
-                      style={{
-                        height: counts[idx]
-                          ? `${Math.max(35, Math.round((counts[idx] / max) * 100))}%`
-                          : "22%",
-                      }}
-                    />
-                  ))}
-                </span>
-              </>
-            ) : (
-              <span>
-                <b>{bank.length}</b> ML failure cases
-                <span className="pulse-sep" aria-hidden="true">·</span>
-                <b>{pipelineCount}</b> broken pipelines
+    <div className="home-sheet-inner home-reveal">
+      <div className="composer-center">
+        <h1 className="composer-title">
+          {h.length === 0
+            ? L("What shall we check?", "आज क्या जाँचें?", "Aaj kya check karein?")
+            : L(
+                `Good ${greetingTime().replace(/^Good\s+/i, "").toLowerCase()}, ${greetingName()}.`,
+                `${greetingName()}, अभ्यास करें।`,
+                `${greetingName()}, shuru karein.`,
+              )}
+        </h1>
+
+        <div className="composer-tray" data-tour="home-stage">
+          <div className="composer-top" data-tour="home-modes">
+            <div className="composer-modes" role="tablist" aria-label="Practice mode">
+              {modes.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  role="tab"
+                  aria-selected={homeMode === i}
+                  className={
+                    "composer-mode-pill" + (homeMode === i ? " is-active" : "")
+                  }
+                  onClick={() => {
+                    homeMode = i;
+                    render();
+                  }}
+                >
+                  <IconModeDot mode={i} />
+                  <span>{modeLabel(i)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="composer-card">
+            <button
+              type="button"
+              className="composer-prompt"
+              onClick={launchActive}
+            >
+              <span className="composer-prompt-meta">
+                {homeMode === 1
+                  ? `${pipelineCount} pipelines · ${levels[p.d]}`
+                  : `${topics[t]} · ${levels[nextQ.d]}`}
               </span>
-            )}
+              <span className="composer-prompt-text">{previewText}</span>
+            </button>
+
+            <div className="composer-foot">
+              <div className="composer-tools">
+                <button
+                  type="button"
+                  className="composer-tool-icon"
+                  title="Upload notes"
+                  aria-label="Upload notes"
+                  onClick={() => go("Notes")}
+                >
+                  <Paperclip />
+                </button>
+                <button
+                  type="button"
+                  className="composer-tool-icon"
+                  title="Answer by voice"
+                  aria-label="Answer by voice"
+                  onClick={launchActive}
+                >
+                  <Mic />
+                </button>
+                <button
+                  type="button"
+                  className="composer-tool-pill"
+                  data-tour="home-daily"
+                  onClick={daily}
+                >
+                  <Zap />
+                  <span>Daily 5</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                className="composer-send"
+                aria-label="Start session"
+                title="Start session"
+                onClick={launchActive}
+              >
+                <ArrowUp />
+              </button>
+            </div>
           </div>
         </div>
-        <button
-          className="home-daily-btn"
-          data-tour="home-daily"
-          onClick={daily}
-        >
-          <Zap /> Daily 5
-        </button>
-      </header>
 
-      {g && g.results.length < g.total && (
-        <div className="resume-bar">
-          <div>
-            <strong>{g.kind}</strong>
-            <span className="resume-meta">
-              {g.results.length} / {g.total} done
-            </span>
-          </div>
-          <button
-            onClick={() =>
-              go(
-                g.results.length && g.results.at(-1).q === g.base
-                  ? "result"
-                  : "game",
-              )
-            }
-          >
-            Resume <ArrowRight />
-          </button>
-        </div>
-      )}
+        <p className="composer-caption">
+          {h.length > 0 ? (
+            <>
+              <span>{acc}% accuracy</span>
+              <span aria-hidden="true">·</span>
+              <span>{master}/16 mastered</span>
+              <span aria-hidden="true">·</span>
+              <span>{streak}d streak</span>
+              {due.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    className="caption-link"
+                    onClick={() => go("Notebook")}
+                  >
+                    {due.length} due
+                  </button>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <span>
+                {bank.length} questions · {pipelineCount} broken pipelines ·
+                English, Hindi, Hinglish
+              </span>
+            </>
+          )}
+        </p>
 
-      <article className="home-stage" data-tour="home-stage">
-        <span className="stage-wedge" aria-hidden="true" />
-        <div className="stage-inner">
-          <div className="stage-meta">
-            <span className="stage-topic">
-              <strong>{topics[t]}</strong>
-              <span aria-hidden="true"> · </span>
-              {levels[nextQ.d]}
-            </span>
-            <span className="stage-id">#{caseId}</span>
-          </div>
-          <h2>{nextQ.ask}</h2>
-          <p className="stage-claim">
-            <span aria-hidden="true">−</span>
-            <span>{nextQ.wrong}</span>
-          </p>
-          <div className="stage-actions">
+        {g && g.results.length < g.total && (
+          <div className="resume-bar" style={{ marginTop: 18, width: "100%" }}>
+            <div>
+              <strong>{g.kind}</strong>
+              <span className="resume-meta">
+                {g.results.length} / {g.total} done
+              </span>
+            </div>
             <button
-              className="stage-cta"
-              onClick={() => {
-                p.t = t;
-                start(0, "Practice", [
-                  nextQ,
-                  ...bank
-                    .filter((x) => x.t === t && x.id !== nextQ.id)
-                    .slice(0, 2),
-                ]);
-              }}
+              onClick={() =>
+                go(
+                  g.results.length && g.results.at(-1).q === g.base
+                    ? "result"
+                    : "game",
+                )
+              }
             >
-              Challenge this claim <ArrowRight />
-            </button>
-            <button
-              className="stage-secondary"
-              onClick={() => {
-                mode = 1;
-                start(1);
-              }}
-            >
-              Or debug a pipeline
+              Resume <ArrowRight />
             </button>
           </div>
-        </div>
-      </article>
-
-      <nav className="home-modes" data-tour="home-modes" aria-label="Practice modes">
-        {modes.map((_, i) => {
-          const Icon = modeIcons[i];
-          return (
-            <button
-              key={i}
-              className="mode-item"
-              onClick={() => {
-                mode = i;
-                go("Practice");
-              }}
-            >
-              <Icon aria-hidden="true" />
-              <strong>{modeLabel(i)}</strong>
-              <span>{modeHints[i]}</span>
-            </button>
-          );
-        })}
-      </nav>
+        )}
+      </div>
 
       <section className="home-index" aria-label="Curriculum and activity">
         <div className="home-tabs" role="tablist" data-tour="home-topics">
@@ -3625,7 +3571,7 @@ function home() {
                 render();
               }}
             >
-              <Play /> Take tour
+              Take tour
             </button>
           )}
           {h.length > 0 && activeTab === "recent" && (
@@ -3633,7 +3579,7 @@ function home() {
               className="home-index-link"
               onClick={() => go("Progress")}
             >
-              Full report <ArrowRight />
+              View progress <ArrowRight />
             </button>
           )}
         </div>
@@ -3661,7 +3607,7 @@ function home() {
                     <div className="log-body">
                       <div className="log-meta-line">
                         <strong>{topicOf(x.q)}</strong>
-                        {slip && <em className="log-slip">Overconfident</em>}
+                        {slip && <em className="log-slip">High confidence</em>}
                       </div>
                       <p>{x.shown?.ask}</p>
                     </div>
@@ -4059,69 +4005,13 @@ function notes() {
   );
 }
 
-function ActiveNavIcon({ name }: { name: string }) {
-  if (name === "Home") {
-    return (
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12.68 2.86a1 1 0 0 0-1.36 0l-8.1 7.42A1 1 0 0 0 3 11.02V20a2 2 0 0 0 2 2h4.25v-5.75A1.25 1.25 0 0 1 10.5 15h3a1.25 1.25 0 0 1 1.25 1.25V22H19a2 2 0 0 0 2-2v-8.98a1 1 0 0 0-.32-.74l-8-7.42Z" />
-      </svg>
-    );
-  }
-  if (name === "Practice") {
-    return (
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path
-          fillRule="evenodd"
-          clipRule="evenodd"
-          d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z"
-        />
-        <circle cx="12" cy="12" r="3.6" />
-      </svg>
-    );
-  }
-  if (name === "Notebook") {
-    return (
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path
-          fillRule="evenodd"
-          clipRule="evenodd"
-          d="M6.8 2.5A2.8 2.8 0 0 0 4 5.3v13.4a2.8 2.8 0 0 0 2.8 2.8h10.4a2.8 2.8 0 0 0 2.8-2.8V5.3a2.8 2.8 0 0 0-2.8-2.8H6.8ZM8 7.5a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1Zm0 4a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1Zm1 3a1 1 0 1 0 0 2h3.5a1 1 0 1 0 0-2H9Z"
-        />
-      </svg>
-    );
-  }
-  if (name === "Memory") {
-    return (
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M9.5 3.2A3.1 3.1 0 0 0 6.5 5.6a3 3 0 0 0-2.3 2.9c0 .4.08.78.23 1.13A3.2 3.2 0 0 0 3 12.3a3.2 3.2 0 0 0 1.4 2.65A3.1 3.1 0 0 0 7.2 19a3.1 3.1 0 0 0 4 1.65V4.05A3.1 3.1 0 0 0 9.5 3.2Z" />
-        <path d="M14.5 3.2a3.1 3.1 0 0 0-1.7.85v16.6A3.1 3.1 0 0 0 16.8 19a3.1 3.1 0 0 0 2.8-4.05A3.2 3.2 0 0 0 21 12.3a3.2 3.2 0 0 0-1.43-2.67c.15-.35.23-.73.23-1.13a3 3 0 0 0-2.3-2.9 3.1 3.1 0 0 0-3-2.4Z" />
-      </svg>
-    );
-  }
-  if (name === "Notes") {
-    return (
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12.74 3.06a1 1 0 0 0-1.48 0l-4.5 5a1 1 0 0 0 .74 1.67h2.75v4.97a1.75 1.75 0 1 0 3.5 0V9.73h2.75a1 1 0 0 0 .74-1.67l-4.5-5Z" />
-        <path d="M4.2 15.2a1.1 1.1 0 0 1 1.1 1.1v1.4a1.2 1.2 0 0 0 1.2 1.2h11a1.2 1.2 0 0 0 1.2-1.2v-1.4a1.1 1.1 0 1 1 2.2 0v1.4a3.4 3.4 0 0 1-3.4 3.4h-11a3.4 3.4 0 0 1-3.4-3.4v-1.4a1.1 1.1 0 0 1 1.1-1.1Z" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <rect x="3.8" y="12.5" width="4.2" height="8" rx="1.4" />
-      <rect x="9.9" y="3.5" width="4.2" height="17" rx="1.4" />
-      <rect x="16" y="8.2" width="4.2" height="12.3" rx="1.4" />
-    </svg>
-  );
-}
-
 const navItems: { key: string; label: string; Icon: any; hideSm?: boolean }[] = [
-  { key: "Home", label: "Home", Icon: House },
-  { key: "Practice", label: "Practice", Icon: Target },
-  { key: "Notebook", label: "Notebook", Icon: NotebookPen },
-  { key: "Memory", label: "Memory", Icon: Brain, hideSm: true },
-  { key: "Notes", label: "Notes", Icon: Upload },
-  { key: "Progress", label: "Progress", Icon: ChartNoAxesColumn },
+  { key: "Home", label: "Home", Icon: IconHome },
+  { key: "Practice", label: "Practice", Icon: IconPractice },
+  { key: "Notebook", label: "Notebook", Icon: IconNotebook },
+  { key: "Memory", label: "Memory", Icon: IconMemory, hideSm: true },
+  { key: "Notes", label: "Notes", Icon: IconNotes },
+  { key: "Progress", label: "Progress", Icon: IconProgress },
 ];
 
 let activeThemeVt: {
@@ -4138,7 +4028,7 @@ function applyTheme() {
   rootEl.classList.toggle("still", !!p.motion);
   rootEl.lang = p.lang === 1 ? "hi" : "en";
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", isDark ? "#0e1014" : "#f7f7f4");
+  if (meta) meta.setAttribute("content", isDark ? "#0e100f" : "#f6f6f3");
 }
 
 function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
@@ -4372,7 +4262,7 @@ function render() {
           </footer>
         </div>
       ) : (
-        <div className="app-shell">
+        <div className={"app-shell" + (sbCollapsed ? " is-collapsed" : "")}>
           <div className="mobile-bar">
             <button className="brand-btn" onClick={() => go("landing")}>
               <TarkLogo size={22} />
@@ -4390,13 +4280,71 @@ function render() {
             </div>
           </div>
 
+          <aside className="icon-rail" aria-label="Workspace navigation">
+            <button
+              className="rail-logo"
+              title="Tark"
+              aria-label="Tark landing"
+              onClick={() => go("landing")}
+            >
+              <TarkLogo size={20} />
+            </button>
+            <div className="rail-nav">
+              {navItems.map(({ key, label, Icon }) => {
+                const active = key === screenName;
+                return (
+                  <button
+                    key={key}
+                    className={"rail-btn" + (active ? " is-active" : "")}
+                    title={label}
+                    aria-label={label}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => go(key)}
+                  >
+                    <Icon active={active} />
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              className="rail-avatar"
+              title={userEmail || "Guest — sign in"}
+              aria-label={userEmail || "Account"}
+              onClick={() => (userEmail ? go("Settings") : openAuth("signin"))}
+            >
+              {initial}
+            </button>
+          </aside>
+
           <aside className="sidebar" aria-label="Primary navigation">
             <div className="sidebar-top">
-              <button className="brand-btn" onClick={() => go("landing")}>
-                <TarkLogo size={24} />
-                <span>Tark</span>
+              <button className="sb-title" onClick={() => go("Home")}>
+                Tark
+              </button>
+              <button
+                className="sb-collapse"
+                title={sbCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                aria-label={sbCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                onClick={() => {
+                  sbCollapsed = !sbCollapsed;
+                  render();
+                }}
+              >
+                <IconPanel />
               </button>
             </div>
+
+            <button
+              className="sb-new-btn"
+              onClick={() => {
+                mode = homeMode;
+                go("Practice");
+              }}
+            >
+              <Plus />
+              <span>New session</span>
+            </button>
+
             <nav className="sidebar-nav">
               {navItems.map(({ key, label, Icon, hideSm }) => {
                 const active = key === screenName;
@@ -4404,10 +4352,12 @@ function render() {
                 const dueNav = sbDue ? sbDue.length : 0;
                 const urgentNav =
                   !!sbDue && sbDue.some((x) => x.miss?.conf === 2);
+                const display =
+                  key === "Memory" ? "Corrections" : key === "Notes" ? "Study notes" : label;
                 return (
                   <button
                     key={key}
-                    aria-label={label}
+                    aria-label={display}
                     aria-current={active ? "page" : undefined}
                     className={
                       "sb-link" +
@@ -4416,21 +4366,37 @@ function render() {
                     }
                     onClick={() => go(key)}
                   >
-                    {active ? <ActiveNavIcon name={key} /> : <Icon />}
-                    <span>{label}</span>
+                    <Icon active={active} />
+                    <span>{display}</span>
                     {dueNav > 0 && (
-                      <em
-                        className={
-                          "sb-badge" + (urgentNav ? " is-bad" : "")
-                        }
-                      >
+                      <em className={"sb-badge" + (urgentNav ? " is-bad" : "")}>
                         {dueNav}
                       </em>
                     )}
                   </button>
                 );
               })}
+
+              <div className="sb-section">
+                <span className="sb-section-label">Quick topics</span>
+                {[1, 0, 8, 10].map((ti) => (
+                  <button
+                    key={ti}
+                    className="sb-topic"
+                    onClick={() => {
+                      p.t = ti;
+                      p.subject = ti < 8 ? 0 : ti < 12 ? 1 : 2;
+                      save();
+                      start(0);
+                    }}
+                  >
+                    <i aria-hidden="true" />
+                    <span>{topics[ti]}</span>
+                  </button>
+                ))}
+              </div>
             </nav>
+
             <div className="sidebar-bottom">
               {(quotaLoading || dashHolding) && !getByok() ? (
                 <div className="sb-quota" aria-hidden="true">
@@ -4444,7 +4410,7 @@ function render() {
                     <span>
                       {getByok()
                         ? "BYOK active"
-                        : `${dailyRemaining}/${dailyLimit} daily calls`}
+                        : `${dailyRemaining} / ${dailyLimit} daily calls`}
                     </span>
                     <div className="sb-quota-bar">
                       <i
@@ -4459,18 +4425,17 @@ function render() {
                   </div>
                 )
               )}
-              <div className="sb-account-row">
-                <button
-                  className="sb-account"
-                  title={userEmail || "Guest — sign in"}
-                  onClick={() =>
-                    userEmail ? go("Settings") : openAuth("signin")
-                  }
-                >
-                  <span className="sb-avatar">{initial}</span>
-                  <span className="sb-email">{userEmail || "Guest"}</span>
-                </button>
-              </div>
+              <button
+                className="sb-tour-row"
+                onClick={() => {
+                  tourMode = "active";
+                  render();
+                }}
+              >
+                <Compass />
+                <span>Guide</span>
+                {!p.tourDone && <em className="sb-new-tag">New</em>}
+              </button>
               <div className="sb-tools">
                 <button
                   className="icon-btn"
@@ -4498,15 +4463,17 @@ function render() {
             </div>
           </aside>
 
-          <main className={"app-main" + (isHome ? " is-home-main" : "")}>
-            <fieldset disabled={!!busy}>{content()}</fieldset>
-            <footer className="app-footer">
-              <div className="footer-credit">
-                <span>Powered by</span>
-                <SarvamLogo />
-              </div>
-            </footer>
-          </main>
+          <div className="app-sheet">
+            <main className={"app-main" + (isHome ? " is-home-main" : "")}>
+              <fieldset disabled={!!busy}>{content()}</fieldset>
+              <footer className="app-footer">
+                <div className="footer-credit">
+                  <span>Powered by</span>
+                  <SarvamLogo />
+                </div>
+              </footer>
+            </main>
+          </div>
         </div>
       )}
       {busy && (
