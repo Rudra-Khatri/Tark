@@ -3350,90 +3350,257 @@ function profile() {
 }
 
 function picker() {
+  const modeImgs = [
+    "/brand/mode-glitch.webp",
+    "/brand/mode-pipeline.webp",
+    "/brand/mode-teach.webp",
+    "/brand/mode-trust.webp",
+  ];
+  const pipeTags = [
+    "Data leakage",
+    "Broadcasting",
+    "Softmax overflow",
+    "Grad accumulation",
+    "Causal shift",
+    "Attention mask",
+    "Eval mode",
+    "DPO",
+    "LoRA freezing",
+  ];
+  const selectedTrack = mode === 1 ? 2 : p.subject;
   return (
-    <div className="narrow">
-      <div className="page-head">
-        <div className="practice-head-row">
-          <span className="practice-emblem-box">
-            <ModeEmblem mode={mode} size={28} />
+    <div className="studio-wrap studio-reveal" key="practice-studio">
+      <header className="studio-head">
+        <div>
+          <span className="desk-eyebrow">
+            {L("Practice studio", "अभ्यास स्टूडियो", "Practice studio")}
           </span>
-          <div>
-            <small>Practice studio</small>
-            <h2>{modeLabel(mode)}</h2>
+          <h1 className="desk-title">
+            {L("Configure session", "सत्र सेटअप", "Session setup")}
+          </h1>
+        </div>
+      </header>
+
+      <div className="studio-grid">
+        <div className="studio-main-tray" data-tour="practice-panel">
+          <div className="studio-mode-grid" role="tablist" aria-label="Practice mode">
+            {modes.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={mode === i}
+                className={
+                  "studio-mode-card is-mode-" + i + (mode === i ? " is-active" : "")
+                }
+                onClick={() => {
+                  mode = i;
+                  render();
+                }}
+              >
+                <span className="studio-mode-art" aria-hidden="true">
+                  <img src={modeImgs[i]} alt="" decoding="async" />
+                </span>
+                <span className="studio-mode-copy">
+                  <strong>{modeLabel(i)}</strong>
+                  <span>{["Claims", "Pipelines", "Dialogue", "Calibration"][i]}</span>
+                </span>
+              </button>
+            ))}
           </div>
-        </div>
-        <p>{modeSummaries[mode]}</p>
-      </div>
-      <div className="surface-panel" data-tour="practice-panel">
-        <h4>Mode</h4>
-        <div className="row" style={{ marginTop: 10 }}>
-          {modes.map((_, i) => (
-            <button
-              key={i}
-              className={mode === i ? "active" : ""}
-              aria-pressed={mode === i}
-              onClick={() => {
-                mode = i;
-                render();
-              }}
-            >
-              <IconModeDot mode={i} />
-              <span>{modeLabel(i)}</span>
-            </button>
-          ))}
-        </div>
-        {mode === 1 ? (
-          <p style={{ marginTop: 18 }}>
-            {pipelineCount} real broken pipelines covering data leakage,
-            broadcasting, softmax overflow, gradient accumulation, label shift,
-            attention masking, eval mode, DPO, and LoRA freezing.
-          </p>
-        ) : (
-          <>
-            <h4 className="field-heading">{L("Track", "ट्रैक", "Track")}</h4>
-            {chips(subjects, p.subject, (i) => {
-              p.subject = i;
-              p.t = [0, 8, 12][i];
-            })}
-            <h4 className="field-heading">{L("Topic", "अध्याय", "Topic")}</h4>
-            <div className="row">
-              {topics.map(
-                (t, i) =>
-                  subject(i) === subjects[p.subject] && (
+
+          <div className="studio-panel">
+            <div className="studio-config-zone">
+              {mode === 1 ? (
+                <div className="studio-pipe-panel">
+                  <div className="studio-section-head">
+                    <span className="studio-kicker">
+                      {L("Included scenarios", "शामिल परिदृश्य", "Included scenarios")}
+                    </span>
+                    <span className="studio-count-chip">{pipelineCount}</span>
+                  </div>
+                  <p className="studio-pipe-desc">
+                    {L(
+                      "Real broken training and inference pipelines. Identify the first faulty step and explain why it breaks.",
+                      "असली टूटी हुई ट्रेनिंग और डेटा पाइपलाइन। पहला गलत चरण पहचानें और कारण बताएँ।",
+                      "Real broken training aur inference pipelines. Pehla galat step pakdo aur reason batao.",
+                    )}
+                  </p>
+                  <div className="studio-tag-cloud">
+                    {pipeTags.map((tag) => (
+                      <span className="studio-tag" key={tag}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="studio-section">
+                    <span className="studio-kicker">{L("Track", "ट्रैक", "Track")}</span>
+                    <div className="studio-track-row">
+                      {subjects.map((sub, i) => (
+                        <button
+                          key={sub}
+                          type="button"
+                          aria-pressed={p.subject === i}
+                          className={
+                            "studio-track-btn is-t" +
+                            i +
+                            (p.subject === i ? " is-active" : "")
+                          }
+                          onClick={() => {
+                            p.subject = i;
+                            p.t = [0, 8, 12][i];
+                            render();
+                          }}
+                        >
+                          <TrackEmblem track={i} size={16} />
+                          <span>{sub}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="studio-section">
+                    <span className="studio-kicker">{L("Topic", "अध्याय", "Topic")}</span>
+                    <div className="studio-topic-grid">
+                      {topics
+                        .map((name, idx) => ({ name, idx }))
+                        .filter((x) => subject(x.idx) === subjects[p.subject])
+                        .map(({ name, idx }) => (
+                          <button
+                            key={name}
+                            type="button"
+                            aria-pressed={p.t === idx}
+                            className={
+                              "studio-topic-btn is-t" +
+                              p.subject +
+                              (p.t === idx ? " is-active" : "")
+                            }
+                            onClick={() => {
+                              p.t = idx;
+                              render();
+                            }}
+                          >
+                            <TopicDeckBadge topic={idx} track={p.subject} />
+                            <span>{name}</span>
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="studio-diff-bar">
+              <span className="studio-kicker">
+                {mode === 3
+                  ? L("Difficulty", "कठिनाई", "Difficulty")
+                  : L("Starting difficulty", "शुरुआती स्तर", "Starting level")}
+              </span>
+              {mode === 3 ? (
+                <span className="studio-mixed-note">
+                  {L(
+                    "Mixed across Core, Applied, and Frontier",
+                    "Core, Applied और Frontier का मिश्रण",
+                    "Core, Applied aur Frontier ka mix",
+                  )}
+                </span>
+              ) : (
+                <div className="studio-diff-seg">
+                  {levels.map((lv, i) => (
                     <button
-                      className={p.t === i ? "active" : ""}
-                      key={t}
+                      key={lv}
+                      type="button"
+                      aria-pressed={p.d === i}
+                      className={
+                        "studio-diff-btn is-lv" + i + (p.d === i ? " is-active" : "")
+                      }
                       onClick={() => {
-                        p.t = i;
+                        p.d = i;
                         render();
                       }}
                     >
-                      {t}
+                      <RankMark level={i} />
+                      <span>{lv}</span>
                     </button>
-                  ),
+                  ))}
+                </div>
               )}
             </div>
-          </>
-        )}
-        <h4 className="field-heading">
-          {mode === 3 ? "Mixed difficulty" : "Starting difficulty"}
-        </h4>
-        {mode !== 3 && chips(levels, p.d, (i) => (p.d = i))}
-        <button
-          className="wide primary"
-          onClick={() => {
-            save();
-            start();
-          }}
+          </div>
+        </div>
+
+        <aside
+          className={"studio-poster is-mode-" + mode}
+          aria-label={L("Session preview", "सत्र पूर्वावलोकन", "Session preview")}
         >
-          {L("Start session", "शुरू करें", "Shuru karo")}
-          <ArrowRight />
-        </button>
-        {live() && mode === 0 && (
-          <button className="wide" onClick={generate}>
-            Generate a variation with Sarvam
-          </button>
-        )}
+          <div className="studio-poster-stage" aria-hidden="true">
+            <svg className="desk-art-rings" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
+              <circle cx="160" cy="100" r="64" />
+              <circle cx="160" cy="100" r="106" />
+              <circle cx="160" cy="100" r="148" />
+              <line x1="20" y1="100" x2="300" y2="100" />
+              <line x1="160" y1="12" x2="160" y2="188" />
+            </svg>
+            <img
+              key={"poster-" + mode}
+              className={"studio-poster-obj is-mode-" + mode}
+              src={modeImgs[mode]}
+              alt=""
+              decoding="async"
+            />
+          </div>
+
+          <div className="studio-poster-body">
+            <div className="desk-plate-meta">
+              <div className="desk-fig-left">
+                <TrackEmblem track={selectedTrack} size={14} />
+                <span className="desk-fig-code">
+                  {mode === 1 ? "PIPE" : "SET"}
+                </span>
+                <span className="desk-fig-rule" aria-hidden="true" />
+                <span className="desk-fig-topic">
+                  {mode === 1 ? `${pipelineCount} scenarios` : topics[p.t]}
+                </span>
+              </div>
+              <div className={"desk-fig-rank is-lv" + p.d}>
+                <RankMark level={p.d} />
+              </div>
+            </div>
+
+            <h2 className="studio-poster-title">{modeLabel(mode)}</h2>
+            <p className="studio-poster-desc">{modeSummaries[mode]}</p>
+
+            <div className="studio-poster-actions">
+              <button
+                type="button"
+                className="pill-pri studio-start-btn"
+                onClick={() => {
+                  save();
+                  start();
+                }}
+              >
+                <span>{L("Start session", "शुरू करें", "Shuru karo")}</span>
+                <ArrowRight />
+              </button>
+              <button
+                type="button"
+                className={
+                  "desk-ghost-btn studio-var-btn" +
+                  (live() && mode === 0 ? "" : " is-hidden")
+                }
+                disabled={!(live() && mode === 0)}
+                tabIndex={live() && mode === 0 ? 0 : -1}
+                onClick={generate}
+              >
+                <Zap />
+                <span>{L("Generate AI variation", "AI नया प्रश्न बनाएँ", "AI variation banao")}</span>
+              </button>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
   );
@@ -4081,90 +4248,198 @@ function home() {
 
 function notebook() {
   const mem = screenName === "Memory";
-  const list = mem
-    ? history()
-        .filter((x) => x.ok && !x.correct && x.m !== 3)
-        .reverse()
-    : stats().queue;
+  const allMem = history()
+    .filter((x) => x.ok && !x.correct && x.m !== 3)
+    .reverse();
+  const qList = stats().queue;
+  const list = mem ? allMem : qList;
+  const dueNow = stats().due.length;
   return (
-    <div className="narrow">
-      <div className="page-head">
-        <h2>{mem ? "Saved corrections" : "Mistake notebook"}</h2>
-        <p>
-          {mem
-            ? "Corrections you explained well appear on later related questions. The base model is not retrained."
-            : "Review after 1, 3, 7, and 14 days. High-confidence misses appear first."}
-        </p>
-        <div className="home-tabs" data-tour="notebook-tabs" style={{ marginTop: 18 }}>
-          <button
-            className={"home-tab" + (!mem ? " is-active" : "")}
-            onClick={() => go("Notebook")}
-          >
-            Mistakes <span>{stats().queue.length}</span>
-          </button>
-          <button
-            className={"home-tab" + (mem ? " is-active" : "")}
-            onClick={() => go("Memory")}
-          >
-            Memory{" "}
-            <span>
-              {history().filter((x) => x.ok && !x.correct && x.m !== 3).length}
-            </span>
-          </button>
-        </div>
-      </div>
-      {!list.length && (
-        <div className="surface-panel empty-state">
-          <BrandArt name="notebook-empty" className="empty-art" />
-          <h3>{mem ? "No saved corrections yet" : "Your mistake log is clear"}</h3>
-          <p>
+    <div className="studio-wrap studio-reveal" key={mem ? "memory-view" : "notebook-view"}>
+      <header className="studio-head">
+        <div>
+          <span className="desk-eyebrow">
             {mem
-              ? "When you explain a flaw clearly, the lesson shows up here for later review."
-              : "Missed questions automatically return here on Days 1, 3, 7, and 14."}
-          </p>
-          <button className="pill-pri" onClick={() => go("Home")}>
-            Practice now <ArrowRight />
-          </button>
-        </div>
-      )}
-      {list.map((r: any) => {
-        const x = r.miss || r;
-        const q = x.shown;
-        return (
-          <div className="surface-panel" key={r.time}>
-            <small>
-              {q.kind}
-              {mem
-                ? ""
-                : (x.conf === 2 ? " · Priority" : "") +
-                  " · " +
-                  new Date(r.due).toLocaleDateString()}
-            </small>
-            <h3 style={{ marginTop: 6 }}>
-              {q.ask}
-            </h3>
-            <p style={{ marginTop: 8 }}>
-              You: {x.response || ["Doubt", "Trust"][x.choice]}
-            </p>
-            <div className="good">
-              <Check />
-              <span>{q.right}</span>
-            </div>
-            <p style={{ marginBottom: 16 }}>{q.why}</p>
-            <button
-              onClick={() =>
-                start(
-                  mem ? 0 : x.m === 3 ? 0 : x.m,
-                  mem ? "Transfer" : "Revision",
-                  [mem && !q.page ? choose(q.t, q.d, q.id) : x.q],
+              ? L("Saved lessons", "सहेजे गए पाठ", "Saved lessons")
+              : L("Spaced repetition", "नियमित दोहराव", "Spaced review")}
+          </span>
+          <h1 className="desk-title">
+            {mem
+              ? L("Saved corrections", "सहेजे गए सुधार", "Saved corrections")
+              : L("Mistake notebook", "गलतियों की नोटबुक", "Mistake notebook")}
+          </h1>
+          <p className="studio-sub">
+            {mem
+              ? L(
+                  "Corrections you explained well appear on related questions later.",
+                  "अच्छे से समझाए गए सुधार आगे जुड़े सवालों में दिखेंगे।",
+                  "Achhe se samjhaye gaye corrections aage related questions mein aayenge.",
                 )
-              }
-            >
-              {mem && !q.page ? "Apply this lesson" : "Retry"}
+              : L(
+                  "Missed questions return on Days 1, 3, 7, and 14. High-confidence slips come first.",
+                  "छूटे सवाल दिन 1, 3, 7 और 14 पर लौटते हैं। ज़्यादा भरोसे वाली गलतियाँ पहले।",
+                  "Missed questions Day 1, 3, 7 aur 14 par lautte hain. High-confidence slips pehle.",
+                )}
+          </p>
+        </div>
+        {!mem && dueNow > 0 && (
+          <div className="desk-due-pill studio-static-pill">
+            <span>{L("Due now", "अभी देय", "Due now")}</span>
+            <b>{dueNow}</b>
+          </div>
+        )}
+        {mem && allMem.length > 0 && (
+          <div className="desk-due-pill studio-static-pill">
+            <span>{L("Saved", "सहेजे गए", "Saved")}</span>
+            <b>{allMem.length}</b>
+          </div>
+        )}
+      </header>
+
+      <div className="home-tabs studio-tabs" data-tour="notebook-tabs">
+        <button
+          className={"home-tab" + (!mem ? " is-active" : "")}
+          onClick={() => go("Notebook")}
+        >
+          {L("Mistakes", "गलतियाँ", "Mistakes")} <span>{qList.length}</span>
+        </button>
+        <button
+          className={"home-tab" + (mem ? " is-active" : "")}
+          onClick={() => go("Memory")}
+        >
+          {L("Memory", "मेमोरी", "Memory")} <span>{allMem.length}</span>
+        </button>
+      </div>
+
+      {!list.length ? (
+        <div className={"studio-empty-card" + (mem ? " is-teal" : "")}>
+          <div className="studio-empty-stage" aria-hidden="true">
+            <svg className="desk-snap-rings" viewBox="0 0 280 260" preserveAspectRatio="xMidYMid slice">
+              <circle cx="110" cy="130" r="72" />
+              <circle cx="110" cy="130" r="118" />
+              <circle cx="240" cy="30" r="64" />
+            </svg>
+            <img
+              className="studio-empty-art"
+              src="/brand/notebook-empty-dark.webp"
+              alt=""
+              decoding="async"
+            />
+          </div>
+          <div className="studio-empty-copy">
+            <h3>
+              {mem
+                ? L("No saved corrections yet", "अभी कोई सुधार सहेजा नहीं", "Abhi koi correction saved nahi")
+                : L("Your mistake log is clear", "कोई गलती बाकी नहीं", "Mistake log clear hai")}
+            </h3>
+            <p>
+              {mem
+                ? L(
+                    "Explain a flaw clearly during practice and the lesson will stay archived here for transfer review.",
+                    "अभ्यास में किसी गलती का सही कारण बताएँ — वह यहाँ सहेजा जाएगा।",
+                    "Practice mein kisi flaw ka reason clearly explain karo — lesson yahan save ho jaayega.",
+                  )
+                : L(
+                    "Missed claims and pipelines automatically enter your Day 1, 3, 7, and 14 spaced review queue.",
+                    "गलत जवाब अपने आप दिन 1, 3, 7 और 14 की दोहराव सूची में जुड़ जाते हैं।",
+                    "Galat jawab automatically Day 1, 3, 7 aur 14 review queue mein aa jaate hain.",
+                  )}
+            </p>
+            <button className="pill-pri" onClick={() => go("Home")}>
+              {L("Practice now", "अभ्यास शुरू करें", "Practice karo")} <ArrowRight />
             </button>
           </div>
-        );
-      })}
+        </div>
+      ) : (
+        <div className="note-stack">
+          {list.map((r: any, idx: number) => {
+            const x = r.miss || r;
+            const q = x.shown;
+            const ti = q.t < 8 ? 0 : q.t < 12 ? 1 : 2;
+            const priority = !mem && x.conf === 2;
+            const isDue = !mem && r.due <= Date.now();
+            const stageDay = [1, 3, 7, 14][Math.min(3, r.i || 0)];
+            return (
+              <article
+                className={
+                  "note-card is-t" +
+                  ti +
+                  (priority ? " is-priority" : mem ? " is-saved" : "")
+                }
+                key={r.time}
+              >
+                <span className="note-card-wm" aria-hidden="true">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <div className="note-card-head">
+                  <div className="note-card-meta">
+                    <TopicDeckBadge topic={Math.max(0, q.t)} track={ti} />
+                    <div>
+                      <strong>{topicOf(q)}</strong>
+                      <span>{q.kind}</span>
+                    </div>
+                  </div>
+                  <div className="note-card-chips">
+                    {priority && (
+                      <span className="note-chip is-bad">
+                        {L("High confidence", "उच्च भरोसा", "High confidence")}
+                      </span>
+                    )}
+                    {!mem ? (
+                      <span className={"note-chip" + (isDue ? " is-due" : "")}>
+                        {isDue
+                          ? L("Due today", "आज देय", "Due today")
+                          : `Day ${stageDay} · ${new Date(r.due).toLocaleDateString()}`}
+                      </span>
+                    ) : (
+                      <span className="note-chip is-good">
+                        {L("Saved", "सहेजा", "Saved")}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <h3 className="note-card-ask">{q.ask}</h3>
+
+                <div className="note-diff">
+                  <div className="note-diff-box is-you">
+                    <small>{L("Your answer", "आपका जवाब", "Tumhara answer")}</small>
+                    <p>{x.response || ["Doubt", "Trust"][x.choice]}</p>
+                  </div>
+                  <div className="note-diff-box is-ref">
+                    <small>
+                      <Check /> {L("Reference", "सही संदर्भ", "Reference")}
+                    </small>
+                    <p>{q.right}</p>
+                  </div>
+                </div>
+
+                <p className="note-card-why">{q.why}</p>
+
+                <div className="note-card-foot">
+                  <button
+                    className="pill-sec note-retry-btn"
+                    onClick={() =>
+                      start(
+                        mem ? 0 : x.m === 3 ? 0 : x.m,
+                        mem ? "Transfer" : "Revision",
+                        [mem && !q.page ? choose(q.t, q.d, q.id) : x.q],
+                      )
+                    }
+                  >
+                    <span>
+                      {mem && !q.page
+                        ? L("Apply this lesson", "इस पाठ का अभ्यास", "Lesson apply karo")
+                        : L("Retry challenge", "फिर से प्रयास करें", "Dobara try karo")}
+                    </span>
+                    <ArrowRight />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -4174,102 +4449,278 @@ function analytics() {
   const h = history();
   const a = h.filter((x) => x.m !== 3);
   const wins = a.filter((x) => x.ok && !x.correct);
+  const expScore = a.length
+    ? mean(a.map((x) => (100 * (x.parts[1] + x.parts[3])) / 45))
+    : 0;
+  const lvl = 1 + Math.floor(xp / 500);
+  const ringR = 44;
+  const ringC = 2 * Math.PI * ringR;
+  const ringOffset = ringC * (1 - Math.max(0, Math.min(1, master / topics.length)));
+  const strongest = by[0];
+  const weakest = by.length > 1 ? by.at(-1) : null;
+  const achievementList = [
+    { label: "First review", ok: wins.length >= 1 },
+    { label: "Well calibrated", ok: h.filter((x) => x.ok && x.correct).length >= 3 },
+    {
+      label: "Pipeline debugger",
+      ok: by.some((x) => [6, 8, 9, 10].includes(x.t) && x.n >= 3 && x.rate >= 90),
+    },
+    { label: "Error analysis", ok: new Set(wins.map((x) => x.q.kind)).size >= 4 },
+    { label: "Clear explanation", ok: a.some((x) => x.score === 100) },
+    { label: "10 saved corrections", ok: wins.length >= 10 },
+  ];
+  const unlocked = achievementList.filter((x) => x.ok);
+
   return (
-    <div className="narrow">
-      <div className="page-head" data-tour="progress-head">
-        <h2>Learning analytics</h2>
-        <p>Accuracy, explanation quality, and calibration over time.</p>
-      </div>
+    <div className="studio-wrap studio-reveal" key="progress-view">
+      <header className="studio-head" data-tour="progress-head">
+        <div>
+          <span className="desk-eyebrow">
+            {L("Calibration & mastery", "सटीकता और प्रगति", "Calibration & mastery")}
+          </span>
+          <h1 className="desk-title">
+            {L("Learning analytics", "प्रगति विश्लेषण", "Learning analytics")}
+          </h1>
+        </div>
+        {h.length > 0 && (
+          <div className="desk-due-pill studio-static-pill">
+            <span>Lv {lvl}</span>
+            <b>{xp} XP</b>
+          </div>
+        )}
+      </header>
+
       {!h.length ? (
-        <div className="surface-panel empty-state">
-          <BrandArt name="progress-empty" className="empty-art" />
-          <h3>No completed sessions yet</h3>
-          <p>
-            Finish one challenge to unlock accuracy, explanation scores, and topic mastery.
-          </p>
-          <button className="pill-pri" onClick={() => go("Practice")}>
-            Start a session <ArrowRight />
-          </button>
+        <div className="studio-empty-card">
+          <div className="studio-empty-stage" aria-hidden="true">
+            <svg className="desk-snap-rings" viewBox="0 0 280 260" preserveAspectRatio="xMidYMid slice">
+              <circle cx="110" cy="130" r="72" />
+              <circle cx="110" cy="130" r="118" />
+              <circle cx="240" cy="30" r="64" />
+            </svg>
+            <img
+              className="studio-empty-art"
+              src="/brand/progress-empty-dark.webp"
+              alt=""
+              decoding="async"
+            />
+          </div>
+          <div className="studio-empty-copy">
+            <h3>{L("No completed sessions yet", "अभी कोई सत्र पूरा नहीं हुआ", "Abhi koi session poora nahi hua")}</h3>
+            <p>
+              {L(
+                "Finish one review to unlock accuracy, explanation scores, recent trends, and topic mastery.",
+                "सटीकता, व्याख्या स्कोर और विषय प्रगति देखने के लिए एक अभ्यास पूरा करें।",
+                "Accuracy, explanation score aur mastery unlock karne ke liye ek review poora karo.",
+              )}
+            </p>
+            <button className="pill-pri" onClick={() => go("Practice")}>
+              {L("Start a session", "सत्र शुरू करें", "Session shuru karo")} <ArrowRight />
+            </button>
+          </div>
         </div>
       ) : (
-        <div className="surface-panel">
-          <div className="metrics" style={{ borderTop: 0, paddingTop: 4 }}>
-            <div>
-              <b>Lv {1 + Math.floor(xp / 500)}</b>
-              <label>{xp} XP</label>
-            </div>
-            <div>
-              <b>{acc}%</b>
-              <label>Accuracy</label>
-            </div>
-            <div>
-              <b>{master}/16</b>
-              <label>Mastered</label>
-            </div>
-            <div>
-              <b>
-                {a.length
-                  ? mean(a.map((x) => (100 * (x.parts[1] + x.parts[3])) / 45)) +
-                    "%"
-                  : "—"}
-              </b>
-              <label>Explanation</label>
-            </div>
-          </div>
-          <h4 className="field-heading">Recent scores (last 20)</h4>
-          <div className="bars">
-            {h.slice(-20).map((x) => (
-              <span
-                key={x.time}
-                title={x.score + "%"}
-                style={{ height: Math.max(4, x.score) + "%" }}
-              />
-            ))}
-          </div>
-          <p style={{ marginBottom: 14 }}>
-            Strongest: <strong>{by[0].name}</strong> · Review next:{" "}
-            <strong>{by.at(-1).name}</strong>
-          </p>
-          {by.map((x) => (
-            <div className="list-item" key={x.t}>
-              <div className="between">
-                <span>{x.name}</span>
-                <small>
-                  {x.rate}% ({x.n} attempts)
-                </small>
+        <div className="stats-layout">
+          <div className="stats-hero-grid">
+            <section className="stats-hero-card">
+              <svg className="desk-snap-rings" viewBox="0 0 560 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <circle cx="96" cy="110" r="82" />
+                <circle cx="96" cy="110" r="132" />
+                <circle cx="490" cy="16" r="96" />
+              </svg>
+              <div className="stats-hero-ring">
+                <svg className="desk-ring" viewBox="0 0 108 108" width="104" height="104" aria-hidden="true">
+                  <circle cx="54" cy="54" r={ringR} className="desk-ring-track" />
+                  <circle
+                    cx="54"
+                    cy="54"
+                    r={ringR}
+                    className="desk-ring-fill"
+                    strokeDasharray={ringC.toFixed(2)}
+                    strokeDashoffset={ringOffset.toFixed(2)}
+                  />
+                </svg>
+                <div className="stats-hero-meta">
+                  <strong>
+                    {master}
+                    <small>/{topics.length}</small>
+                  </strong>
+                  <span>{L("Topics mastered", "मास्टर विषय", "Topics mastered")}</span>
+                </div>
               </div>
-              <progress value={x.rate} max="100" style={{ marginBottom: 2 }} />
-            </div>
-          ))}
-          <h4 className="field-heading">Achievements</h4>
-          <div className="row">
-            {[
-              "First review",
-              "Well calibrated",
-              "Pipeline debugger",
-              "Error analysis",
-              "Clear explanation",
-              "10 saved corrections",
-            ].map(
-              (v, i) =>
-                [
-                  wins.length >= 1,
-                  h.filter((x) => x.ok && x.correct).length >= 3,
-                  by.some(
-                    (x) =>
-                      [6, 8, 9, 10].includes(x.t) && x.n >= 3 && x.rate >= 90,
-                  ),
-                  new Set(wins.map((x) => x.q.kind)).size >= 4,
-                  a.some((x) => x.score === 100),
-                  wins.length >= 10,
-                ][i] && (
-                  <div className="callout achievement-seal" key={i}>
-                    <AchievementSeal index={i} size={20} />
-                    <span>{v}</span>
+              <div className="stats-hero-tiles">
+                <div>
+                  <b>{acc}%</b>
+                  <span>{L("Accuracy", "सटीकता", "Accuracy")}</span>
+                </div>
+                <div>
+                  <b>{a.length ? expScore + "%" : "—"}</b>
+                  <span>{L("Explanation", "व्याख्या", "Explanation")}</span>
+                </div>
+                <div>
+                  <b>{h.length}</b>
+                  <span>{L("Attempts", "प्रयास", "Attempts")}</span>
+                </div>
+              </div>
+            </section>
+
+            <aside className="stats-focus-card">
+              {strongest && (
+                <div className="stats-focus-row">
+                  <span className="studio-kicker">{L("Strongest", "सबसे मज़बूत", "Strongest")}</span>
+                  <div className="stats-focus-item">
+                    <TopicDeckBadge
+                      topic={strongest.t}
+                      track={strongest.t < 8 ? 0 : strongest.t < 12 ? 1 : 2}
+                    />
+                    <div className="stats-focus-copy">
+                      <strong>{strongest.name}</strong>
+                      <span>{strongest.n} tried</span>
+                    </div>
+                    <em className="topic-tile-rate is-good">{strongest.rate}%</em>
                   </div>
-                ),
-            )}
+                </div>
+              )}
+              <div className="stats-focus-row">
+                <span className="studio-kicker">{L("Review next", "अगला दोहराव", "Review next")}</span>
+                {weakest ? (
+                  <div className="stats-focus-item">
+                    <TopicDeckBadge
+                      topic={weakest.t}
+                      track={weakest.t < 8 ? 0 : weakest.t < 12 ? 1 : 2}
+                    />
+                    <div className="stats-focus-copy">
+                      <strong>{weakest.name}</strong>
+                      <span>{weakest.n} tried</span>
+                    </div>
+                    <em
+                      className={
+                        "topic-tile-rate" +
+                        (weakest.rate < 50 ? " is-bad" : weakest.rate >= 80 ? " is-good" : "")
+                      }
+                    >
+                      {weakest.rate}%
+                    </em>
+                  </div>
+                ) : (
+                  <p className="stats-focus-empty">
+                    {L(
+                      "Try a second topic to compare weak spots.",
+                      "तुलना के लिए एक और विषय आज़माएँ।",
+                      "Compare karne ke liye ek aur topic try karo.",
+                    )}
+                  </p>
+                )}
+              </div>
+              <button
+                className="pill-sec stats-focus-cta"
+                onClick={() => {
+                  const target = weakest || strongest;
+                  if (target) {
+                    p.t = target.t;
+                    p.subject = target.t < 8 ? 0 : target.t < 12 ? 1 : 2;
+                    save();
+                    start(0);
+                  } else {
+                    go("Practice");
+                  }
+                }}
+              >
+                <span>{L("Drill this topic", "इस विषय का अभ्यास", "Topic practice karo")}</span>
+                <ArrowRight />
+              </button>
+            </aside>
           </div>
+
+          <section className="stats-chart-card">
+            <div className="stats-card-head">
+              <div>
+                <span className="studio-kicker">{L("Recent scores", "हालिया स्कोर", "Recent scores")}</span>
+                <h3>{L("Last 20 attempts", "पिछले 20 प्रयास", "Last 20 attempts")}</h3>
+              </div>
+              <div className="stats-legend" aria-hidden="true">
+                <span><i className="is-good" /> 80%+</span>
+                <span><i className="is-mid" /> 50–79%</span>
+                <span><i className="is-bad" /> &lt;50%</span>
+              </div>
+            </div>
+            <div className="stats-chart-wrap">
+              <div className="stats-grid-line" style={{ bottom: "80%" }}><span>80</span></div>
+              <div className="stats-grid-line" style={{ bottom: "50%" }}><span>50</span></div>
+              <div className="stats-bars">
+                {h.slice(-20).map((x) => {
+                  const tone = x.score >= 80 ? "is-good" : x.score >= 50 ? "is-mid" : "is-bad";
+                  return (
+                    <div className="stats-bar-slot" key={x.time} title={`${topicOf(x.q)} · ${x.score}%`}>
+                      <i
+                        className={tone}
+                        style={{ height: Math.max(6, x.score) + "%" }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          <section className="stats-topics-card">
+            <div className="stats-card-head">
+              <div>
+                <span className="studio-kicker">{L("Breakdown", "विवरण", "Breakdown")}</span>
+                <h3>{L("Topic mastery", "विषय पकड़", "Topic mastery")}</h3>
+              </div>
+            </div>
+            <div className="stats-topics-grid">
+              {by.map((x) => {
+                const ti = x.t < 8 ? 0 : x.t < 12 ? 1 : 2;
+                const state = x.rate >= 80 ? " is-good" : x.rate < 50 ? " is-bad" : " is-accent";
+                return (
+                  <button
+                    key={x.t}
+                    type="button"
+                    className={"topic-tile is-t" + ti + state}
+                    onClick={() => {
+                      p.t = x.t;
+                      p.subject = ti;
+                      save();
+                      start(0);
+                    }}
+                  >
+                    <div className="topic-tile-main">
+                      <TopicDeckBadge topic={x.t} track={ti} />
+                      <div className="topic-tile-copy">
+                        <strong>{x.name}</strong>
+                        <span>{x.n} {x.n === 1 ? "attempt" : "attempts"}</span>
+                      </div>
+                    </div>
+                    <em className={"topic-tile-rate" + state}>{x.rate}%</em>
+                    <i
+                      className={"topic-tile-bar" + state}
+                      style={{ width: Math.max(6, x.rate) + "%" }}
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {unlocked.length > 0 && (
+            <section className="stats-seals-card">
+              <span className="studio-kicker">{L("Achievements", "उपलब्धियाँ", "Achievements")}</span>
+              <div className="stats-seals-grid">
+                {achievementList.map(
+                  (item, i) =>
+                    item.ok && (
+                      <div className="stats-seal-tile" key={item.label}>
+                        <AchievementSeal index={i} size={24} />
+                        <span>{item.label}</span>
+                      </div>
+                    ),
+                )}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </div>
