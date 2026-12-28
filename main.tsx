@@ -3655,31 +3655,32 @@ function home() {
 
           <div className="desk-plate">
             <div className="desk-plate-meta">
-              <span className="desk-topic-badge">
+              <div className="desk-fig-left">
                 <TrackEmblem
                   track={homeMode === 1 ? 2 : t < 8 ? 0 : t < 12 ? 1 : 2}
-                  size={13}
+                  size={15}
                 />
-                <span>
+                <span className="desk-fig-code">
+                  {homeMode === 1 ? "PIPE" : "FIG."}{" "}
+                  <b>
+                    {homeMode === 1
+                      ? String((homeOffset % pipelineCount) + 1).padStart(2, "0")
+                      : String(pickedQ.id + 1).padStart(3, "0")}
+                  </b>
+                </span>
+                <span className="desk-fig-rule" aria-hidden="true" />
+                <span className="desk-fig-topic">
                   {homeMode === 1 ? `${pipelineCount} pipelines` : topics[t]}
                 </span>
-              </span>
-              <span
+              </div>
+              <div
                 className={
-                  "desk-rank-badge is-lv" + (homeMode === 1 ? p.d : pickedQ.d)
+                  "desk-fig-rank is-lv" + (homeMode === 1 ? p.d : pickedQ.d)
                 }
               >
                 <RankMark level={homeMode === 1 ? p.d : pickedQ.d} />
                 <span>{levels[homeMode === 1 ? p.d : pickedQ.d]}</span>
-              </span>
-              <span className="desk-serial-plate">
-                <i aria-hidden="true" />
-                <span>
-                  {homeMode === 1
-                    ? `PIPE ${String((homeOffset % pipelineCount) + 1).padStart(2, "0")}`
-                    : `REF ${String(pickedQ.id + 1).padStart(3, "0")}`}
-                </span>
-              </span>
+              </div>
             </div>
 
             {homeMode === 1 ? (

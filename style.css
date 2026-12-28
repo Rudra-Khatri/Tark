@@ -3435,89 +3435,98 @@ html.dark .desk-mode-tab.is-active {
   border: 1px solid var(--line);
 }
 
+/* Editorial proof-plate masthead — zero pill boxes, pure register-rule typography */
 .desk-plate-meta {
+  position: relative;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 10px 16px;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
 }
 
-.desk-topic-badge {
+.desk-plate-meta::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 34px;
+  height: 1.5px;
+  background: var(--accent);
+}
+
+.desk-fig-left {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px 0 8px;
-  border-radius: 7px;
-  background: var(--stone);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 550;
+  gap: 10px;
+  min-width: 0;
 }
 
-.desk-rank-badge {
+.desk-fig-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.desk-fig-code b {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.desk-fig-rule {
+  width: 1px;
+  height: 12px;
+  background: var(--line-strong);
+  flex: none;
+}
+
+.desk-fig-topic {
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desk-fig-rank {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px 0 8px;
-  border-radius: 7px;
-  background: var(--stone);
-  border: 1px solid var(--line);
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--ink);
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
 }
 
-.desk-rank-badge.is-lv0 .rank-mark {
+.desk-fig-rank.is-lv0 .rank-mark {
   color: var(--accent);
 }
 
-.desk-rank-badge.is-lv1 .rank-mark {
+.desk-fig-rank.is-lv1 .rank-mark {
   color: #9e5917;
 }
 
-.desk-rank-badge.is-lv2 .rank-mark {
+.desk-fig-rank.is-lv2 .rank-mark {
   color: #226076;
 }
 
-html.dark .desk-rank-badge.is-lv1 .rank-mark {
+html.dark .desk-fig-rank.is-lv1 .rank-mark {
   color: #e4a366;
 }
 
-html.dark .desk-rank-badge.is-lv2 .rank-mark {
+html.dark .desk-fig-rank.is-lv2 .rank-mark {
   color: #7cc2d6;
-}
-
-/* Chamfered monograph index plate echoing TarkLogo's 45° corner slice */
-.desk-serial-plate {
-  position: relative;
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 12px 0 10px;
-  background: var(--stone);
-  color: var(--ink-2);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-  border-radius: 4px;
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
-}
-
-.desk-serial-plate i {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 7px;
-  height: 7px;
-  background: var(--accent);
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
 }
 
 .desk-specimen-body {
