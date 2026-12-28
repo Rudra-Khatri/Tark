@@ -56,6 +56,7 @@ import {
   TrackEmblem,
   AchievementSeal,
   RankMark,
+  StudioPosterArt,
   TopicDeckBadge,
 } from "./TarkIcons";
 
@@ -3350,12 +3351,6 @@ function profile() {
 }
 
 function picker() {
-  const modeImgs = [
-    "/brand/mode-glitch.webp",
-    "/brand/mode-pipeline.webp",
-    "/brand/mode-teach.webp",
-    "/brand/mode-trust.webp",
-  ];
   const pipeTags = [
     "Data leakage",
     "Broadcasting",
@@ -3368,6 +3363,22 @@ function picker() {
     "LoRA freezing",
   ];
   const selectedTrack = mode === 1 ? 2 : p.subject;
+  const posterKind: "foundations" | "llms" | "frontier" | "pipeline" =
+    mode === 1
+      ? "pipeline"
+      : p.subject === 1
+        ? "llms"
+        : p.subject === 2
+          ? "frontier"
+          : "foundations";
+  const posterTone =
+    mode === 1
+      ? "is-mode-1"
+      : p.subject === 1
+        ? "is-mode-2"
+        : p.subject === 2
+          ? "is-mode-1"
+          : "is-mode-0";
   return (
     <div className="studio-wrap studio-reveal" key="practice-studio">
       <header className="studio-head">
@@ -3398,8 +3409,8 @@ function picker() {
                   render();
                 }}
               >
-                <span className="studio-mode-art" aria-hidden="true">
-                  <img src={modeImgs[i]} alt="" decoding="async" />
+                <span className="studio-mode-emblem" aria-hidden="true">
+                  <ModeEmblem mode={i} size={26} />
                 </span>
                 <span className="studio-mode-copy">
                   <strong>{modeLabel(i)}</strong>
@@ -3533,24 +3544,11 @@ function picker() {
         </div>
 
         <aside
-          className={"studio-poster is-mode-" + mode}
+          className={"studio-poster " + posterTone}
           aria-label={L("Session preview", "सत्र पूर्वावलोकन", "Session preview")}
         >
-          <div className="studio-poster-stage" aria-hidden="true">
-            <svg className="desk-art-rings" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
-              <circle cx="160" cy="100" r="64" />
-              <circle cx="160" cy="100" r="106" />
-              <circle cx="160" cy="100" r="148" />
-              <line x1="20" y1="100" x2="300" y2="100" />
-              <line x1="160" y1="12" x2="160" y2="188" />
-            </svg>
-            <img
-              key={"poster-" + mode}
-              className={"studio-poster-obj is-mode-" + mode}
-              src={modeImgs[mode]}
-              alt=""
-              decoding="async"
-            />
+          <div className={"studio-poster-stage is-kind-" + posterKind} aria-hidden="true">
+            <StudioPosterArt key={posterKind} kind={posterKind} />
           </div>
 
           <div className="studio-poster-body">
@@ -4312,13 +4310,8 @@ function notebook() {
       </div>
 
       {!list.length ? (
-        <div className={"studio-empty-card" + (mem ? " is-teal" : "")}>
+        <div className={"studio-empty-card is-dots" + (mem ? " is-teal" : "")}>
           <div className="studio-empty-stage" aria-hidden="true">
-            <svg className="desk-snap-rings" viewBox="0 0 280 260" preserveAspectRatio="xMidYMid slice">
-              <circle cx="110" cy="130" r="72" />
-              <circle cx="110" cy="130" r="118" />
-              <circle cx="240" cy="30" r="64" />
-            </svg>
             <img
               className="studio-empty-art"
               src="/brand/notebook-empty-dark.webp"
@@ -4491,12 +4484,13 @@ function analytics() {
       </header>
 
       {!h.length ? (
-        <div className="studio-empty-card">
+        <div className="studio-empty-card is-horizon">
           <div className="studio-empty-stage" aria-hidden="true">
-            <svg className="desk-snap-rings" viewBox="0 0 280 260" preserveAspectRatio="xMidYMid slice">
-              <circle cx="110" cy="130" r="72" />
-              <circle cx="110" cy="130" r="118" />
-              <circle cx="240" cy="30" r="64" />
+            <svg className="studio-horizon-svg" viewBox="0 0 280 292" preserveAspectRatio="none">
+              <polygon points="0,220 280,152 280,292 0,292" fill="rgba(255,255,255,0.08)" />
+              <polygon points="0,256 280,204 280,292 0,292" fill="rgba(255,255,255,0.08)" />
+              <line x1="0" y1="78" x2="280" y2="78" stroke="rgba(255,255,255,0.08)" />
+              <line x1="0" y1="146" x2="280" y2="146" stroke="rgba(255,255,255,0.08)" />
             </svg>
             <img
               className="studio-empty-art"
@@ -4523,10 +4517,11 @@ function analytics() {
         <div className="stats-layout">
           <div className="stats-hero-grid">
             <section className="stats-hero-card">
-              <svg className="desk-snap-rings" viewBox="0 0 560 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                <circle cx="96" cy="110" r="82" />
-                <circle cx="96" cy="110" r="132" />
-                <circle cx="490" cy="16" r="96" />
+              <svg className="stats-contour-svg" viewBox="0 0 560 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <path d="M-20 170 Q130 92, 290 132 T600 44" stroke="rgba(255,255,255,0.14)" strokeWidth="1.4" fill="none" />
+                <path d="M-20 198 Q145 124, 305 162 T600 78" stroke="rgba(255,255,255,0.11)" strokeWidth="1.2" fill="none" />
+                <path d="M-20 140 Q118 62, 275 100 T600 12" stroke="rgba(255,255,255,0.09)" strokeWidth="1.1" fill="none" />
+                <polygon points="390,0 560,0 560,150" fill="rgba(255,255,255,0.05)" />
               </svg>
               <div className="stats-hero-ring">
                 <svg className="desk-ring" viewBox="0 0 108 108" width="104" height="104" aria-hidden="true">

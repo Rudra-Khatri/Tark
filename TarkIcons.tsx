@@ -530,7 +530,7 @@ export function RankMark({ level }: { level: number }) {
   );
 }
 
-/* Color-blocked sculpted topic card badge (unique geometric motif per topic) */
+/* Color-blocked sculpted topic card badge (16 distinct motifs — one per ML topic) */
 export function TopicDeckBadge({
   topic,
   track,
@@ -538,40 +538,275 @@ export function TopicDeckBadge({
   topic: number;
   track: number;
 }) {
-  const v = topic % 4;
+  const t = Math.max(0, Math.min(15, topic));
   return (
     <span className={"topic-badge is-t" + track} aria-hidden="true">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
-        {v === 0 && (
+        {t === 0 && (
           <>
-            <polygon points="3.5,3.5 18.5,3.5 3.5,18.5" opacity="0.96" />
-            <polygon points="20.5,5.5 20.5,20.5 5.5,20.5" opacity="0.42" />
+            {/* Data & splits — 45° train/val slice */}
+            <polygon points="3.5,3.5 18.5,3.5 3.5,18.5" />
+            <polygon points="20.5,5.5 20.5,20.5 5.5,20.5" opacity="0.4" />
           </>
         )}
-        {v === 1 && (
+        {t === 1 && (
           <>
-            <path
-              d="M3.5 17a8.5 8.5 0 0 1 17 0h-3.6a4.9 4.9 0 0 0-9.8 0H3.5Z"
-              opacity="0.46"
-            />
+            {/* Metrics & evals — precision dial */}
+            <path d="M3.5 17a8.5 8.5 0 0 1 17 0h-3.6a4.9 4.9 0 0 0-9.8 0H3.5Z" opacity="0.42" />
             <path d="M11 17.4 16.5 8.2a1.1 1.1 0 0 1 1.9 1.12l-5.5 9.2a1.1 1.1 0 0 1-1.9-1.12Z" />
             <circle cx="12" cy="16.8" r="2.1" />
           </>
         )}
-        {v === 2 && (
+        {t === 2 && (
           <>
-            <rect x="4" y="4.5" width="11.5" height="11.5" rx="2.8" opacity="0.45" />
-            <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.8" />
+            {/* Loss & optimization — gradient descent basin + minimum */}
+            <path d="M3.5 6h3.2c1.4 0 2 8.2 5.3 8.2S15.9 6 17.3 6h3.2v12.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V6Z" opacity="0.42" />
+            <circle cx="12" cy="10.2" r="2.6" />
           </>
         )}
-        {v === 3 && (
+        {t === 3 && (
           <>
-            <circle cx="7.5" cy="17" r="2.7" opacity="0.48" />
-            <circle cx="16.5" cy="17" r="2.7" />
-            <path d="M5.5 12.8C5.5 5.2 18.5 5.2 18.5 12.8h-2.8c0-4.4-7.4-4.4-7.4 0H5.5Z" />
+            {/* Regularization & generalization — bounded diamond inside frame */}
+            <rect x="4" y="4" width="16" height="16" rx="3.2" opacity="0.34" />
+            <polygon points="12,5.5 18.5,12 12,18.5 5.5,12" />
+          </>
+        )}
+        {t === 4 && (
+          <>
+            {/* Classical ML — decision split tree */}
+            <circle cx="12" cy="6" r="2.6" />
+            <rect x="4.2" y="14.2" width="5.6" height="5.6" rx="1.6" opacity="0.48" />
+            <rect x="14.2" y="14.2" width="5.6" height="5.6" rx="1.6" />
+            <path d="M11 8.4 6.6 13h2.1l3.3-3.5 3.3 3.5h2.1L13 8.4h-2Z" opacity="0.7" />
+          </>
+        )}
+        {t === 5 && (
+          <>
+            {/* Neural net mechanics — layered nodes */}
+            <circle cx="6.2" cy="7.5" r="2.3" opacity="0.45" />
+            <circle cx="6.2" cy="16.5" r="2.3" opacity="0.45" />
+            <circle cx="17.8" cy="12" r="2.9" />
+            <path d="M8.5 7.2 15.2 10.6v1.8L8.5 9V7.2Zm0 9.6 6.7-3.4v-1.8L8.5 15v1.8Z" opacity="0.82" />
+          </>
+        )}
+        {t === 6 && (
+          <>
+            {/* Training & debugging — offset broken pipeline step */}
+            <rect x="4" y="4" width="11.5" height="4.2" rx="1.5" opacity="0.45" />
+            <rect x="8.5" y="9.9" width="11.5" height="4.2" rx="1.5" />
+            <rect x="4" y="15.8" width="11.5" height="4.2" rx="1.5" opacity="0.45" />
+          </>
+        )}
+        {t === 7 && (
+          <>
+            {/* Embeddings & similarity — cosine angle vectors */}
+            <circle cx="6" cy="18" r="2.3" />
+            <path d="M7.2 16.5 18 5.7l1.6 1.6L8.8 18.1 7.2 16.5Z" />
+            <path d="M8.3 17h11.2v2.2H8.3V17Z" opacity="0.45" />
+            <circle cx="18.2" cy="6.4" r="1.8" opacity="0.85" />
+          </>
+        )}
+        {t === 8 && (
+          <>
+            {/* Attention & transformers — twin token attention arc */}
+            <circle cx="6.5" cy="17.2" r="2.6" opacity="0.48" />
+            <circle cx="17.5" cy="17.2" r="2.6" />
+            <path d="M5 13C5 5.2 19 5.2 19 13h-2.9c0-4.4-8.2-4.4-8.2 0H5Z" />
+          </>
+        )}
+        {t === 9 && (
+          <>
+            {/* Scaling & efficiency — logarithmic steps */}
+            <rect x="4" y="14.5" width="4.2" height="5.5" rx="1.2" opacity="0.42" />
+            <rect x="9.9" y="10.2" width="4.2" height="9.8" rx="1.2" opacity="0.68" />
+            <rect x="15.8" y="4.5" width="4.2" height="15.5" rx="1.2" />
+          </>
+        )}
+        {t === 10 && (
+          <>
+            {/* Post-training & alignment — stacked aligned slabs + pip */}
+            <rect x="3.5" y="5" width="17" height="4.8" rx="1.8" opacity="0.4" />
+            <rect x="3.5" y="12.2" width="12.2" height="4.8" rx="1.8" />
+            <circle cx="18.5" cy="14.6" r="2.2" />
+          </>
+        )}
+        {t === 11 && (
+          <>
+            {/* Inference & RAG — retrieved cards + beam */}
+            <rect x="4" y="4.5" width="11" height="12.5" rx="2.2" opacity="0.4" />
+            <rect x="9" y="7" width="11" height="12.5" rx="2.2" />
+          </>
+        )}
+        {t === 12 && (
+          <>
+            {/* Fine-tuning & adapters — frozen base + slim LoRA wedge */}
+            <rect x="3.8" y="4.2" width="11.2" height="15.6" rx="2.2" opacity="0.4" />
+            <polygon points="16.8,4.2 20.4,4.2 20.4,15.4 16.8,19.8" />
+          </>
+        )}
+        {t === 13 && (
+          <>
+            {/* Multimodal & generative — overlapping frame + orb */}
+            <rect x="3.8" y="8" width="11.6" height="11.6" rx="2.6" opacity="0.45" />
+            <circle cx="14.8" cy="9.2" r="5.5" />
+          </>
+        )}
+        {t === 14 && (
+          <>
+            {/* Reasoning & agents — hexagonal routing node */}
+            <polygon points="12,3.2 19.6,7.6 19.6,16.4 12,20.8 4.4,16.4 4.4,7.6" opacity="0.38" />
+            <polygon points="12,7.2 16,12 12,16.8 8,12" />
+          </>
+        )}
+        {t === 15 && (
+          <>
+            {/* Safety & production — chamfered shield + bar */}
+            <path d="M12 3.2 19.5 6.4v5.8c0 4.2-2.9 7.2-7.5 8.6-4.6-1.4-7.5-4.4-7.5-8.6V6.4L12 3.2Z" opacity="0.42" />
+            <rect x="10.7" y="7.8" width="2.6" height="6" rx="1.2" />
+            <circle cx="12" cy="16.1" r="1.45" />
           </>
         )}
       </svg>
     </span>
+  );
+}
+
+/* Bespoke editorial poster compositions for Practice Studio (distinct from Home's 3D renders) */
+export function StudioPosterArt({
+  kind,
+}: {
+  kind: "foundations" | "llms" | "frontier" | "pipeline";
+}) {
+  if (kind === "pipeline") {
+    return (
+      <svg
+        className="studio-poster-svg"
+        viewBox="0 0 320 204"
+        fill="none"
+        aria-hidden="true"
+      >
+        <g stroke="rgba(255,255,255,0.12)" strokeWidth="1">
+          <line x1="0" y1="52" x2="320" y2="52" />
+          <line x1="0" y1="102" x2="320" y2="102" />
+          <line x1="0" y1="152" x2="320" y2="152" />
+          <line x1="80" y1="0" x2="80" y2="204" />
+          <line x1="160" y1="0" x2="160" y2="204" />
+          <line x1="240" y1="0" x2="240" y2="204" />
+        </g>
+        {/* Isometric stepped pipeline spine */}
+        <line x1="160" y1="24" x2="160" y2="180" stroke="rgba(255,255,255,0.28)" strokeWidth="2" strokeDasharray="4 5" />
+        <rect x="86" y="34" width="148" height="28" rx="6" fill="rgba(20,18,16,0.48)" stroke="rgba(255,255,255,0.24)" />
+        <rect x="98" y="44" width="64" height="8" rx="4" fill="rgba(255,255,255,0.42)" />
+        <rect x="120" y="84" width="148" height="30" rx="6" transform="rotate(-4 194 99)" fill="#f3dfc4" stroke="#fff3e2" strokeWidth="1.2" />
+        <circle cx="140" cy="99" r="5" fill="#b94c22" />
+        <rect x="154" y="95" width="76" height="8" rx="4" transform="rotate(-4 192 99)" fill="#8f3413" opacity="0.72" />
+        <rect x="86" y="138" width="148" height="28" rx="6" fill="rgba(20,18,16,0.48)" stroke="rgba(255,255,255,0.24)" />
+        <rect x="98" y="148" width="90" height="8" rx="4" fill="rgba(255,255,255,0.38)" />
+        <circle cx="72" cy="99" r="4.5" fill="#ffd9a0" />
+        <line x1="77" y1="99" x2="112" y2="99" stroke="#ffd9a0" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+  if (kind === "llms") {
+    return (
+      <svg
+        className="studio-poster-svg"
+        viewBox="0 0 320 204"
+        fill="none"
+        aria-hidden="true"
+      >
+        {/* Multi-head attention chord diagram */}
+        <circle cx="160" cy="184" r="142" stroke="rgba(255,255,255,0.09)" strokeWidth="1" />
+        <circle cx="160" cy="184" r="98" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+        <path d="M52 152 C52 54, 268 54, 268 152" stroke="rgba(255,255,255,0.22)" strokeWidth="2" />
+        <path d="M52 152 C52 78, 196 78, 196 152" stroke="rgba(217,246,255,0.68)" strokeWidth="3.2" />
+        <path d="M124 152 C124 44, 268 44, 268 152" stroke="rgba(255,255,255,0.34)" strokeWidth="2.2" />
+        <path d="M124 152 C124 98, 196 98, 196 152" stroke="#f4e6cf" strokeWidth="4.2" />
+        <path d="M52 152 C52 110, 124 110, 124 152" stroke="rgba(255,255,255,0.44)" strokeWidth="2" />
+        <path d="M196 152 C196 106, 268 106, 268 152" stroke="rgba(217,246,255,0.48)" strokeWidth="2.5" />
+        {/* Token row */}
+        {[52, 124, 196, 268].map((cx, idx) => (
+          <g key={cx}>
+            <rect
+              x={cx - 16}
+              y="144"
+              width="32"
+              height="16"
+              rx="4"
+              fill={idx === 1 || idx === 2 ? "#f4e6cf" : "rgba(16,32,38,0.52)"}
+              stroke="rgba(255,255,255,0.35)"
+            />
+            <circle
+              cx={cx}
+              cy="152"
+              r="3"
+              fill={idx === 1 || idx === 2 ? "#19566e" : "rgba(255,255,255,0.75)"}
+            />
+          </g>
+        ))}
+        {/* Top attention focal crest */}
+        <circle cx="160" cy="68" r="10" fill="rgba(244,230,207,0.2)" stroke="#f4e6cf" strokeWidth="1.5" />
+        <circle cx="160" cy="68" r="3.6" fill="#f4e6cf" />
+      </svg>
+    );
+  }
+  if (kind === "frontier") {
+    return (
+      <svg
+        className="studio-poster-svg"
+        viewBox="0 0 320 204"
+        fill="none"
+        aria-hidden="true"
+      >
+        {/* Faceted hexagonal MoE router manifold */}
+        <polygon points="160,18 228,57 228,135 160,174 92,135 92,57" stroke="rgba(255,255,255,0.16)" strokeWidth="1.2" />
+        <polygon points="160,34 214,65 214,127 160,158 106,127 106,65" fill="rgba(22,16,12,0.3)" stroke="rgba(255,255,255,0.28)" />
+        {/* Neighbor expert nodes */}
+        <polygon points="62,62 92,79 92,113 62,130 32,113 32,79" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.22)" />
+        <polygon points="258,62 288,79 288,113 258,130 228,113 228,79" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.22)" />
+        {/* Routed connections */}
+        <line x1="92" y1="96" x2="128" y2="96" stroke="#f5d5a7" strokeWidth="2.4" />
+        <line x1="192" y1="96" x2="228" y2="96" stroke="rgba(255,255,255,0.4)" strokeWidth="1.6" strokeDasharray="3 4" />
+        <line x1="160" y1="34" x2="160" y2="66" stroke="rgba(255,255,255,0.32)" strokeWidth="1.4" />
+        <line x1="160" y1="126" x2="160" y2="158" stroke="#f5d5a7" strokeWidth="2" />
+        {/* Inner glowing-free brass diamond core */}
+        <polygon points="160,64 192,96 160,128 128,96" fill="#f3d6aa" />
+        <polygon points="160,64 192,96 160,96" fill="#ffffff" opacity="0.28" />
+        <polygon points="160,128 128,96 160,96" fill="#8b3413" opacity="0.22" />
+        <circle cx="160" cy="96" r="6" fill="#231a14" />
+        <circle cx="62" cy="96" r="5" fill="#f5d5a7" />
+        <circle cx="258" cy="96" r="4.5" fill="rgba(255,255,255,0.55)" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className="studio-poster-svg"
+      viewBox="0 0 320 204"
+      fill="none"
+      aria-hidden="true"
+    >
+      {/* Foundations — topographic loss contours + gradient descent path */}
+      <ellipse cx="182" cy="108" rx="134" ry="82" stroke="rgba(255,255,255,0.12)" strokeWidth="1.2" />
+      <ellipse cx="182" cy="108" rx="98" ry="59" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" />
+      <ellipse cx="182" cy="108" rx="64" ry="38" fill="rgba(8,36,26,0.22)" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" />
+      <ellipse cx="182" cy="108" rx="30" ry="18" fill="rgba(217,246,232,0.18)" stroke="#d9f6e8" strokeWidth="1.4" />
+      {/* Descent trajectory */}
+      <path
+        d="M52 46 Q92 86, 126 84 T164 102 T182 108"
+        stroke="#f3e5c7"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <circle cx="52" cy="46" r="5" fill="#f3e5c7" opacity="0.6" />
+      <circle cx="116" cy="83" r="4.2" fill="#f3e5c7" opacity="0.82" />
+      <circle cx="154" cy="99" r="3.6" fill="#f3e5c7" />
+      {/* Global minimum datum pin */}
+      <line x1="182" y1="74" x2="182" y2="142" stroke="rgba(255,255,255,0.34)" strokeWidth="1" />
+      <circle cx="182" cy="108" r="7" fill="#d9f6e8" />
+      <circle cx="182" cy="108" r="2.8" fill="#0d6e4c" />
+      {/* Diagonal coordinate plane */}
+      <polygon points="0,162 118,204 0,204" fill="rgba(255,255,255,0.08)" />
+    </svg>
   );
 }

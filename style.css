@@ -4190,7 +4190,7 @@ html.dark .topic-tile.is-t2 {
   --track-c: #ec9266;
 }
 
-/* Soft curved color-field corner arc inside each topic card */
+/* Varied corner color-field geometry per track inside each topic card */
 .topic-tile::before {
   content: "";
   position: absolute;
@@ -4205,6 +4205,27 @@ html.dark .topic-tile.is-t2 {
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.topic-tile.is-t1::before {
+  left: -22px;
+  top: -26px;
+  width: 116px;
+  height: 116px;
+  border-radius: 22px;
+  transform: rotate(32deg);
+  background: color-mix(in srgb, var(--track-c) 12%, transparent);
+}
+
+.topic-tile.is-t2::before {
+  left: auto;
+  right: -28px;
+  top: -32px;
+  width: 118px;
+  height: 118px;
+  border-radius: 0 0 0 64px;
+  transform: none;
+  background: color-mix(in srgb, var(--track-c) 12%, transparent);
+}
+
 .topic-tile:hover:enabled {
   background: var(--surface);
   border-color: color-mix(in srgb, var(--track-c) 45%, var(--line-strong));
@@ -4213,6 +4234,14 @@ html.dark .topic-tile.is-t2 {
 
 .topic-tile:hover:enabled::before {
   transform: translate3d(6px, -50%, 0) scale(1.08);
+}
+
+.topic-tile.is-t1:hover:enabled::before {
+  transform: rotate(38deg) scale(1.06);
+}
+
+.topic-tile.is-t2:hover:enabled::before {
+  transform: scale(1.08);
 }
 
 .topic-tile-wm {
@@ -6680,40 +6709,39 @@ html.dark .is-mode-3 {
   box-shadow: inset 0 0 0 1px var(--mode-accent);
 }
 
-.studio-mode-art {
+.studio-mode-emblem {
   position: relative;
-  width: 66px;
+  width: 60px;
   height: 74px;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: color-mix(in srgb, var(--mode-accent) 11%, transparent);
+  border-right: 1px solid var(--line);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
 }
 
-.studio-mode-art::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 78%;
-  border-radius: 0 999px 999px 0;
+.studio-mode-emblem svg {
+  color: var(--ink);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-mode-card.is-active .studio-mode-emblem {
   background: var(--mode-field);
-  opacity: 0.92;
+  border-right-color: transparent;
 }
 
-.studio-mode-art img {
-  position: relative;
-  z-index: 1;
-  width: 56px;
-  height: 56px;
-  margin-left: 8px;
-  object-fit: contain;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+.studio-mode-card.is-active .studio-mode-emblem svg {
+  color: #ffffff;
+  --accent: #ffffff;
+  transform: scale(1.08);
 }
 
-.studio-mode-card.is-active .studio-mode-art img,
-.studio-mode-card:hover:enabled .studio-mode-art img {
-  transform: scale(1.08) rotate(-3deg);
+.studio-mode-card:hover:enabled .studio-mode-emblem svg {
+  transform: scale(1.06);
 }
 
 .studio-mode-copy {
@@ -7009,28 +7037,18 @@ html.dark .studio-diff-btn.is-lv2 .rank-mark {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   background: var(--mode-field);
-  border-radius: 0 0 38% 38% / 0 0 28px 28px;
+  clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%);
   box-shadow: inset 0 -14px 28px rgba(0, 0, 0, 0.16);
   transition: background 280ms ease;
 }
 
-.studio-poster-obj {
-  position: relative;
-  z-index: 2;
-  width: 176px;
-  height: 176px;
-  margin-top: 22px;
-  object-fit: contain;
-  user-select: none;
-  pointer-events: none;
-  filter: drop-shadow(0 20px 26px rgba(0, 0, 0, 0.44));
-  animation: modeArtEnter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.studio-poster-obj.is-mode-1 {
-  width: 194px;
-  height: 194px;
+.studio-poster-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  animation: modeArtEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .studio-poster-body {
@@ -7113,8 +7131,33 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
   justify-content: center;
   padding: 28px;
   background: linear-gradient(150deg, #0b5a3f 0%, #118058 62%, #08442f 100%);
-  border-radius: 0 999px 999px 0;
   overflow: hidden;
+}
+
+.studio-empty-card.is-dots .studio-empty-stage {
+  clip-path: polygon(0 0, 92% 0, 100% 100%, 0 100%);
+}
+
+.studio-empty-card.is-dots .studio-empty-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.2) 1.25px, transparent 1.25px);
+  background-size: 16px 16px;
+  pointer-events: none;
+}
+
+.studio-empty-card.is-horizon .studio-empty-stage {
+  border-radius: 0 36px 36px 0;
+}
+
+.studio-horizon-svg,
+.stats-contour-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .studio-empty-card.is-teal .studio-empty-stage {
