@@ -3450,15 +3450,15 @@ function homeSkeleton() {
       <div className="desk-head">
         <div>
           <span className="skel" style={{ width: 120, height: 13, marginBottom: 10 }} />
-          <span className="skel" style={{ width: 220, height: 38, borderRadius: 8 }} />
+          <span className="skel" style={{ width: 220, height: 38, borderRadius: 4 }} />
         </div>
-        <span className="cta-skel is-hero" aria-hidden="true" style={{ width: 138, height: 42 }}>
+        <span className="cta-skel is-hero" aria-hidden="true" style={{ width: 138, height: 42, borderRadius: 5 }}>
           <HalftoneWave angle={-0.38} phase={2.1} pitch={3.0} speed={0.8} reduceMotion={p.motion} />
         </span>
       </div>
       <div className="desk-grid" aria-hidden="true">
-        <div className="desk-specimen">
-          <div className="desk-plate desk-plate-skel" style={{ minHeight: 248 }}>
+        <div className="desk-specimen desk-specimen-skel">
+          <div className="desk-plate-skel">
             <HalftoneWave
               angle={0.52}
               phase={0.2}
@@ -3468,14 +3468,16 @@ function homeSkeleton() {
             />
           </div>
         </div>
-        <div className="desk-snapshot desk-snap-skel" style={{ minHeight: 248 }}>
-          <HalftoneWave
-            angle={-0.46}
-            phase={2.8}
-            pitch={3.5}
-            speed={0.7}
-            reduceMotion={p.motion}
-          />
+        <div className="desk-snapshot desk-snapshot-skel">
+          <div className="desk-snap-skel">
+            <HalftoneWave
+              angle={-0.46}
+              phase={2.8}
+              pitch={3.5}
+              speed={0.7}
+              reduceMotion={p.motion}
+            />
+          </div>
         </div>
       </div>
 
@@ -3512,7 +3514,7 @@ function homeSkeleton() {
                   </div>
                   <span
                     className={"skel skel-d" + ((idx % 3) + 1)}
-                    style={{ width: 32, height: 20, borderRadius: 9999 }}
+                    style={{ width: 34, height: 18, borderRadius: 3 }}
                   />
                 </div>
               ))}
@@ -3768,6 +3770,10 @@ function home() {
         </section>
 
         <aside className="desk-snapshot" aria-label={L("Progress summary", "प्रगति सारांश", "Progress summary")}>
+          <div className="desk-snap-head">
+            <span>{L("Snapshot", "सारांश", "Summary")}</span>
+          </div>
+          <div className="desk-snap-body">
           {h.length === 0 ? (
             <div className="desk-empty-snap">
               <BrandArt name="progress-empty" className="desk-snap-art" />
@@ -3847,6 +3853,7 @@ function home() {
               </dl>
             </>
           )}
+          </div>
         </aside>
       </div>
 
