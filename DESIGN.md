@@ -37,6 +37,6 @@ Self-hosted via `@fontsource-variable/*` to comply with strict CSP (`font-src 's
 ## Layout & Rules
 
 - Authenticated app shell uses a dual-rail frame on desktop (`56px` slim icon rail + collapsible `228px` secondary sidebar) bordering a rounded inset `.app-sheet` (`border-radius: 16px`). Below `820px`, it collapses cleanly into a slim top bar and a `60px` fixed bottom dock.
-- Home centers a Newsreader serif heading over a layered warm-stone outer tray (`border-radius: 24px`) wrapping a pure-white rounded card (`border-radius: 19px`) with mode pill tabs, quick note/voice tools, `Daily 5`, and a circular arrow-up launch button, followed by a calm 2-column `Topics` / `Recent` index.
+- Home is a purpose-built editorial ML review desk (`1020px` max width inside `.app-sheet`), not a chatbot prompt box: masthead with `Daily 5` and due-review pill, an asymmetric two-column spread pairing a live Challenge Specimen plate (mode tabs, Newsreader claim or 3-line pipeline code preview, `Next sample` cycler, `Review` launch pill) with a Studio Snapshot panel (SVG mastery ring + ruled accuracy/streak/due rows), above a full-width `Topics` / `Recent` curriculum ledger.
 - Primary landing, close-band, and account CTAs use tactile rounded pills (`border-radius: 9999px`) without gimmicky text overlays.
 - Respect `prefers-reduced-motion` and the in-app `.still` toggle.

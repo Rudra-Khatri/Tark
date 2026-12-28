@@ -3,8 +3,6 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import {
   ArrowRight,
-  ArrowUp,
-  Paperclip,
   Play,
   Languages,
   Sun,
@@ -230,6 +228,7 @@ const toggleSidebar = () => {
   render();
 };
 let homeMode = 0;
+let homeOffset = 0;
 let byokDraft = "";
 
 const L = (en: string, hi: string, mix = en) => [en, hi, mix][p.lang];
@@ -3396,26 +3395,32 @@ function picker() {
 function homeSkeleton() {
   return (
     <div
-      className="home-sheet-inner"
+      className="desk-wrap"
       role="status"
       aria-busy="true"
-      aria-label="Loading dashboard"
+      aria-label="Loading review desk"
     >
-      <div className="composer-center">
-        <span
-          className="skel"
-          style={{
-            width: 300,
-            height: 42,
-            borderRadius: 10,
-            margin: "0 auto 28px",
-          }}
-        />
-        <div className="composer-tray is-skel" aria-hidden="true">
-          <div className="composer-card" style={{ minHeight: 146 }}>
-            <span className="skel skel-q1" style={{ width: "86%" }} />
-            <span className="skel skel-q2 skel-d1" style={{ width: "54%" }} />
+      <div className="desk-head">
+        <div>
+          <span className="skel" style={{ width: 120, height: 13, marginBottom: 10 }} />
+          <span className="skel" style={{ width: 220, height: 38, borderRadius: 8 }} />
+        </div>
+        <span className="skel" style={{ width: 138, height: 42, borderRadius: 9999 }} />
+      </div>
+      <div className="desk-grid" aria-hidden="true">
+        <div className="desk-specimen">
+          <div className="desk-plate" style={{ minHeight: 248 }}>
+            <span className="skel skel-meta-l" style={{ marginBottom: 18 }} />
+            <span className="skel skel-q1" style={{ width: "90%", height: 26 }} />
+            <span className="skel skel-q2 skel-d1" style={{ width: "68%", height: 26 }} />
+            <span className="skel skel-btn skel-d2" style={{ marginTop: 32, borderRadius: 9999 }} />
           </div>
+        </div>
+        <div className="desk-snapshot">
+          <span className="skel" style={{ width: 160, height: 76, borderRadius: 12, marginBottom: 18 }} />
+          <span className="skel skel-row-l skel-d1" style={{ marginBottom: 12 }} />
+          <span className="skel skel-row-l skel-d2" style={{ marginBottom: 12 }} />
+          <span className="skel skel-row-l skel-d3" />
         </div>
       </div>
     </div>
@@ -3428,182 +3433,313 @@ function home() {
   }
   const { due, by, acc, master } = stats();
   const h = history();
-  const t = by.at(-1)?.t ?? p.t;
-  const nextQ = choose(t, p.d);
+  const baseT = by.at(-1)?.t ?? p.t;
+  const topicPool = bank.filter((x) => x.t === baseT);
+  const pickedQ =
+    topicPool.length > 0
+      ? topicPool[homeOffset % topicPool.length]
+      : choose(baseT, p.d);
+  const t = pickedQ.t ?? baseT;
+  const samplePipe = broken(homeOffset, p.d);
   const { streak } = streakAndWeek();
   const byMap = new Map(by.map((x) => [x.t, x]));
   const activeTab = h.length === 0 ? "topics" : homeTab;
-  const previewText =
-    homeMode === 1
-      ? L(
-          `Find the first incorrect step across ${pipelineCount} PyTorch and data pipelines.`,
-          `${pipelineCount} PyTorch और डेटा पाइपलाइन में पहला गलत चरण ढूँढें।`,
-          `${pipelineCount} PyTorch aur data pipelines mein pehla galat step dhundo.`,
-        )
-      : nextQ.ask;
+  const ringR = 38;
+  const ringC = 2 * Math.PI * ringR;
+  const ringPct = Math.max(0, Math.min(1, master / topics.length));
+  const ringOffset = ringC * (1 - ringPct);
 
   const launchActive = () => {
     p.t = t;
     mode = homeMode;
     if (homeMode === 0) {
       start(0, "Practice", [
-        nextQ,
-        ...bank.filter((x) => x.t === t && x.id !== nextQ.id).slice(0, 2),
+        pickedQ,
+        ...bank.filter((x) => x.t === t && x.id !== pickedQ.id).slice(0, 2),
       ]);
+    } else if (homeMode === 1) {
+      start(1, "Broken Solution", [samplePipe]);
     } else {
       start(homeMode);
     }
   };
 
+  const launchLabel = [
+    L("Review claim", "दावा जाँचें", "Claim check karo"),
+    L("Debug pipeline", "पाइपलाइन सुधारें", "Pipeline debug karo"),
+    L("Explain concept", "अवधारणा समझाएँ", "Concept samjhao"),
+    L("Start 5-claim check", "5-दावा जाँच शुरू करें", "5-claim check shuru karo"),
+  ][homeMode];
+
   return (
-    <div className="home-sheet-inner home-reveal">
-      <div className="composer-center">
-        <h1 className="composer-title">
-          {h.length === 0
-            ? L("What shall we check?", "आज क्या जाँचें?", "Aaj kya check karein?")
-            : L(
-                `Good ${greetingTime().replace(/^Good\s+/i, "").toLowerCase()}, ${greetingName()}.`,
-                `${greetingName()}, अभ्यास करें।`,
-                `${greetingName()}, shuru karein.`,
-              )}
-        </h1>
-
-        <div className="composer-tray" data-tour="home-stage">
-          <div className="composer-top" data-tour="home-modes">
-            <div className="composer-modes" role="tablist" aria-label="Practice mode">
-              {modes.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  role="tab"
-                  aria-selected={homeMode === i}
-                  className={
-                    "composer-mode-pill" + (homeMode === i ? " is-active" : "")
-                  }
-                  onClick={() => {
-                    homeMode = i;
-                    render();
-                  }}
-                >
-                  <IconModeDot mode={i} />
-                  <span>{modeLabel(i)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="composer-card">
+    <div className="desk-wrap home-reveal">
+      <header className="desk-head">
+        <div className="desk-head-copy">
+          <span className="desk-eyebrow">
+            {h.length === 0
+              ? L("First session · ML reasoning", "पहला सत्र · ML तर्क", "Pehla session · ML reasoning")
+              : `${greetingName()} · ${levels[p.d]} · ${streak}d streak`}
+          </span>
+          <h1 className="desk-title">
+            {L("Review desk", "अभ्यास डेस्क", "Review desk")}
+          </h1>
+        </div>
+        <div className="desk-head-actions">
+          {due.length > 0 && (
             <button
               type="button"
-              className="composer-prompt"
-              onClick={launchActive}
+              className="desk-due-pill"
+              onClick={() => go("Notebook")}
             >
-              <span className="composer-prompt-meta">
-                {homeMode === 1
-                  ? `${pipelineCount} pipelines · ${levels[p.d]}`
-                  : `${topics[t]} · ${levels[nextQ.d]}`}
-              </span>
-              <span className="composer-prompt-text">{previewText}</span>
+              <i aria-hidden="true" />
+              <span>{due.length} due</span>
             </button>
+          )}
+          <button
+            type="button"
+            className="pill-pri desk-daily-btn"
+            data-tour="home-daily"
+            onClick={daily}
+          >
+            <Zap />
+            <span>Daily 5</span>
+            <ArrowRight />
+          </button>
+        </div>
+      </header>
 
-            <div className="composer-foot">
-              <div className="composer-tools">
-                <button
-                  type="button"
-                  className="composer-tool-icon"
-                  title="Upload notes"
-                  aria-label="Upload notes"
-                  onClick={() => go("Notes")}
-                >
-                  <Paperclip />
-                </button>
-                <button
-                  type="button"
-                  className="composer-tool-icon"
-                  title="Answer by voice"
-                  aria-label="Answer by voice"
-                  onClick={launchActive}
-                >
-                  <Mic />
-                </button>
-                <button
-                  type="button"
-                  className="composer-tool-pill"
-                  data-tour="home-daily"
-                  onClick={daily}
-                >
-                  <Zap />
-                  <span>Daily 5</span>
-                </button>
+      {g && g.results.length < g.total && (
+        <div className="resume-bar desk-resume">
+          <div>
+            <strong>{g.kind}</strong>
+            <span className="resume-meta">
+              {g.results.length} / {g.total} done
+            </span>
+          </div>
+          <button
+            className="pill-sec desk-resume-btn"
+            onClick={() =>
+              go(
+                g.results.length && g.results.at(-1).q === g.base
+                  ? "result"
+                  : "game",
+              )
+            }
+          >
+            Resume <ArrowRight />
+          </button>
+        </div>
+      )}
+
+      <div className="desk-grid">
+        <section
+          className="desk-specimen"
+          data-tour="home-stage"
+          aria-label={L("Active challenge preview", "सक्रिय चुनौती पूर्वावलोकन", "Active challenge preview")}
+        >
+          <div className="desk-modes" role="tablist" aria-label="Practice mode" data-tour="home-modes">
+            {modes.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={homeMode === i}
+                className={"desk-mode-tab" + (homeMode === i ? " is-active" : "")}
+                onClick={() => {
+                  homeMode = i;
+                  render();
+                }}
+              >
+                <IconModeDot mode={i} />
+                <span>{modeLabel(i)}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="desk-plate">
+            <div className="desk-plate-meta">
+              <span className="desk-meta-tag">
+                {homeMode === 1
+                  ? `${pipelineCount} pipelines`
+                  : topics[t]}
+              </span>
+              <span className="desk-meta-sep" aria-hidden="true">·</span>
+              <span>{levels[homeMode === 1 ? p.d : pickedQ.d]}</span>
+              <span className="desk-meta-id">
+                {homeMode === 1
+                  ? `P${String((homeOffset % pipelineCount) + 1).padStart(2, "0")}`
+                  : `#${String(pickedQ.id + 1).padStart(3, "0")}`}
+              </span>
+            </div>
+
+            {homeMode === 1 ? (
+              <div className="desk-pipeline">
+                <p className="desk-specimen-lead">{samplePipe.ask}</p>
+                <div className="desk-steps" aria-hidden="true">
+                  {(samplePipe.steps || []).slice(0, 3).map((st: string, i: number) => (
+                    <div className="desk-step-line" key={i}>
+                      <span>{String(i + 1).padStart(2, "0")}</span>
+                      <code>{st}</code>
+                    </div>
+                  ))}
+                </div>
               </div>
+            ) : homeMode === 2 ? (
+              <div className="desk-specimen-body">
+                <p className="desk-specimen-ask">{pickedQ.ask}</p>
+                <p className="desk-specimen-note">
+                  {L(
+                    "Explain this concept in your own words, then defend your reasoning under a follow-up question.",
+                    "इसे अपने शब्दों में समझाएँ, फिर एक फॉलो-अप सवाल का जवाब दें।",
+                    "Apne words mein samjhao, phir ek follow-up question answer karo.",
+                  )}
+                </p>
+              </div>
+            ) : homeMode === 3 ? (
+              <div className="desk-specimen-body">
+                <p className="desk-specimen-ask">
+                  {L(
+                    "Five claims. Rate your confidence before seeing each verdict.",
+                    "पाँच दावे। हर जवाब से पहले अपना आत्मविश्वास चुनें।",
+                    "Paanch claims. Har verdict se pehle apna confidence rate karo.",
+                  )}
+                </p>
+                <p className="desk-specimen-note">
+                  {L(
+                    "Measures how well your certainty matches your actual accuracy across topics.",
+                    "मापता है कि आपका भरोसा आपकी वास्तविक सटीकता से कितना मेल खाता है।",
+                    "Track karta hai ki tumhara confidence actual accuracy se kitna match karta hai.",
+                  )}
+                </p>
+              </div>
+            ) : (
+              <div className="desk-specimen-body">
+                <p className="desk-specimen-ask">{pickedQ.ask}</p>
+              </div>
+            )}
+
+            <div className="desk-plate-foot">
               <button
                 type="button"
-                className="composer-send"
-                aria-label="Start session"
-                title="Start session"
+                className="pill-pri desk-launch-btn"
                 onClick={launchActive}
               >
-                <ArrowUp />
+                <span>{launchLabel}</span>
+                <ArrowRight />
               </button>
-            </div>
-          </div>
-        </div>
-
-        <p className="composer-caption">
-          {h.length > 0 ? (
-            <>
-              <span>{acc}% accuracy</span>
-              <span aria-hidden="true">·</span>
-              <span>{master}/16 mastered</span>
-              <span aria-hidden="true">·</span>
-              <span>{streak}d streak</span>
-              {due.length > 0 && (
-                <>
-                  <span aria-hidden="true">·</span>
+              <div className="desk-plate-secondary">
+                {(homeMode === 0 || homeMode === 1 || homeMode === 2) && (
                   <button
                     type="button"
-                    className="caption-link"
-                    onClick={() => go("Notebook")}
+                    className="desk-ghost-btn"
+                    onClick={() => {
+                      homeOffset += 1;
+                      render();
+                    }}
                   >
-                    {due.length} due
+                    <RotateCcw />
+                    <span>{L("Next sample", "अगला उदाहरण", "Next sample")}</span>
                   </button>
-                </>
-              )}
-            </>
+                )}
+                <button
+                  type="button"
+                  className="desk-ghost-btn"
+                  onClick={() => {
+                    mode = homeMode;
+                    go("Practice");
+                  }}
+                >
+                  {L("Configure", "कस्टम सेटअप", "Configure")}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside className="desk-snapshot" aria-label={L("Progress summary", "प्रगति सारांश", "Progress summary")}>
+          {h.length === 0 ? (
+            <div className="desk-empty-snap">
+              <BrandArt name="progress-empty" className="desk-snap-art" />
+              <h3>{L("Calibration awaits", "कैलिब्रेशन शुरू करें", "Start calibrating")}</h3>
+              <p>
+                {L(
+                  "Complete one review to track accuracy, streaks, and topic mastery.",
+                  "सटीकता और प्रगति देखने के लिए एक अभ्यास पूरा करें।",
+                  "Accuracy aur mastery track karne ke liye ek review poora karo.",
+                )}
+              </p>
+              <button
+                type="button"
+                className="desk-ghost-btn"
+                onClick={() => {
+                  tourMode = "active";
+                  render();
+                }}
+              >
+                {L("Take 30s tour", "30-सेकंड टूर", "30s tour")} <ArrowRight />
+              </button>
+            </div>
           ) : (
             <>
-              <span>
-                {bank.length} questions · {pipelineCount} broken pipelines ·
-                English, Hindi, Hinglish
-              </span>
+              <div className="desk-ring-row">
+                <svg className="desk-ring" viewBox="0 0 92 92" width="88" height="88" aria-hidden="true">
+                  <circle cx="46" cy="46" r={ringR} className="desk-ring-track" />
+                  <circle
+                    cx="46"
+                    cy="46"
+                    r={ringR}
+                    className="desk-ring-fill"
+                    strokeDasharray={ringC.toFixed(2)}
+                    strokeDashoffset={ringOffset.toFixed(2)}
+                  />
+                </svg>
+                <div className="desk-ring-meta">
+                  <strong>
+                    {master}
+                    <small>/{topics.length}</small>
+                  </strong>
+                  <span>{L("Topics mastered", "मास्टर विषय", "Topics mastered")}</span>
+                </div>
+              </div>
+
+              <dl className="desk-stats">
+                <div>
+                  <dt>{L("Accuracy", "सटीकता", "Accuracy")}</dt>
+                  <dd>{acc}%</dd>
+                </div>
+                <div>
+                  <dt>{L("Attempts", "प्रयास", "Attempts")}</dt>
+                  <dd>{h.length}</dd>
+                </div>
+                <div>
+                  <dt>{L("Due review", "देय दोहराव", "Due review")}</dt>
+                  <dd>
+                    {due.length > 0 ? (
+                      <button
+                        type="button"
+                        className="desk-stat-link"
+                        onClick={() => go("Notebook")}
+                      >
+                        {due.length} due
+                      </button>
+                    ) : (
+                      "Clear"
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{L("Library", "बैंक", "Library")}</dt>
+                  <dd>
+                    {bank.length} · {pipelineCount}
+                  </dd>
+                </div>
+              </dl>
             </>
           )}
-        </p>
-
-        {g && g.results.length < g.total && (
-          <div className="resume-bar" style={{ marginTop: 18, width: "100%" }}>
-            <div>
-              <strong>{g.kind}</strong>
-              <span className="resume-meta">
-                {g.results.length} / {g.total} done
-              </span>
-            </div>
-            <button
-              onClick={() =>
-                go(
-                  g.results.length && g.results.at(-1).q === g.base
-                    ? "result"
-                    : "game",
-                )
-              }
-            >
-              Resume <ArrowRight />
-            </button>
-          </div>
-        )}
+        </aside>
       </div>
 
-      <section className="home-index" aria-label="Curriculum and activity">
+      <section className="home-index desk-index" aria-label="Curriculum and activity">
         <div className="home-tabs" role="tablist" data-tour="home-topics">
           <button
             role="tab"
