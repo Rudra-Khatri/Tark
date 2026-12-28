@@ -60,7 +60,6 @@ import {
   IconNotes,
   IconProgress,
   IconPanel,
-  IconPlus,
   IconGuide,
   TopicGlyph,
   IconModeDot,
@@ -7517,92 +7516,33 @@ function render() {
             </div>
           </div>
 
-          <aside className="icon-rail" aria-label="Workspace navigation">
-            <button
-              className="rail-logo"
-              title="Tark"
-              aria-label="Tark landing"
-              onClick={() => go("landing")}
-            >
-              <TarkLogo size={20} />
-            </button>
-            <div className="rail-nav">
-              {navItems.map(({ key, label, Icon }) => {
-                const active = key === screenName;
-                return (
-                  <button
-                    key={key}
-                    className={"rail-btn" + (active ? " is-active" : "")}
-                    title={label}
-                    aria-label={label}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => go(key)}
-                  >
-                    <Icon active={active} />
-                  </button>
-                );
-              })}
-            </div>
-            <div className="rail-collapsed-theme" aria-hidden={!sbCollapsed}>
-              {themeBtn("Switch theme", true)}
-            </div>
-            {authBooting || quotaLoading || dashHolding ? (
-              <span
-                className="rail-avatar-skel"
-                role="status"
-                aria-busy="true"
-                aria-label="Loading account"
-              >
-                <HalftoneWave
-                  angle={0.95}
-                  phase={4.2}
-                  pitch={2.8}
-                  speed={0.9}
-                  reduceMotion={p.motion}
-                />
-              </span>
-            ) : (
-              <button
-                className="rail-avatar btn-settle"
-                title={userEmail || "Guest account (sign in)"}
-                aria-label={userEmail || "Account"}
-                onClick={() => (userEmail ? go("Settings") : openAuth("signin"))}
-              >
-                {initial}
-              </button>
-            )}
-          </aside>
-
           <aside
             className="sidebar"
             aria-label="Primary navigation"
-            aria-hidden={sbCollapsed}
           >
-            <div className="sidebar-inner">
             <div className="sidebar-top">
-              <button className="sb-title" onClick={() => go("Home")}>
-                Tark
+              <button
+                className="sb-brand"
+                title="Tark"
+                aria-label="Tark landing"
+                onClick={() => go("landing")}
+              >
+                <span className="rail-logo" aria-hidden="true">
+                  <TarkLogo size={20} />
+                </span>
+                <span className="sb-wordmark">Tark</span>
               </button>
               <button
                 className="sb-collapse"
                 title="Collapse sidebar (Ctrl+B)"
                 aria-label="Collapse sidebar"
+                tabIndex={sbCollapsed ? -1 : 0}
+                aria-hidden={sbCollapsed}
                 onClick={toggleSidebar}
               >
                 <IconPanel />
               </button>
             </div>
-
-            <button
-              className="sb-new-btn"
-              onClick={() => {
-                mode = homeMode;
-                go("Practice");
-              }}
-            >
-              <IconPlus />
-              <span>New session</span>
-            </button>
 
             <nav className="sidebar-nav">
               {navItems.map(({ key, label, Icon, hideSm }) => {
@@ -7616,6 +7556,7 @@ function render() {
                 return (
                   <button
                     key={key}
+                    title={sbCollapsed ? display : undefined}
                     aria-label={display}
                     aria-current={active ? "page" : undefined}
                     className={
@@ -7625,8 +7566,10 @@ function render() {
                     }
                     onClick={() => go(key)}
                   >
-                    <Icon active={active} />
-                    <span>{display}</span>
+                    <span className="sb-icon-slot" aria-hidden="true">
+                      <Icon active={active} />
+                    </span>
+                    <span className="sb-label">{display}</span>
                     {dueNav > 0 && (
                       <em className={"sb-badge" + (urgentNav ? " is-bad" : "")}>
                         {dueNav}
@@ -7636,12 +7579,13 @@ function render() {
                 );
               })}
 
-              <div className="sb-section">
+              <div className="sb-section" aria-hidden={sbCollapsed}>
                 <span className="sb-section-label">Quick topics</span>
                 {[1, 0, 8, 10].map((ti) => (
                   <button
                     key={ti}
                     className="sb-topic"
+                    tabIndex={sbCollapsed ? -1 : 0}
                     onClick={() => {
                       p.t = ti;
                       p.subject = ti < 8 ? 0 : ti < 12 ? 1 : 2;
@@ -7657,70 +7601,112 @@ function render() {
             </nav>
 
             <div className="sidebar-bottom">
-              {(quotaLoading || dashHolding) && !getByok() ? (
-                <div className="sb-quota" aria-hidden="true">
-                  <span className="skel skel-sb-label" />
-                  <span className="skel skel-sb-bar skel-d1" />
-                </div>
-              ) : (
-                hosted &&
-                dailyLimit > 0 &&
-                (!userEmail || quotaScope === "account" || !!getByok()) && (
-                  <div className="sb-quota">
-                    <span>
-                      {getByok()
-                        ? "BYOK active"
-                        : `${dailyRemaining} / ${dailyLimit} daily calls`}
-                    </span>
-                    <div className="sb-quota-bar">
-                      <i
-                        style={{
-                          width: getByok()
-                            ? "100%"
-                            : Math.round((dailyRemaining / dailyLimit) * 100) +
-                              "%",
-                        }}
-                      />
-                    </div>
+              <div className="sb-expand-extras" aria-hidden={sbCollapsed}>
+                {(quotaLoading || dashHolding) && !getByok() ? (
+                  <div className="sb-quota" aria-hidden="true">
+                    <span className="skel skel-sb-label" />
+                    <span className="skel skel-sb-bar skel-d1" />
                   </div>
-                )
-              )}
-              <button
-                className="sb-tour-row"
-                onClick={() => {
-                  tourMode = "active";
-                  render();
-                }}
-              >
-                <IconGuide />
-                <span>Guide</span>
-                {!p.tourDone && <em className="sb-new-tag">New</em>}
-              </button>
-              <div className="sb-tools">
+                ) : (
+                  hosted &&
+                  dailyLimit > 0 &&
+                  (!userEmail || quotaScope === "account" || !!getByok()) && (
+                    <div className="sb-quota">
+                      <span>
+                        {getByok()
+                          ? "BYOK active"
+                          : `${dailyRemaining} / ${dailyLimit} daily calls`}
+                      </span>
+                      <div className="sb-quota-bar">
+                        <i
+                          style={{
+                            width: getByok()
+                              ? "100%"
+                              : Math.round((dailyRemaining / dailyLimit) * 100) +
+                                "%",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )
+                )}
                 <button
-                  className="icon-btn"
-                  title={p.mute ? "Unmute" : "Mute"}
-                  aria-label="Mute"
+                  className="sb-tour-row"
+                  tabIndex={sbCollapsed ? -1 : 0}
                   onClick={() => {
-                    stop();
-                    p.mute = !p.mute;
-                    save();
+                    tourMode = "active";
                     render();
                   }}
                 >
-                  {p.mute ? <VolumeX /> : <Volume2 />}
+                  <IconGuide />
+                  <span>Guide</span>
+                  {!p.tourDone && <em className="sb-new-tag">New</em>}
                 </button>
-                {themeBtn("Switch theme", true)}
-                <button
-                  className="icon-btn"
-                  title="Settings"
-                  aria-label="Settings"
-                  onClick={() => go("Settings")}
-                >
-                  <Settings />
-                </button>
+                <div className="sb-tools">
+                  <button
+                    className="icon-btn"
+                    title={p.mute ? "Unmute" : "Mute"}
+                    aria-label="Mute"
+                    tabIndex={sbCollapsed ? -1 : 0}
+                    onClick={() => {
+                      stop();
+                      p.mute = !p.mute;
+                      save();
+                      render();
+                    }}
+                  >
+                    {p.mute ? <VolumeX /> : <Volume2 />}
+                  </button>
+                  {themeBtn("Switch theme", true)}
+                  <button
+                    className="icon-btn"
+                    title="Settings"
+                    aria-label="Settings"
+                    tabIndex={sbCollapsed ? -1 : 0}
+                    onClick={() => go("Settings")}
+                  >
+                    <Settings />
+                  </button>
+                </div>
               </div>
-            </div>
+
+              <div className="rail-collapsed-theme" aria-hidden={!sbCollapsed}>
+                {themeBtn("Switch theme", true)}
+              </div>
+
+              <div className="sb-account-row">
+                {authBooting || quotaLoading || dashHolding ? (
+                  <span
+                    className="rail-avatar-skel"
+                    role="status"
+                    aria-busy="true"
+                    aria-label="Loading account"
+                  >
+                    <HalftoneWave
+                      angle={0.95}
+                      phase={4.2}
+                      pitch={2.8}
+                      speed={0.9}
+                      reduceMotion={p.motion}
+                    />
+                  </span>
+                ) : (
+                  <button
+                    className="sb-account-btn"
+                    title={userEmail || "Guest account (sign in)"}
+                    aria-label={userEmail || "Account"}
+                    onClick={() => (userEmail ? go("Settings") : openAuth("signin"))}
+                  >
+                    <span className="sb-avatar-slot" aria-hidden="true">
+                      <span className="rail-avatar btn-settle">{initial}</span>
+                    </span>
+                    <span className="sb-account-meta">
+                      <strong>{userEmail ? userEmail.split("@")[0] : "Guest"}</strong>
+                      <span>{userEmail ? "Account" : "Sign in"}</span>
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
           </aside>
 
