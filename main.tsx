@@ -37,6 +37,7 @@ import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { Tark } from "./Tark";
 import { LossSurface } from "./LossSurface";
+import { HalftoneWave } from "./HalftoneWave";
 import { Tutorial } from "./Tutorial";
 import { TarkLogo } from "./TarkLogo";
 import {
@@ -1378,7 +1379,14 @@ function ctaPlaceholder(kind: "nav" | "hero" | "close") {
       aria-busy="true"
       aria-label={L("Checking session", "सेशन जाँचा जा रहा है", "Session check ho raha hai")}
       className={"cta-skel is-" + kind}
-    />
+    >
+      <HalftoneWave
+        forceDark={kind === "close"}
+        step={kind === "nav" ? 3.8 : 4.1}
+        dotScale={0.94}
+        reduceMotion={p.motion}
+      />
+    </span>
   );
 }
 
@@ -3401,11 +3409,19 @@ function homeSkeleton() {
       </div>
       <div className="desk-grid" aria-hidden="true">
         <div className="desk-specimen">
-          <div className="desk-plate" style={{ minHeight: 248 }}>
-            <span className="skel skel-meta-l" style={{ marginBottom: 18 }} />
-            <span className="skel skel-q1" style={{ width: "90%", height: 26 }} />
-            <span className="skel skel-q2 skel-d1" style={{ width: "68%", height: 26 }} />
-            <span className="skel skel-btn skel-d2" style={{ marginTop: 32, borderRadius: 9999 }} />
+          <div className="desk-plate desk-plate-skel" style={{ minHeight: 248 }}>
+            <HalftoneWave
+              className="desk-plate-wave"
+              step={7.2}
+              dotScale={0.95}
+              reduceMotion={p.motion}
+            />
+            <div className="desk-plate-skel-fg">
+              <span className="skel skel-meta-l" style={{ marginBottom: 18 }} />
+              <span className="skel skel-q1" style={{ width: "90%", height: 26 }} />
+              <span className="skel skel-q2 skel-d1" style={{ width: "68%", height: 26 }} />
+              <span className="skel skel-btn skel-d2" style={{ marginTop: 32, borderRadius: 9999 }} />
+            </div>
           </div>
         </div>
         <div className="desk-snapshot">
