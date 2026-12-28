@@ -215,7 +215,20 @@ let authCooldown = 0;
 let authTimer: any = null;
 let showSignOut = false;
 let tourMode: "invite" | "active" | null = null;
-let sbCollapsed = false;
+let sbCollapsed = (() => {
+  try {
+    return localStorage.getItem("tark-sb-collapsed") === "1";
+  } catch {
+    return false;
+  }
+})();
+const toggleSidebar = () => {
+  sbCollapsed = !sbCollapsed;
+  try {
+    localStorage.setItem("tark-sb-collapsed", sbCollapsed ? "1" : "0");
+  } catch {}
+  render();
+};
 let homeMode = 0;
 let byokDraft = "";
 
@@ -4364,6 +4377,17 @@ function render() {
             >
               <TarkLogo size={20} />
             </button>
+            <button
+              type="button"
+              className="rail-expand"
+              title="Open sidebar (Ctrl+B)"
+              aria-label="Open sidebar"
+              tabIndex={sbCollapsed ? 0 : -1}
+              aria-hidden={!sbCollapsed}
+              onClick={toggleSidebar}
+            >
+              <IconPanel />
+            </button>
             <div className="rail-nav">
               {navItems.map(({ key, label, Icon }) => {
                 const active = key === screenName;
@@ -4381,6 +4405,9 @@ function render() {
                 );
               })}
             </div>
+            <div className="rail-collapsed-theme" aria-hidden={!sbCollapsed}>
+              {themeBtn("Switch theme", true)}
+            </div>
             <button
               className="rail-avatar"
               title={userEmail || "Guest — sign in"}
@@ -4391,19 +4418,21 @@ function render() {
             </button>
           </aside>
 
-          <aside className="sidebar" aria-label="Primary navigation">
+          <aside
+            className="sidebar"
+            aria-label="Primary navigation"
+            aria-hidden={sbCollapsed}
+          >
+            <div className="sidebar-inner">
             <div className="sidebar-top">
               <button className="sb-title" onClick={() => go("Home")}>
                 Tark
               </button>
               <button
                 className="sb-collapse"
-                title={sbCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                aria-label={sbCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                onClick={() => {
-                  sbCollapsed = !sbCollapsed;
-                  render();
-                }}
+                title="Collapse sidebar (Ctrl+B)"
+                aria-label="Collapse sidebar"
+                onClick={toggleSidebar}
               >
                 <IconPanel />
               </button>
@@ -4536,7 +4565,25 @@ function render() {
                 </button>
               </div>
             </div>
+            </div>
           </aside>
+
+          <button
+            type="button"
+            className="seam-pull"
+            title="Open sidebar (Ctrl+B)"
+            aria-label="Open sidebar"
+            tabIndex={sbCollapsed ? 0 : -1}
+            aria-hidden={!sbCollapsed}
+            onClick={toggleSidebar}
+          >
+            <span className="seam-pull-core" aria-hidden="true">
+              <span className="seam-bar" />
+              <span className="seam-glyph">
+                <IconPanel />
+              </span>
+            </span>
+          </button>
 
           <div className="app-sheet">
             <main className={"app-main" + (isHome ? " is-home-main" : "")}>
@@ -4643,6 +4690,21 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && showSignOut) {
     showSignOut = false;
     render();
+    return;
+  }
+  const tag = (e.target as HTMLElement | null)?.tagName;
+  if (
+    (e.metaKey || e.ctrlKey) &&
+    e.key.toLowerCase() === "b" &&
+    tag !== "INPUT" &&
+    tag !== "TEXTAREA" &&
+    screenName !== "Auth" &&
+    screenName !== "landing" &&
+    screenName !== "Welcome" &&
+    !(g && g.kind === "Demo")
+  ) {
+    e.preventDefault();
+    toggleSidebar();
   }
 });
 
