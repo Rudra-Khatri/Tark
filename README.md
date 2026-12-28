@@ -6,12 +6,13 @@
 
 <p align="center">
   <a href="https://tark-weld-rho.vercel.app/">
-    <img src="https://img.shields.io/badge/Live_App-tark--weld--rho.vercel.app-0d6e4c?style=for-the-badge&labelColor=161918" alt="Live App" />
+    <img src="assets/badges/badge-live.svg" alt="Live App — tark-weld-rho.vercel.app" height="34" />
   </a>
-  <img src="https://img.shields.io/badge/Sarvam_AI-4_Models-45c28e?style=for-the-badge&labelColor=161918" alt="Sarvam AI" />
-  <img src="https://img.shields.io/badge/ML_Challenges-112-0d6e4c?style=for-the-badge&labelColor=161918" alt="112 ML Challenges" />
-  <img src="https://img.shields.io/badge/Pipelines-12-45c28e?style=for-the-badge&labelColor=161918" alt="12 Pipelines" />
-  <img src="https://img.shields.io/badge/Languages-EN_%7C_%E0%A4%B9%E0%A4%BF_%7C_Hinglish-161918?style=for-the-badge&labelColor=282d2b" alt="Languages" />
+  <img src="assets/badges/badge-sarvam.svg" alt="Sarvam AI — 4 Models Integrated" height="34" />
+  <img src="assets/badges/badge-challenges.svg" alt="112 ML Challenges across 16 topics" height="34" />
+  <img src="assets/badges/badge-pipelines.svg" alt="12 Broken Pipelines" height="34" />
+  <img src="assets/badges/badge-languages.svg" alt="English, Hindi, and Hinglish" height="34" />
+  <img src="assets/badges/badge-modes.svg" alt="4 Practice Modes" height="34" />
 </p>
 
 An interactive machine learning reasoning app covering core foundations through modern LLMs, fine-tuning, reasoning, and production AI. Spot flawed AI claims, debug broken pipelines, explain why in English, Hindi, or Hinglish, and track your confidence calibration.
