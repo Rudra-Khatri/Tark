@@ -280,6 +280,7 @@ const toggleSidebar = () => {
 };
 let homeMode = 0;
 let homeOffset = 0;
+let nbSelected = 0;
 let byokDraft = "";
 
 const L = (en: string, hi: string, mix = en) => [en, hi, mix][p.lang];
@@ -4259,7 +4260,8 @@ function notebook() {
     .reverse();
   const qList = stats().queue;
   const list = mem ? allMem : qList;
-  const dueNow = stats().due.length;
+  const activeIdx = list.length ? Math.min(nbSelected, list.length - 1) : 0;
+  const active = list[activeIdx];
   return (
     <div className="studio-wrap studio-reveal" key={mem ? "memory-view" : "notebook-view"}>
       <header className="studio-head">
@@ -4282,36 +4284,30 @@ function notebook() {
                   "Achhe se samjhaye gaye corrections aage related questions mein aayenge.",
                 )
               : L(
-                  "Missed questions return on Days 1, 3, 7, and 14. High-confidence slips come first.",
-                  "छूटे सवाल दिन 1, 3, 7 और 14 पर लौटते हैं। ज़्यादा भरोसे वाली गलतियाँ पहले।",
-                  "Missed questions Day 1, 3, 7 aur 14 par lautte hain. High-confidence slips pehle.",
+                  "Missed questions return on Days 1, 3, 7, and 14.",
+                  "छूटे सवाल दिन 1, 3, 7 और 14 पर लौटते हैं।",
+                  "Missed questions Day 1, 3, 7 aur 14 par lautte hain.",
                 )}
           </p>
         </div>
-        {!mem && dueNow > 0 && (
-          <div className="desk-due-pill studio-static-pill">
-            <span>{L("Due now", "अभी देय", "Due now")}</span>
-            <b>{dueNow}</b>
-          </div>
-        )}
-        {mem && allMem.length > 0 && (
-          <div className="desk-due-pill studio-static-pill">
-            <span>{L("Saved", "सहेजे गए", "Saved")}</span>
-            <b>{allMem.length}</b>
-          </div>
-        )}
       </header>
 
       <div className="home-tabs studio-tabs" data-tour="notebook-tabs">
         <button
           className={"home-tab" + (!mem ? " is-active" : "")}
-          onClick={() => go("Notebook")}
+          onClick={() => {
+            nbSelected = 0;
+            go("Notebook");
+          }}
         >
           {L("Mistakes", "गलतियाँ", "Mistakes")} <span>{qList.length}</span>
         </button>
         <button
           className={"home-tab" + (mem ? " is-active" : "")}
-          onClick={() => go("Memory")}
+          onClick={() => {
+            nbSelected = 0;
+            go("Memory");
+          }}
         >
           {L("Memory", "मेमोरी", "Memory")} <span>{allMem.length}</span>
         </button>
@@ -4352,59 +4348,81 @@ function notebook() {
           </div>
         </div>
       ) : (
-        <div className="note-stack">
-          {list.map((r: any) => {
-            const x = r.miss || r;
+        <div className="nb-layout">
+          <div className="nb-list" role="listbox" aria-label={mem ? "Saved corrections" : "Mistakes queue"}>
+            {list.map((r: any, idx: number) => {
+              const x = r.miss || r;
+              const q = x.shown;
+              const ti = q.t < 8 ? 0 : q.t < 12 ? 1 : 2;
+              const priority = !mem && x.conf === 2;
+              const isDue = !mem && r.due <= Date.now();
+              const stageDay = [1, 3, 7, 14][Math.min(3, r.i || 0)];
+              const selected = idx === activeIdx;
+              return (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  key={r.time}
+                  className={"nb-row" + (selected ? " is-active" : "")}
+                  onClick={() => {
+                    nbSelected = idx;
+                    render();
+                  }}
+                >
+                  <TopicDeckBadge topic={Math.max(0, q.t)} track={ti} />
+                  <span className="nb-row-copy">
+                    <strong>{q.ask}</strong>
+                    <span className="nb-row-meta">
+                      {topicOf(q)}
+                      {" · "}
+                      {mem
+                        ? L("Saved", "सहेजा", "Saved")
+                        : isDue
+                          ? L("Due today", "आज देय", "Due today")
+                          : `Day ${stageDay}`}
+                    </span>
+                  </span>
+                  {priority && (
+                    <em className="nb-priority">{L("Priority", "प्रमुख", "Priority")}</em>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {active && (() => {
+            const x = active.miss || active;
             const q = x.shown;
             const ti = q.t < 8 ? 0 : q.t < 12 ? 1 : 2;
-            const priority = !mem && x.conf === 2;
-            const isDue = !mem && r.due <= Date.now();
-            const stageDay = [1, 3, 7, 14][Math.min(3, r.i || 0)];
+            const isDue = !mem && active.due <= Date.now();
+            const stageDay = [1, 3, 7, 14][Math.min(3, active.i || 0)];
             return (
-              <article
-                className={
-                  "note-card is-t" +
-                  ti +
-                  (priority ? " is-priority" : mem ? " is-saved" : "")
-                }
-                key={r.time}
-              >
-                <div className="note-card-head">
-                  <div className="note-card-meta">
-                    <TopicDeckBadge topic={Math.max(0, q.t)} track={ti} />
-                    <div>
-                      <strong>{topicOf(q)}</strong>
-                      <span>{q.kind}</span>
-                    </div>
+              <article className="nb-detail" key={active.time}>
+                <div className="desk-plate-meta nb-detail-meta">
+                  <div className="desk-fig-left">
+                    <TrackEmblem track={ti} size={15} />
+                    <span className="desk-fig-topic">{topicOf(q)}</span>
+                    <span className="desk-fig-rule" aria-hidden="true" />
+                    <span className="nb-meta-kind">{q.kind}</span>
                   </div>
-                  <div className="note-card-chips">
-                    {priority && (
-                      <span className="note-chip is-bad">
-                        {L("High confidence", "उच्च भरोसा", "High confidence")}
-                      </span>
-                    )}
-                    {!mem ? (
-                      <span className={"note-chip" + (isDue ? " is-due" : "")}>
-                        {isDue
-                          ? L("Due today", "आज देय", "Due today")
-                          : `Day ${stageDay} · ${new Date(r.due).toLocaleDateString()}`}
-                      </span>
-                    ) : (
-                      <span className="note-chip is-good">
-                        {L("Saved", "सहेजा", "Saved")}
-                      </span>
-                    )}
-                  </div>
+                  <span className={"nb-meta-status" + (isDue ? " is-due" : mem ? " is-good" : "")}>
+                    {mem
+                      ? L("Saved", "सहेजा", "Saved")
+                      : isDue
+                        ? L("Due today", "आज देय", "Due today")
+                        : `Day ${stageDay} · ${new Date(active.due).toLocaleDateString()}`}
+                  </span>
                 </div>
 
-                <h3 className="note-card-ask">{q.ask}</h3>
+                <h2 className="nb-detail-ask">{q.ask}</h2>
 
-                <div className="note-diff">
-                  <div className="note-diff-box is-you">
+                <div className="nb-compare">
+                  <div className="nb-comp-row">
                     <small>{L("Your answer", "आपका जवाब", "Tumhara answer")}</small>
                     <p>{x.response || ["Doubt", "Trust"][x.choice]}</p>
                   </div>
-                  <div className="note-diff-box is-ref">
+                  <div className="nb-comp-row is-ref">
                     <small>
                       <Check /> {L("Reference", "सही संदर्भ", "Reference")}
                     </small>
@@ -4412,11 +4430,11 @@ function notebook() {
                   </div>
                 </div>
 
-                <p className="note-card-why">{q.why}</p>
+                <p className="nb-detail-why">{q.why}</p>
 
-                <div className="note-card-foot">
+                <div className="nb-detail-foot">
                   <button
-                    className="pill-sec note-retry-btn"
+                    className="pill-pri nb-retry-btn"
                     onClick={() =>
                       start(
                         mem ? 0 : x.m === 3 ? 0 : x.m,
@@ -4432,10 +4450,15 @@ function notebook() {
                     </span>
                     <ArrowRight />
                   </button>
+                  {list.length > 1 && (
+                    <span className="nb-pager">
+                      {activeIdx + 1} / {list.length}
+                    </span>
+                  )}
                 </div>
               </article>
             );
-          })}
+          })()}
         </div>
       )}
     </div>
