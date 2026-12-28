@@ -5428,60 +5428,15 @@ function home() {
           </div>
 
           <div className="desk-plate">
-            <div className="desk-art-stage" aria-hidden="true">
-              <div className="desk-art-arch">
-                <svg className="desk-art-rings" viewBox="0 0 240 300" preserveAspectRatio="xMidYMid slice">
-                  <circle cx="92" cy="150" r="68" />
-                  <circle cx="92" cy="150" r="106" />
-                  <circle cx="92" cy="150" r="146" />
-                  <line x1="0" y1="150" x2="215" y2="150" />
-                  <line x1="92" y1="20" x2="92" y2="280" />
-                </svg>
-              </div>
-              <img
-                key={"art-" + homeMode}
-                className={"desk-art-obj is-mode-" + homeMode}
-                src={
-                  [
-                    "/brand/mode-glitch.webp",
-                    "/brand/mode-pipeline.webp",
-                    "/brand/mode-teach.webp",
-                    "/brand/mode-trust.webp",
-                  ][homeMode]
-                }
-                alt=""
-                decoding="async"
-              />
-            </div>
-
             <div className="desk-plate-content">
-              <div className="desk-plate-meta">
-                <div className="desk-fig-left">
-                  <TrackEmblem
-                    track={homeMode === 1 ? 2 : t < 8 ? 0 : t < 12 ? 1 : 2}
-                    size={15}
-                  />
-                  <span className="desk-fig-code">
-                    {homeMode === 1 ? "PIPE" : "FIG."}{" "}
-                    <b>
-                      {homeMode === 1
-                        ? String((homeOffset % pipelineCount) + 1).padStart(2, "0")
-                        : String(pickedQ.id + 1).padStart(3, "0")}
-                    </b>
-                  </span>
-                  <span className="desk-fig-rule" aria-hidden="true" />
-                  <span className="desk-fig-topic">
-                    {homeMode === 1 ? `${pipelineCount} pipelines` : topics[t]}
-                  </span>
-                </div>
-                <div
-                  className={
-                    "desk-fig-rank is-lv" + (homeMode === 1 ? p.d : pickedQ.d)
-                  }
-                >
-                  <RankMark level={homeMode === 1 ? p.d : pickedQ.d} />
-                  <span>{levels[homeMode === 1 ? p.d : pickedQ.d]}</span>
-                </div>
+              <div className="desk-quiet-meta">
+                <span className="desk-quiet-topic">
+                  {homeMode === 1 ? `${pipelineCount} pipelines` : topics[t]}
+                </span>
+                <span className="desk-quiet-sep" aria-hidden="true">·</span>
+                <span className="desk-quiet-level">
+                  {levels[homeMode === 1 ? p.d : pickedQ.d]}
+                </span>
               </div>
 
               {homeMode === 1 ? (
@@ -5565,6 +5520,24 @@ function home() {
                   </button>
                 </div>
               </div>
+            </div>
+
+            <div className="desk-art-stage" aria-hidden="true">
+              <div className="desk-art-wash" />
+              <img
+                key={"art-" + homeMode}
+                className={"desk-art-obj is-mode-" + homeMode}
+                src={
+                  [
+                    "/brand/mode-glitch.webp",
+                    "/brand/mode-pipeline.webp",
+                    "/brand/mode-teach.webp",
+                    "/brand/mode-trust.webp",
+                  ][homeMode]
+                }
+                alt=""
+                decoding="async"
+              />
             </div>
           </div>
         </section>
