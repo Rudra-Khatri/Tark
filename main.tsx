@@ -41,7 +41,6 @@ import "@fontsource-variable/noto-sans-devanagari";
 import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { Tark } from "./Tark";
-import { LossSurface } from "./LossSurface";
 import { HalftoneWave } from "./HalftoneWave";
 import { Tutorial } from "./Tutorial";
 import { TarkLogo } from "./TarkLogo";
@@ -1960,11 +1959,20 @@ function landing() {
             </div>
           </div>
 
-          <div className="hero-open-surface" aria-label={L("Interactive loss landscape", "इंटरैक्टिव लॉस सतह", "Interactive loss surface")}>
-            <LossSurface
-              reduceMotion={p.motion}
-              lang={p.lang}
-              themeKey={p.light ? 1 : 0}
+          <div className="hero-sculpture-wrap">
+            <div className="hero-sculpture-glow" aria-hidden="true" />
+            <img
+              src="/brand/hero-saddle.webp"
+              alt={L(
+                "Tark calibration saddle sculpture",
+                "तर्क कैलिब्रेशन मूर्ति",
+                "Tark calibration sculpture",
+              )}
+              className={"hero-sculpture" + (p.motion ? " is-still" : "")}
+              width={792}
+              height={583}
+              decoding="async"
+              fetchPriority="high"
             />
           </div>
         </section>
@@ -3598,10 +3606,12 @@ function auth() {
         </div>
 
         <div className="auth-art">
-          <LossSurface
-            reduceMotion={p.motion}
-            lang={p.lang}
-            themeKey={p.light ? 1 : 0}
+          <img
+            src="/brand/hero-saddle.webp"
+            alt=""
+            aria-hidden="true"
+            className="auth-sculpture"
+            decoding="async"
           />
           <p>{L("Check claims. Explain why.", "दावे जाँचें। कारण बताएँ।", "Claims check karo. Reason batao.")}</p>
         </div>
