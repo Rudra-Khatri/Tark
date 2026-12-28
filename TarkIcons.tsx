@@ -502,3 +502,33 @@ export function AchievementSeal({
     </svg>
   );
 }
+
+/* Branded 45°-sliced rank meter for Core (0) / Applied (1) / Frontier (2) */
+export function RankMark({ level }: { level: number }) {
+  const rank = Math.max(0, Math.min(2, level));
+  return (
+    <svg
+      className={"rank-mark is-lv" + rank}
+      viewBox="0 0 18 12"
+      width="15"
+      height="10"
+      aria-hidden="true"
+    >
+      <polygon
+        points="1.5,11 4.2,1 6.8,1 4.1,11"
+        fill="currentColor"
+        opacity={rank >= 0 ? 1 : 0.2}
+      />
+      <polygon
+        points="6.7,11 9.4,1 12,1 9.3,11"
+        fill="currentColor"
+        opacity={rank >= 1 ? 1 : 0.2}
+      />
+      <polygon
+        points="11.9,11 14.6,1 17.2,1 14.5,11"
+        fill="currentColor"
+        opacity={rank >= 2 ? 1 : 0.2}
+      />
+    </svg>
+  );
+}

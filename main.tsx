@@ -55,6 +55,7 @@ import {
   ModeEmblem,
   TrackEmblem,
   AchievementSeal,
+  RankMark,
 } from "./TarkIcons";
 
 function BrandArt({
@@ -3654,17 +3655,30 @@ function home() {
 
           <div className="desk-plate">
             <div className="desk-plate-meta">
-              <span className="desk-meta-tag">
-                {homeMode === 1
-                  ? `${pipelineCount} pipelines`
-                  : topics[t]}
+              <span className="desk-topic-badge">
+                <TrackEmblem
+                  track={homeMode === 1 ? 2 : t < 8 ? 0 : t < 12 ? 1 : 2}
+                  size={13}
+                />
+                <span>
+                  {homeMode === 1 ? `${pipelineCount} pipelines` : topics[t]}
+                </span>
               </span>
-              <span className="desk-meta-sep" aria-hidden="true">·</span>
-              <span>{levels[homeMode === 1 ? p.d : pickedQ.d]}</span>
-              <span className="desk-meta-id">
-                {homeMode === 1
-                  ? `P${String((homeOffset % pipelineCount) + 1).padStart(2, "0")}`
-                  : `#${String(pickedQ.id + 1).padStart(3, "0")}`}
+              <span
+                className={
+                  "desk-rank-badge is-lv" + (homeMode === 1 ? p.d : pickedQ.d)
+                }
+              >
+                <RankMark level={homeMode === 1 ? p.d : pickedQ.d} />
+                <span>{levels[homeMode === 1 ? p.d : pickedQ.d]}</span>
+              </span>
+              <span className="desk-serial-plate">
+                <i aria-hidden="true" />
+                <span>
+                  {homeMode === 1
+                    ? `PIPE ${String((homeOffset % pipelineCount) + 1).padStart(2, "0")}`
+                    : `REF ${String(pickedQ.id + 1).padStart(3, "0")}`}
+                </span>
               </span>
             </div>
 

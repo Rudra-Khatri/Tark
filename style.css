@@ -3438,23 +3438,86 @@ html.dark .desk-mode-tab.is-active {
 .desk-plate-meta {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  font-size: 12.5px;
-  color: var(--ink-3);
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
-.desk-meta-tag {
-  font-weight: 560;
+.desk-topic-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 7px;
+  background: var(--stone);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.desk-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 7px;
+  background: var(--stone);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ink);
+}
+
+.desk-rank-badge.is-lv0 .rank-mark {
   color: var(--accent);
 }
 
-.desk-meta-id {
+.desk-rank-badge.is-lv1 .rank-mark {
+  color: #9e5917;
+}
+
+.desk-rank-badge.is-lv2 .rank-mark {
+  color: #226076;
+}
+
+html.dark .desk-rank-badge.is-lv1 .rank-mark {
+  color: #e4a366;
+}
+
+html.dark .desk-rank-badge.is-lv2 .rank-mark {
+  color: #7cc2d6;
+}
+
+/* Chamfered monograph index plate echoing TarkLogo's 45° corner slice */
+.desk-serial-plate {
+  position: relative;
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px 0 10px;
+  background: var(--stone);
+  color: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
+  border-radius: 4px;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+.desk-serial-plate i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
 }
 
 .desk-specimen-body {
