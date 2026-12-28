@@ -196,30 +196,43 @@ function triggerDashSkeleton(ms = 420) {
   }, ms);
 }
 
-onQuota((lim, rem) => {
+onQuota((lim, rem, scope) => {
+  if (userEmail && scope === "guest") return;
+  if (scope === "account" || scope === "guest") quotaScope = scope;
   if (dailyLimit === lim && dailyRemaining === rem) return;
   dailyLimit = lim;
   dailyRemaining = rem;
   render();
 });
 
-async function refreshQuota(expectAccount = !!userEmail, retries = 1) {
+async function refreshQuota(expectAccount = !!userEmail, retries = 3) {
   const seq = ++quotaSeq;
   quotaLoading = true;
   try {
     const r = await api("state");
     if (seq !== quotaSeq) return;
     hosted = !!r.hosted;
-    dailyLimit = Number(r.dailyLimit) || 0;
-    dailyRemaining = Number(r.dailyRemaining) || 0;
-    quotaScope = r.quotaScope === "account" ? "account" : "guest";
-    if (expectAccount && quotaScope !== "account" && retries > 0) {
-      setTimeout(() => {
-        if (seq === quotaSeq && userEmail) refreshQuota(true, retries - 1);
-      }, 500);
+    configured = r.configured;
+    const nextScope = r.quotaScope === "account" ? "account" : "guest";
+    if (expectAccount && nextScope !== "account") {
+      if (retries > 0) {
+        const delay = 400 * (4 - Math.min(3, retries));
+        setTimeout(() => {
+          if (seq === quotaSeq) refreshQuota(true, retries - 1);
+        }, delay);
+        return;
+      }
+      // Never show misleading guest 15/15 quota to a signed-in user.
+      dailyLimit = 0;
+      dailyRemaining = 0;
+      quotaScope = "guest";
+      quotaLoading = false;
       render();
       return;
     }
+    dailyLimit = Number(r.dailyLimit) || 0;
+    dailyRemaining = Number(r.dailyRemaining) || 0;
+    quotaScope = nextScope;
     quotaLoading = false;
     render();
   } catch {
@@ -3197,9 +3210,11 @@ function profile() {
         <p style={{ marginTop: 6 }}>
           {hasByok
             ? "Active in this tab. Requests use your key and bypass the shared daily limit."
-            : configured && hosted && dailyLimit
+            : configured && hosted && dailyLimit && (!userEmail || quotaScope === "account")
               ? `Using hosted Tark AI (${dailyRemaining} of ${dailyLimit} units left today for this ${quotaScope === "account" ? "account" : "guest session"}, resets 00:00 IST).${quotaScope === "guest" ? " Sign in for a higher daily limit or paste your own key for unlimited runs." : " Paste your own key for unlimited runs."}`
-              : configured
+              : configured && hosted && userEmail && quotaScope !== "account"
+                ? "Signed in — syncing your account daily quota. Paste your own key for unlimited runs."
+                : configured
                 ? "Using server SARVAM_API_KEY. Paste a key here to override for this tab."
                 : "No server key configured. Paste your own Sarvam API key to enable live AI."}
         </p>
@@ -5281,7 +5296,8 @@ function render() {
                 </div>
               ) : (
                 hosted &&
-                dailyLimit > 0 && (
+                dailyLimit > 0 &&
+                (!userEmail || quotaScope === "account" || !!getByok()) && (
                   <div className="sb-quota">
                     <span>
                       {getByok()
@@ -5482,20 +5498,13 @@ const bootUnlock = setTimeout(() => {
     quotaLoading = false;
     render();
   }
-}, 5000);
+}, 6000);
 
-Promise.all([
-  api("state"),
-  authCall("me").catch(() => ({ ok: false, data: { configured: false } })),
-])
-  .then(([r, a]) => {
-    clearTimeout(bootUnlock);
-    hosted = !!r.hosted;
-    dailyLimit = Number(r.dailyLimit) || 0;
-    dailyRemaining = Number(r.dailyRemaining) || 0;
-    quotaScope = r.quotaScope === "account" ? "account" : "guest";
-    authBooting = false;
-    quotaLoading = false;
+// Run /api/auth/me BEFORE /api/state so an expired 1h access cookie is
+// refreshed via __Host-tark-rt before quota scope is read.
+authCall("me")
+  .catch(() => ({ ok: false, data: { configured: false } }))
+  .then(async (a: any) => {
     authConfigured = !!a?.data?.configured;
     if (a?.data?.authenticated && a?.data?.user?.email) {
       userEmail = String(a.data.user.email).toLowerCase();
@@ -5504,25 +5513,22 @@ Promise.all([
       userEmail = "";
       setSessionHint(false);
     }
-    if (hosted) {
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(profileKey(userEmail)) || "{}",
-        );
+
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(profileKey(userEmail)) || "{}",
+      );
+      if (saved && Object.keys(saved).length) {
         Object.assign(p, saved);
         if (saved.themeV !== THEME_VERSION) {
           p.light = true;
           p.themeV = THEME_VERSION;
           localStorage.setItem(profileKey(userEmail), JSON.stringify(p));
         }
-      } catch {}
-    } else {
-      Object.assign(p, r.data);
-      if (r.data?.themeV !== THEME_VERSION) {
-        p.light = true;
-        p.themeV = THEME_VERSION;
       }
-    }
+    } catch {}
+
+    authBooting = false;
     if (!bootUserNavigated) {
       if (userEmail && (screenName === "landing" || screenName === "Home")) {
         screenName = "Home";
@@ -5534,13 +5540,42 @@ Promise.all([
       }
     }
     writeThemePref(!!p.light);
-    configured = r.configured;
-    render();
-  })
-  .catch(() => {
     clearTimeout(bootUnlock);
-    authBooting = false;
-    quotaLoading = false;
-    error = "Local server unreachable. Changes may not persist.";
-    render();
+
+    const expectAccount = !!userEmail;
+    try {
+      const r = await api("state");
+      hosted = !!r.hosted;
+      configured = r.configured;
+      if (!hosted) {
+        Object.assign(p, r.data);
+        if (r.data?.themeV !== THEME_VERSION) {
+          p.light = true;
+          p.themeV = THEME_VERSION;
+        }
+      }
+      const nextScope = r.quotaScope === "account" ? "account" : "guest";
+      if (expectAccount && nextScope !== "account") {
+        dailyLimit = 0;
+        dailyRemaining = 0;
+        quotaScope = "guest";
+        render();
+        refreshQuota(true, 3);
+        return;
+      }
+      dailyLimit = Number(r.dailyLimit) || 0;
+      dailyRemaining = Number(r.dailyRemaining) || 0;
+      quotaScope = nextScope;
+      quotaLoading = false;
+      render();
+    } catch {
+      if (expectAccount) {
+        render();
+        refreshQuota(true, 2);
+        return;
+      }
+      quotaLoading = false;
+      error = "Local server unreachable. Changes may not persist.";
+      render();
+    }
   });

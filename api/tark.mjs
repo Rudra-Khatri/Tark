@@ -126,30 +126,43 @@ async function resolveVerifiedUserId(req) {
   const cached = authUserCache.get(key);
   if (cached && cached.expiresAt > now) return cached.userId;
 
-  try {
-    const r = await fetch(cfg.base + "/user", {
-      method: "GET",
-      headers: {
-        apikey: cfg.anonKey,
-        Authorization: "Bearer " + token,
-      },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!r.ok) return "";
-    const data = await r.json();
-    const uid =
-      typeof data?.id === "string" &&
-      /^[a-f0-9-]{8,64}$/i.test(data.id) &&
-      data?.email_confirmed_at
-        ? data.id.toLowerCase()
-        : "";
-    if (!uid) return "";
-    trimCache(authUserCache, now);
-    authUserCache.set(key, { userId: uid, expiresAt: now + 60000 });
-    return uid;
-  } catch {
-    return "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(cfg.base + "/user", {
+        method: "GET",
+        headers: {
+          apikey: cfg.anonKey,
+          Authorization: "Bearer " + token,
+        },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!r.ok) {
+        if ((r.status === 502 || r.status === 503 || r.status === 504) && attempt === 0) {
+          await new Promise((res) => setTimeout(res, 250));
+          continue;
+        }
+        return "";
+      }
+      const data = await r.json();
+      const uid =
+        typeof data?.id === "string" &&
+        /^[a-f0-9-]{8,64}$/i.test(data.id) &&
+        data?.email_confirmed_at
+          ? data.id.toLowerCase()
+          : "";
+      if (!uid) return "";
+      trimCache(authUserCache, Date.now());
+      authUserCache.set(key, { userId: uid, expiresAt: Date.now() + 60000 });
+      return uid;
+    } catch {
+      if (attempt === 0) {
+        await new Promise((res) => setTimeout(res, 250));
+        continue;
+      }
+      return "";
+    }
   }
+  return "";
 }
 
 function buildDailyChecks({ ip, userId, route, day, ttlSec }) {
@@ -324,6 +337,7 @@ export default {
             "X-RateLimit-Limit": String(activeLimit),
             "X-RateLimit-Remaining": String(effectiveRem),
             "X-RateLimit-Reset": resetAt,
+            "X-RateLimit-Scope": userId ? "account" : "guest",
           },
         );
       }
@@ -399,6 +413,7 @@ export default {
           "X-RateLimit-Limit": String(activeLimit),
           "X-RateLimit-Remaining": String(effectiveRemaining),
           "X-RateLimit-Reset": resetAt,
+          "X-RateLimit-Scope": userId ? "account" : "guest",
         };
 
         if (!quota.ok) {

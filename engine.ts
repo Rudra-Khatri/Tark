@@ -301,9 +301,9 @@ export function setByok(key: string) {
   } catch {}
 }
 
-let quotaListener: ((limit: number, remaining: number) => void) | null = null;
+let quotaListener: ((limit: number, remaining: number, scope: string) => void) | null = null;
 
-export function onQuota(fn: (limit: number, remaining: number) => void) {
+export function onQuota(fn: (limit: number, remaining: number, scope: string) => void) {
   quotaListener = fn;
 }
 
@@ -333,10 +333,11 @@ export async function api(path: string, data?: any) {
   );
   const lim = r.headers.get("X-RateLimit-Limit");
   const rem = r.headers.get("X-RateLimit-Remaining");
-  if (quotaListener && lim !== null && rem !== null) {
+  const scope = r.headers.get("X-RateLimit-Scope") || "";
+  if (path !== "state" && quotaListener && lim !== null && rem !== null) {
     const nLim = Number(lim);
     const nRem = Number(rem);
-    if (Number.isFinite(nLim) && Number.isFinite(nRem)) quotaListener(nLim, nRem);
+    if (Number.isFinite(nLim) && Number.isFinite(nRem)) quotaListener(nLim, nRem, scope);
   }
   if (!r.ok) {
     if (r.status === 429) {

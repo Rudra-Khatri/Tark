@@ -347,6 +347,7 @@ assert.equal(badCookieRes.headers.get("vary"), "Cookie");
 const stHeadersRes = await req("state", null, { "x-vercel-forwarded-for": "203.0.113.55" });
 assert.equal(stHeadersRes.status, 200);
 assert.equal(stHeadersRes.headers.get("x-ratelimit-limit"), "15");
+assert.equal(stHeadersRes.headers.get("x-ratelimit-scope"), "guest");
 assert.ok(stHeadersRes.headers.get("x-ratelimit-reset"));
 
 // Whitespace-only TTS text rejected before upstream call
@@ -433,6 +434,28 @@ assert.equal(
   (await sendFile("pages", new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]), "n.pdf", "application/pdf", "203.0.113.63")).status,
   502,
 );
+
+// resolveVerifiedUserId retries once on transient 503 instead of downgrading account to guest 15/15
+process.env.SUPABASE_URL = "https://supa.test";
+process.env.SUPABASE_ANON_KEY = "anon-test-key-value";
+let authChecks = 0;
+global.fetch = async (url) => {
+  assert.ok(String(url).endsWith("/auth/v1/user"));
+  authChecks++;
+  if (authChecks === 1) return Response.json({ error: "busy" }, { status: 503 });
+  return Response.json({ id: "11111111-2222-3333-4444-555555555555", email_confirmed_at: "2026-01-01T00:00:00Z" });
+};
+const acctRes = await req("state", null, {
+  "x-vercel-forwarded-for": "203.0.113.64",
+  cookie: "__Host-tark-at=tok_valid_12345678901234567890",
+});
+assert.equal(acctRes.status, 200);
+assert.equal(authChecks, 2);
+assert.equal(acctRes.headers.get("x-ratelimit-scope"), "account");
+assert.equal(acctRes.headers.get("x-ratelimit-limit"), "20");
+assert.equal((await acctRes.json()).quotaScope, "account");
+delete process.env.SUPABASE_URL;
+delete process.env.SUPABASE_ANON_KEY;
 
 console.log(
   "Security, distributed limiter, IPv6 /64, weighted costs, global cap, BYOK cache, fail-closed, Redis EVAL, auth email caps, bounded memory, TTS cache, audio parity, and timeout guards verified",
