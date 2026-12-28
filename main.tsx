@@ -3484,10 +3484,6 @@ function homeSkeleton() {
         <div className="home-tabs">
           <span className="skel skel-tab" />
           <span className="skel skel-tab skel-d1" style={{ width: 64 }} />
-          <span
-            className="skel skel-d2"
-            style={{ width: 138, height: 12, marginLeft: "auto", marginBottom: 12 }}
-          />
         </div>
         <div className="track-index">
           <div className="track-index-band">
@@ -3946,11 +3942,6 @@ function home() {
             >
               Take tour
             </button>
-          )}
-          {h.length > 0 && activeTab === "topics" && (
-            <span className="home-index-meta">
-              {bank.length} challenges · 3 tracks
-            </span>
           )}
           {h.length > 0 && activeTab === "recent" && (
             <button
