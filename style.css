@@ -2787,7 +2787,20 @@ textarea:focus {
   flex-direction: column;
   gap: 4px;
   flex: 1;
-  min-height: max-content;
+  min-height: 0;
+}
+
+@media (width > 820px) {
+  .sidebar-nav {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+  }
+
+  .sidebar-nav > * {
+    flex-shrink: 0;
+  }
 }
 
 .sb-link {
