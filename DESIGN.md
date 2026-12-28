@@ -27,7 +27,9 @@ Self-hosted via `@fontsource-variable/*` to comply with strict CSP (`font-src 's
 
 ## Assets
 
-- `TarkIcons.tsx` — custom 24×24 duotone/monoline navigation and mode icons (`IconHome`, `IconPractice`, `IconNotebook`, `IconMemory`, `IconNotes`, `IconProgress`, `IconPanel`, `IconModeDot`).
+- `TarkIcons.tsx` — custom 24×24 duotone/monoline navigation and mode icons (`IconHome`, `IconPractice`, `IconNotebook`, `IconMemory`, `IconNotes`, `IconProgress`, `IconPanel`, `IconModeDot`), plus signature brand emblems (`ModeEmblem`, `TrackEmblem`, `AchievementSeal`).
+- `public/brand/*-{light,dark}.webp` — alpha-matted two-ink editorial monograph illustrations (`notebook-empty`, `progress-empty`, `notes-upload`, `band-sculpture`) tuned directly to `#181816`/`#0d6e4c` (light) and `#eaece7`/`#45c28e` (dark) with theme-adaptive swapping via `.brand-art-light` / `.brand-art-dark`.
+- `public/favicon.svg`, `public/apple-touch-icon.png`, `public/icon-512.png`, `public/og-banner.png`, `assets/tark-logo.svg`, and `assets/banner.svg` — unified sliced-T favicons, OpenGraph social banner (1200×630), and README banner on warm alabaster paper with botanical emerald accents.
 - `LossSurface.tsx` — interactive emerald loss landscape on the landing page and desktop account panel.
 - `TarkLogo.tsx` — geometric sliced-T brand mark (`--logo-a` charcoal/off-white, `--logo-b` emerald).
 - `Tark.tsx` — geometric calibration reticle status mark (`confident`, `confused`, `listening`, `speaking`, `thinking`, `learning`, `celebrating`).

@@ -52,7 +52,39 @@ import {
   IconProgress,
   IconPanel,
   IconModeDot,
+  ModeEmblem,
+  TrackEmblem,
+  AchievementSeal,
 } from "./TarkIcons";
+
+function BrandArt({
+  name,
+  className = "",
+  alt = "",
+}: {
+  name: "notebook-empty" | "progress-empty" | "notes-upload";
+  className?: string;
+  alt?: string;
+}) {
+  return (
+    <span className={"brand-art-wrap " + className} aria-hidden={!alt}>
+      <img
+        className="brand-art brand-art-light"
+        src={`/brand/${name}-light.webp`}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+      />
+      <img
+        className="brand-art brand-art-dark"
+        src={`/brand/${name}-dark.webp`}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+      />
+    </span>
+  );
+}
 import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
 import { Q, api, broken, mean, modes, pipelineCount, getByok, setByok, onQuota } from "./engine";
@@ -1648,7 +1680,10 @@ function landing() {
                     render();
                   }}
                 >
-                  {mp.name[p.lang]}
+                  <span className="mode-item-label">
+                    <ModeEmblem mode={i} size={24} className="mode-item-emblem" />
+                    <span>{mp.name[p.lang]}</span>
+                  </span>
                   <ArrowRight />
                 </button>
               ))}
@@ -1761,7 +1796,10 @@ function landing() {
                 key={tr.name}
               >
                 <div className="track-meta">
-                  <h3>{trackTranslations[ti][p.lang]}</h3>
+                  <div className="track-meta-head">
+                    <TrackEmblem track={ti} size={22} className="track-emblem" />
+                    <h3>{trackTranslations[ti][p.lang]}</h3>
+                  </div>
                   <span>
                     {tr.range[1] - tr.range[0]}{" "}
                     {L("topics", "विषय", "topics")}
@@ -1915,7 +1953,7 @@ function landing() {
           data-reveal="close"
           aria-label={L("Get started", "शुरू करें", "Shuru karo")}
         >
-          <div>
+          <div className="close-copy">
             <h2>
               {L(
                 "Start practicing.",
@@ -1930,32 +1968,40 @@ function landing() {
                 "Do short examples try karo ya seedha 16 mein se kisi topic par jaao.",
               )}
             </p>
-          </div>
-          <div className="close-actions">
-            {authBooting ? (
-              calibCta("close")
-            ) : (
+            <div className="close-actions">
+              {authBooting ? (
+                calibCta("close")
+              ) : (
+                <button
+                  className="close-pri btn-settle"
+                  onClick={() =>
+                    userEmail
+                      ? go(p.setup ? "Home" : "Welcome")
+                      : openAuth("register")
+                  }
+                >
+                  {userEmail
+                    ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
+                    : L("Start learning", "सीखना शुरू करें", "Shuru karo")}
+                  <ArrowRight />
+                </button>
+              )}
               <button
-                className="close-pri btn-settle"
-                onClick={() =>
-                  userEmail
-                    ? go(p.setup ? "Home" : "Welcome")
-                    : openAuth("register")
-                }
+                className="close-sec"
+                onClick={() => start(0, "Demo", bank.slice(0, 2))}
               >
-                {userEmail
-                  ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
-                  : L("Start learning", "सीखना शुरू करें", "Shuru karo")}
-                <ArrowRight />
+                {L("Play 60s demo", "60-सेकंड डेमो", "60s demo")}
               </button>
-            )}
-            <button
-              className="close-sec"
-              onClick={() => start(0, "Demo", bank.slice(0, 2))}
-            >
-              {L("Play 60s demo", "60-सेकंड डेमो", "60s demo")}
-            </button>
+            </div>
           </div>
+          <img
+            className="close-art"
+            src="/brand/band-sculpture-dark.webp"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+          />
         </section>
 
         <footer className="site-footer">
@@ -3247,8 +3293,15 @@ function picker() {
   return (
     <div className="narrow">
       <div className="page-head">
-        <small>Practice studio</small>
-        <h2>{modeLabel(mode)}</h2>
+        <div className="practice-head-row">
+          <span className="practice-emblem-box">
+            <ModeEmblem mode={mode} size={28} />
+          </span>
+          <div>
+            <small>Practice studio</small>
+            <h2>{modeLabel(mode)}</h2>
+          </div>
+        </div>
         <p>{modeSummaries[mode]}</p>
       </div>
       <div className="surface-panel" data-tour="practice-panel">
@@ -3264,7 +3317,8 @@ function picker() {
                 render();
               }}
             >
-              {modeLabel(i)}
+              <IconModeDot mode={i} />
+              <span>{modeLabel(i)}</span>
             </button>
           ))}
         </div>
@@ -3635,7 +3689,10 @@ function home() {
                 .filter((x) => subject(x.i) === trackName);
               return (
                 <div className="track-index-group" key={trackName}>
-                  <h4>{trackName}</h4>
+                  <h4 className="track-index-head">
+                    <TrackEmblem track={ti} size={16} />
+                    <span>{trackName}</span>
+                  </h4>
                   <div className="track-index-grid">
                     {items.map(({ name, i, stat }) => {
                       const dot = !stat
@@ -3712,10 +3769,16 @@ function notebook() {
         </div>
       </div>
       {!list.length && (
-        <div className="surface-panel">
-          <p style={{ marginBottom: 14 }}>No entries yet.</p>
-          <button className="primary" onClick={() => go("Home")}>
-            Practise now <ArrowRight />
+        <div className="surface-panel empty-state">
+          <BrandArt name="notebook-empty" className="empty-art" />
+          <h3>{mem ? "No saved corrections yet" : "Your mistake log is clear"}</h3>
+          <p>
+            {mem
+              ? "When you explain a flaw clearly, the lesson shows up here for later review."
+              : "Missed questions automatically return here on Days 1, 3, 7, and 14."}
+          </p>
+          <button className="pill-pri" onClick={() => go("Home")}>
+            Practice now <ArrowRight />
           </button>
         </div>
       )}
@@ -3773,11 +3836,13 @@ function analytics() {
         <p>Accuracy, explanation quality, and calibration over time.</p>
       </div>
       {!h.length ? (
-        <div className="surface-panel">
-          <p style={{ marginBottom: 14 }}>
-            Complete a challenge to see your first report.
+        <div className="surface-panel empty-state">
+          <BrandArt name="progress-empty" className="empty-art" />
+          <h3>No completed sessions yet</h3>
+          <p>
+            Finish one challenge to unlock accuracy, explanation scores, and topic mastery.
           </p>
-          <button className="primary" onClick={() => go("Practice")}>
+          <button className="pill-pri" onClick={() => go("Practice")}>
             Start a session <ArrowRight />
           </button>
         </div>
@@ -3853,8 +3918,8 @@ function analytics() {
                   a.some((x) => x.score === 100),
                   wins.length >= 10,
                 ][i] && (
-                  <div className="callout" key={i} style={{ margin: 0 }}>
-                    <Check />
+                  <div className="callout achievement-seal" key={i}>
+                    <AchievementSeal index={i} size={20} />
                     <span>{v}</span>
                   </div>
                 ),
@@ -3878,36 +3943,45 @@ function notes() {
         </p>
       </div>
       <div className="surface-panel" data-tour="notes-panel">
-        {live() ? (
-          <input
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              wait("Document AI • Reading pages…", async () => {
-                if (file.size > (hosted ? 4194304 : 5242880))
-                  throw Error(
-                    hosted
-                      ? "Choose a file under 4 MB."
-                      : "Choose a file under 5 MB.",
-                  );
-                const f = new FormData();
-                f.append("file", file);
-                const pages = await api("pages", f);
-                if (!pages.length) throw Error("No readable pages.");
-                pageIndex = 0;
-                p.notes = pages.map((r: any) => ({
-                  ...r,
-                  name: file.name + " • p. " + r.number,
-                }));
-                save();
-              });
-            }}
-          />
-        ) : (
-          <p>Enable Sarvam in Settings to upload notes.</p>
-        )}
+        <div className="notes-upload-row">
+          <BrandArt name="notes-upload" className="notes-art" />
+          <div className="notes-upload-copy">
+            <h4>Upload document</h4>
+            <p>
+              PDF, PNG, or JPG up to {hosted ? 4 : 5} MB. First 20 pages are parsed into editable text.
+            </p>
+            {live() ? (
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  wait("Document AI • Reading pages…", async () => {
+                    if (file.size > (hosted ? 4194304 : 5242880))
+                      throw Error(
+                        hosted
+                          ? "Choose a file under 4 MB."
+                          : "Choose a file under 5 MB.",
+                      );
+                    const f = new FormData();
+                    f.append("file", file);
+                    const pages = await api("pages", f);
+                    if (!pages.length) throw Error("No readable pages.");
+                    pageIndex = 0;
+                    p.notes = pages.map((r: any) => ({
+                      ...r,
+                      name: file.name + " • p. " + r.number,
+                    }));
+                    save();
+                  });
+                }}
+              />
+            ) : (
+              <p>Enable Sarvam in Settings to upload notes.</p>
+            )}
+          </div>
+        </div>
         {page && (
           <div className="ruled-block" style={{ marginTop: 20 }}>
             <div className="between" style={{ marginBottom: 10 }}>

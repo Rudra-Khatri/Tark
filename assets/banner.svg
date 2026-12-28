@@ -1,35 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" fill="none">
-  <defs>
-    <radialGradient id="glowA" cx="82%" cy="18%" r="58%">
-      <stop offset="0%" stop-color="#004346" stop-opacity="0.72"/>
-      <stop offset="100%" stop-color="#181D27" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowB" cx="12%" cy="85%" r="50%">
-      <stop offset="0%" stop-color="#254D32" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#181D27" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
+  <rect width="1200" height="320" rx="20" fill="#f6f6f3"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="19.25" stroke="rgba(24,24,22,0.10)" stroke-width="1.5"/>
 
-  <rect width="1200" height="320" rx="20" fill="#181D27"/>
-  <rect width="1200" height="320" rx="20" fill="url(#glowA)"/>
-  <rect width="1200" height="320" rx="20" fill="url(#glowB)"/>
-  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="19.25" stroke="#253A47" stroke-width="1.5"/>
+  <!-- Subtle topographic contour rings on the right echoing Tark's loss surface -->
+  <g stroke="#181816" stroke-opacity="0.11" stroke-width="1.15" fill="none">
+    <path d="M720 318 C790 218, 930 142, 1200 108"/>
+    <path d="M768 318 C836 232, 956 168, 1200 140"/>
+    <path d="M816 318 C880 248, 982 194, 1200 170"/>
+    <path d="M864 318 C924 264, 1008 220, 1200 202"/>
+    <path d="M912 318 C968 278, 1038 244, 1200 232"/>
+  </g>
+  <path d="M792 318 C858 240, 968 181, 1200 155" stroke="#0d6e4c" stroke-width="1.8" stroke-opacity="0.72" fill="none"/>
 
-  <!-- Subtle architectural sliced geometry on the right -->
-  <g transform="translate(880 34) scale(7.8)" opacity="0.14">
-    <polygon fill="#D0DB97" points="2,2 28,2 11.5,18.5 11.5,11 2,11"/>
-    <polygon fill="#69B578" points="30,4 30,11 23,11"/>
-    <polygon fill="#69B578" points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"/>
+  <!-- Quiet oversized sliced-T geometry on right -->
+  <g transform="translate(932 52) scale(6.8)" opacity="0.12">
+    <polygon fill="#181816" points="2,2 28,2 11.5,18.5 11.5,11 2,11"/>
+    <polygon fill="#0d6e4c" points="30,4 30,11 23,11"/>
+    <polygon fill="#0d6e4c" points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"/>
   </g>
 
-  <!-- Crisp 45-deg Sliced T Mark -->
-  <g transform="translate(80 112) scale(3.2)">
-    <polygon fill="#D0DB97" points="2,2 28,2 11.5,18.5 11.5,11 2,11"/>
-    <polygon fill="#69B578" points="30,4 30,11 23,11"/>
-    <polygon fill="#69B578" points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"/>
+  <!-- Minimal floating marker dot -->
+  <circle cx="944" cy="204" r="5" fill="#0d6e4c"/>
+  <circle cx="944" cy="204" r="10.5" stroke="#0d6e4c" stroke-opacity="0.32" stroke-width="1.25"/>
+
+  <!-- Rounded tile + sliced-T mark -->
+  <rect x="76" y="108" width="96" height="96" rx="20" fill="#161918"/>
+  <g transform="translate(93 125) scale(1.94)">
+    <polygon fill="#f1f1ec" points="2,2 28,2 11.5,18.5 11.5,11 2,11"/>
+    <polygon fill="#45c28e" points="30,4 30,11 23,11"/>
+    <polygon fill="#45c28e" points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"/>
   </g>
 
-  <!-- Wordmark + crisp line -->
-  <text x="218" y="172" fill="#EFF2E6" font-family="Space Grotesk, Inter, system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" letter-spacing="-2.4">Tark</text>
-  <text x="220" y="218" fill="#9BB3B6" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="25" font-weight="400" letter-spacing="-0.2">Think smarter than AI.</text>
+  <!-- Editorial serif wordmark + plain engineering line -->
+  <text x="200" y="158" fill="#181816" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="68" font-weight="400" letter-spacing="-1.8">Tark</text>
+  <text x="202" y="198" fill="#5c5c56" font-family="'Schibsted Grotesk', Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="400" letter-spacing="-0.2">Learn ML by finding <tspan fill="#0d6e4c" font-family="Newsreader, Georgia, serif" font-style="italic">real errors.</tspan></text>
 </svg>

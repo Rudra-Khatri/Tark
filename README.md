@@ -1,16 +1,17 @@
 <p align="center">
   <a href="https://tark-weld-rho.vercel.app/">
-    <img src="assets/banner.svg" alt="Tark: Think smarter than AI." width="100%" />
+    <img src="assets/banner.svg" alt="Tark: Learn ML by finding real errors." width="100%" />
   </a>
 </p>
 
 <p align="center">
   <a href="https://tark-weld-rho.vercel.app/">
-    <img src="https://img.shields.io/badge/Live_App-tark--weld--rho.vercel.app-D0DB97?style=for-the-badge&labelColor=181D27" alt="Live App" />
+    <img src="https://img.shields.io/badge/Live_App-tark--weld--rho.vercel.app-0d6e4c?style=for-the-badge&labelColor=161918" alt="Live App" />
   </a>
-  <img src="https://img.shields.io/badge/Sarvam_AI-4_Models-09BC8A?style=for-the-badge&labelColor=172A3A" alt="Sarvam AI" />
-  <img src="https://img.shields.io/badge/ML_Challenges-64-75DDDD?style=for-the-badge&labelColor=172A3A" alt="64 ML Challenges" />
-  <img src="https://img.shields.io/badge/Languages-EN_%7C_%E0%A4%B9%E0%A4%BF_%7C_Hinglish-69B578?style=for-the-badge&labelColor=172A3A" alt="Languages" />
+  <img src="https://img.shields.io/badge/Sarvam_AI-4_Models-45c28e?style=for-the-badge&labelColor=161918" alt="Sarvam AI" />
+  <img src="https://img.shields.io/badge/ML_Challenges-112-0d6e4c?style=for-the-badge&labelColor=161918" alt="112 ML Challenges" />
+  <img src="https://img.shields.io/badge/Pipelines-12-45c28e?style=for-the-badge&labelColor=161918" alt="12 Pipelines" />
+  <img src="https://img.shields.io/badge/Languages-EN_%7C_%E0%A4%B9%E0%A4%BF_%7C_Hinglish-161918?style=for-the-badge&labelColor=282d2b" alt="Languages" />
 </p>
 
 An interactive machine learning reasoning app covering core foundations through modern LLMs, fine-tuning, reasoning, and production AI. Spot flawed AI claims, debug broken pipelines, explain why in English, Hindi, or Hinglish, and track your confidence calibration.
@@ -35,7 +36,7 @@ Tark uses 4 Sarvam AI products across the hosted Vercel backend (`api/tark.mjs`)
   - **Broken Solution:** real PyTorch, causal attention, DPO, and data-pipeline bugs. Find the earliest broken step.
   - **Teach the AI:** explain an ML concept and answer a Socratic follow-up.
   - **Trust or Doubt:** five rapid claims tracking confidence against accuracy.
-- **64 ML challenges across 16 topics and 3 tracks:**
+- **112 ML challenges across 16 topics and 3 tracks:**
   - **Foundations:** Data & splits, Metrics & evals, Loss & optimization, Regularization & generalization, Classical ML, Neural net mechanics, Training & debugging, Embeddings & similarity.
   - **LLMs & Transformers:** Attention & transformers, Scaling & efficiency, Post-training & alignment, Inference & RAG.
   - **Modern Frontier:** Fine-tuning & adapters, Multimodal & generative, Reasoning & agents, Safety & production.
