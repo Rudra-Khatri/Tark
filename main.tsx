@@ -1371,22 +1371,14 @@ function streakAndWeek() {
   return { streak, todayCount: counts[todayIdx], todayIdx, labels, counts, max };
 }
 
-function calibCta(kind: "nav" | "hero" | "close") {
+function ctaPlaceholder(kind: "nav" | "hero" | "close") {
   return (
-    <button
-      type="button"
-      disabled
+    <span
+      role="status"
       aria-busy="true"
       aria-label={L("Checking session", "सेशन जाँचा जा रहा है", "Session check ho raha hai")}
-      className={"calib-btn is-" + kind}
-    >
-      <span className="calib-dot" aria-hidden="true" />
-      <span className="calib-bars" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
-    </button>
+      className={"cta-skel is-" + kind}
+    />
   );
 }
 
@@ -1494,7 +1486,7 @@ function landing() {
             </p>
             <div className="hero-actions">
               {authBooting ? (
-                calibCta("hero")
+                ctaPlaceholder("hero")
               ) : (
                 <button
                   className="pill-pri"
@@ -1983,7 +1975,7 @@ function landing() {
             </p>
             <div className="close-actions">
               {authBooting ? (
-                calibCta("close")
+                ctaPlaceholder("close")
               ) : (
                 <button
                   className="close-pri btn-settle"
@@ -4421,9 +4413,7 @@ function render() {
       {land && (
         <header
           className={
-            "site-header" +
-            (authBooting ? " is-scanning" : "") +
-            (headerDetached ? " is-detached" : "")
+            "site-header" + (headerDetached ? " is-detached" : "")
           }
           inert={!!busy}
         >
@@ -4444,7 +4434,7 @@ function render() {
               </span>
               {themeBtn(L("Switch theme", "थीम बदलें", "Theme badlo"))}
               {authBooting ? (
-                calibCta("nav")
+                ctaPlaceholder("nav")
               ) : (
                 <button
                   className="primary nav-signin btn-settle"
