@@ -882,6 +882,7 @@ main.is-auth > fieldset {
 .example-intro p {
   margin-top: 16px;
   max-width: 39ch;
+  min-height: 5.1em;
   font-size: 17px;
   text-wrap: pretty;
 }
@@ -918,6 +919,7 @@ main.is-auth > fieldset {
   position: relative;
   overflow: hidden;
   perspective: 900px;
+  min-height: 222px;
 }
 
 /* Signature optical fx overlays inside code sheet (GPU-only) */
@@ -1221,6 +1223,13 @@ main.is-auth > fieldset {
   font-size: 1em;
   color: inherit;
   font-weight: 700;
+}
+
+.bench-verdict {
+  min-height: 68px;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 12px;
 }
 
 .bench-verdict p {
@@ -1610,6 +1619,8 @@ main.is-auth > fieldset {
   display: grid;
   gap: 24px;
   padding-top: 10px;
+  min-height: 276px;
+  align-content: start;
 }
 
 .mode-stage > div:first-child p {
@@ -2265,8 +2276,8 @@ main.is-auth {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 80px 32px 36px;
+  justify-content: flex-start;
+  padding: clamp(72px, 14vh, 132px) 32px 36px;
 }
 
 .auth-utils {
@@ -3362,7 +3373,7 @@ html.dark .topic-glyph.is-moss {
 
 .desk-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.72fr) minmax(260px, 1fr);
+  grid-template-columns: minmax(0, 1.84fr) minmax(252px, 1fr);
   gap: 24px;
   align-items: stretch;
 }
@@ -3462,8 +3473,9 @@ html.dark .desk-mode-tab.is-active {
   position: relative;
   flex: 1;
   display: grid;
-  grid-template-columns: 222px minmax(0, 1fr);
-  min-height: 300px;
+  grid-template-columns: 206px minmax(0, 1fr);
+  height: 376px;
+  min-height: 376px;
   padding: 0;
   border-radius: 17px;
   background: var(--surface);
@@ -3504,24 +3516,12 @@ html.dark .desk-mode-tab.is-active {
   pointer-events: none;
 }
 
-.desk-art-index {
-  position: absolute;
-  left: 16px;
-  bottom: 14px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 560;
-  letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.68);
-  font-variant-numeric: tabular-nums;
-}
-
 .desk-art-obj {
   position: relative;
   z-index: 2;
-  width: 212px;
-  height: 212px;
-  margin-left: 16px;
+  width: 198px;
+  height: 198px;
+  margin-left: 14px;
   object-fit: contain;
   user-select: none;
   pointer-events: none;
@@ -3535,15 +3535,15 @@ html.dark .desk-art-obj {
 }
 
 .desk-art-obj.is-mode-1 {
-  width: 232px;
-  height: 232px;
+  width: 218px;
+  height: 218px;
   margin-left: 6px;
 }
 
 .desk-art-obj.is-mode-2 {
-  width: 218px;
-  height: 218px;
-  margin-left: 14px;
+  width: 204px;
+  height: 204px;
+  margin-left: 12px;
 }
 
 .desk-plate:hover .desk-art-obj {
@@ -3566,8 +3566,9 @@ html.dark .desk-art-obj {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: 24px 26px 22px 20px;
+  padding: 22px 24px 20px 16px;
   min-width: 0;
+  min-height: 0;
 }
 
 .desk-plate-watermark {
@@ -3699,9 +3700,9 @@ html.dark .desk-fig-rank.is-lv2 .rank-mark {
 .desk-specimen-ask {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(22px, 2.2vw, 27px);
+  font-size: clamp(20px, 1.95vw, 24px);
   font-weight: 420;
-  line-height: 1.36;
+  line-height: 1.32;
   letter-spacing: -0.018em;
   color: var(--ink);
   text-wrap: pretty;
@@ -3769,12 +3770,11 @@ html.dark .desk-fig-rank.is-lv2 .rank-mark {
 
 .desk-plate-foot {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 20px;
-  padding-top: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: auto;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 
@@ -5623,9 +5623,10 @@ summary {
 
   .desk-plate {
     grid-template-columns: 1fr;
+    height: auto;
+    min-height: 448px;
     border-radius: 14px;
     padding: 0;
-    min-height: 0;
   }
 
   .desk-art-stage {

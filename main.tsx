@@ -3459,7 +3459,7 @@ function homeSkeleton() {
       </div>
       <div className="desk-grid" aria-hidden="true">
         <div className="desk-specimen">
-          <div className="desk-plate desk-plate-skel" style={{ minHeight: 300 }}>
+          <div className="desk-plate desk-plate-skel" style={{ minHeight: 376 }}>
             <HalftoneWave
               angle={0.52}
               phase={0.2}
@@ -3469,7 +3469,7 @@ function homeSkeleton() {
             />
           </div>
         </div>
-        <div className="desk-snapshot desk-snap-skel" style={{ minHeight: 248 }}>
+        <div className="desk-snapshot desk-snap-skel" style={{ minHeight: 376 }}>
           <HalftoneWave
             angle={-0.46}
             phase={2.8}
@@ -3664,9 +3664,6 @@ function home() {
                   <line x1="0" y1="150" x2="215" y2="150" />
                   <line x1="92" y1="20" x2="92" y2="280" />
                 </svg>
-                <span className="desk-art-index">
-                  {String(homeMode + 1).padStart(2, "0")} / 04
-                </span>
               </div>
               <img
                 key={"art-" + homeMode}
