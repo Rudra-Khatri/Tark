@@ -2657,6 +2657,7 @@ textarea:focus {
 
 .app-shell.is-collapsed .sidebar {
   width: 56px;
+  overflow: visible;
 }
 
 .sidebar-top {
@@ -2758,15 +2759,18 @@ textarea:focus {
 }
 
 .sb-expand-btn {
-  width: 36px;
+  position: absolute;
+  top: 12px;
+  left: 100%;
+  width: 32px;
   height: 36px;
   min-height: 0;
   padding: 0;
-  flex: none;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink-3);
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 18px 18px 0;
+  background: var(--rail-bg);
+  color: var(--ink-2);
   transition: background 140ms ease, color 140ms ease;
 }
 
@@ -2778,7 +2782,7 @@ textarea:focus {
 
 .sb-expand-btn:hover:enabled {
   background: var(--stone-hover);
-  border-color: transparent;
+  border-color: var(--line-strong);
   color: var(--ink);
 }
 
