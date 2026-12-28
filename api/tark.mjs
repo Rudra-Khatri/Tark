@@ -117,10 +117,15 @@ function stitchPcmWavs(clips, pausesMs) {
     return null;
   }
   const chunks = [];
+  const timings = [];
   let totalData = 0;
+  const bytesPerMs = (ref.sampleRate * ref.blockAlign) / 1000;
   for (let i = 0; i < parsed.length; i++) {
+    const startMs = Math.round(totalData / bytesPerMs);
     chunks.push(parsed[i].data);
     totalData += parsed[i].data.length;
+    const endMs = Math.round(totalData / bytesPerMs);
+    timings.push({ startMs, endMs });
     const ms = i < parsed.length - 1 ? Math.max(0, Math.min(1500, Number(pausesMs[i]) || 0)) : 0;
     if (ms > 0) {
       const gapBytes = Math.round((ref.sampleRate * ms) / 1000) * ref.blockAlign;
@@ -142,7 +147,7 @@ function stitchPcmWavs(clips, pausesMs) {
   header.writeUInt16LE(ref.bitsPerSample, 34);
   header.write("data", 36, "ascii");
   header.writeUInt32LE(totalData, 40);
-  return Buffer.concat([header, ...chunks]).toString("base64");
+  return { audio: Buffer.concat([header, ...chunks]).toString("base64"), timings };
 }
 
 function getDailyLimit() {
@@ -709,7 +714,13 @@ export default {
           if (segs.length === 1) {
             const single = await synthOne(segs[0].text);
             if (!single) return fail(502, quotaHeaders);
-            return reply({ audio: single }, 200, quotaHeaders);
+            const p0 = parsePcmWav(single);
+            const endMs = p0 ? Math.round((p0.data.length / ((p0.sampleRate * p0.blockAlign) / 1000))) : 0;
+            return reply(
+              { audio: single, ...(endMs > 0 ? { timings: [{ startMs: 0, endMs }] } : {}) },
+              200,
+              quotaHeaders,
+            );
           }
           const clips = await Promise.all(segs.map((seg) => synthOne(seg.text)));
           if (clips.some((c) => !c)) return fail(502, quotaHeaders);
@@ -717,7 +728,13 @@ export default {
             clips,
             segs.map((seg) => seg.pauseMs),
           );
-          if (stitched) return reply({ audio: stitched }, 200, quotaHeaders);
+          if (stitched) {
+            return reply(
+              { audio: stitched.audio, timings: stitched.timings },
+              200,
+              quotaHeaders,
+            );
+          }
           // Safe fallback if upstream returns a non-PCM codec
           const fallback = await synthOne(segs.map((s) => s.text).join(". "));
           if (!fallback) return fail(502, quotaHeaders);
@@ -733,7 +750,13 @@ export default {
         }
         const audio = await synthOne(t.text);
         if (!audio) return fail(502, quotaHeaders);
-        return reply({ audio }, 200, quotaHeaders);
+        const p0 = parsePcmWav(audio);
+        const endMs = p0 ? Math.round(p0.data.length / ((p0.sampleRate * p0.blockAlign) / 1000)) : 0;
+        return reply(
+          { audio, ...(endMs > 0 ? { timings: [{ startMs: 0, endMs }] } : {}) },
+          200,
+          quotaHeaders,
+        );
       }
 
       if (

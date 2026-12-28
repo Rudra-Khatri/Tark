@@ -26,6 +26,11 @@ import {
   EyeOff,
   Loader2,
   Zap,
+  Flame,
+  Lock,
+  Compass,
+  ChevronRight,
+  ArrowLeft,
 } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -92,6 +97,21 @@ import { SarvamLogo } from "./SarvamLogo";
 import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
 import { Q, api, broken, mean, modes, pipelineCount, getByok, setByok, onQuota } from "./engine";
 import { toSpokenText, truncateForSpeech } from "./speech";
+import {
+  curriculum,
+  lessonQuestions,
+  pathState,
+  DAILY_XP_GOAL,
+  Lesson,
+} from "./curriculum";
+import { playSfx, warmSfx } from "./sfx";
+import {
+  buildAlignmentPlan,
+  startHighlightLoop,
+  stopHighlightLoop,
+  RawPcmInfo,
+  AlignTarget,
+} from "./speechAlign";
 
 const root = createRoot(document.getElementById("root")!);
 const langs = ["English", "हिन्दी", "Hinglish"];
@@ -647,13 +667,17 @@ function revokeAudioUrl() {
   }
 }
 
-function padWavSilence(base64: string, leadMs = 500, tailMs = 160): string {
+function padWavSilence(
+  base64: string,
+  leadMs = 500,
+  tailMs = 160,
+): { url: string; pcm: RawPcmInfo | null } {
   try {
     const clean = base64.replace(/\s+/g, "");
     const bin = atob(clean);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    if (bytes.length < 44) return "data:audio/wav;base64," + clean;
+    if (bytes.length < 44) return { url: "data:audio/wav;base64," + clean, pcm: null };
     const view = new DataView(bytes.buffer);
     const tag = (o: number) =>
       String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
@@ -662,7 +686,10 @@ function padWavSilence(base64: string, leadMs = 500, tailMs = 160): string {
       const isMp3 =
         (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) ||
         (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
-      return `data:${isMp3 ? "audio/mpeg" : "audio/wav"};base64,` + clean;
+      return {
+        url: `data:${isMp3 ? "audio/mpeg" : "audio/wav"};base64,` + clean,
+        pcm: null,
+      };
     }
     let audioFormat = 0;
     let numChannels = 0;
@@ -696,7 +723,7 @@ function padWavSilence(base64: string, leadMs = 500, tailMs = 160): string {
       dataOffset < 0 ||
       dataSize <= 0
     ) {
-      return "data:audio/wav;base64," + clean;
+      return { url: "data:audio/wav;base64," + clean, pcm: null };
     }
     const leadFrames = Math.round((sampleRate * leadMs) / 1000);
     const tailFrames = Math.round((sampleRate * tailMs) / 1000);
@@ -726,14 +753,27 @@ function padWavSilence(base64: string, leadMs = 500, tailMs = 160): string {
     }
     out.set(bytes.subarray(dataOffset, dataOffset + dataSize), 44 + leadBytes);
     audioUrl = URL.createObjectURL(new Blob([out], { type: "audio/wav" }));
-    return audioUrl;
+    return {
+      url: audioUrl,
+      pcm: {
+        bytes,
+        dataOffset,
+        dataSize,
+        sampleRate,
+        numChannels,
+        bitsPerSample,
+        blockAlign,
+        leadPadMs: leadMs,
+      },
+    };
   } catch {
-    return "data:audio/wav;base64," + base64;
+    return { url: "data:audio/wav;base64," + base64, pcm: null };
   }
 }
 
 function stop() {
   serial++;
+  stopHighlightLoop();
   if (audio) {
     audio.onended = null;
     audio.onerror = null;
@@ -745,7 +785,12 @@ function stop() {
 
 type SpeechInput = string | { text: string; pauseMs?: number }[];
 
-function speak(text: SpeechInput, source = "main", hindi = !!p.lang) {
+function speak(
+  text: SpeechInput,
+  source = "main",
+  hindi = !!p.lang,
+  alignTargets?: AlignTarget[],
+) {
   if (playing && source === channel) {
     stop();
     render();
@@ -757,6 +802,7 @@ function speak(text: SpeechInput, source = "main", hindi = !!p.lang) {
     return;
   }
   stop();
+  playSfx("listen", { muted: p.mute });
   error = "";
   channel = source;
   const token = ++serial;
@@ -794,7 +840,7 @@ function speak(text: SpeechInput, source = "main", hindi = !!p.lang) {
     .then(async (r) => {
       if (token !== serial) return;
       if (!r?.audio) throw Error("Empty audio");
-      const src = padWavSilence(r.audio, 500, 160);
+      const { url: src, pcm } = padWavSilence(r.audio, 500, 160);
       const next = new Audio();
       next.preload = "auto";
       next.src = src;
@@ -802,12 +848,14 @@ function speak(text: SpeechInput, source = "main", hindi = !!p.lang) {
       audio = next;
       next.onended = () => {
         if (token !== serial) return;
+        stopHighlightLoop();
         revokeAudioUrl();
         playing = false;
         render();
       };
       next.onerror = () => {
         if (token !== serial) return;
+        stopHighlightLoop();
         revokeAudioUrl();
         playing = false;
         error = "Audio playback failed. Read the text or press Listen to retry.";
@@ -835,9 +883,14 @@ function speak(text: SpeechInput, source = "main", hindi = !!p.lang) {
         return;
       }
       await next.play();
+      if (alignTargets?.length && token === serial && pcm) {
+        const plan = buildAlignmentPlan(pcm, r.timings, alignTargets, hindi);
+        startHighlightLoop(next, plan, source, () => token !== serial || !playing);
+      }
     })
     .catch(() => {
       if (token === serial) {
+        stopHighlightLoop();
         revokeAudioUrl();
         playing = false;
         error = "Audio unavailable. Read the text or press Listen to retry.";
@@ -973,7 +1026,23 @@ function exitDemo(dest?: string) {
   else go(target);
 }
 
-function start(m = mode, kind = "Practice", qs: Q[] = []) {
+function startLesson(lesson: Lesson) {
+  const qs = lessonQuestions(lesson);
+  if (!qs.length) return;
+  p.t = qs[0].t;
+  p.subject = lesson.chapterIdx < 3 ? 0 : lesson.chapterIdx < 5 ? 1 : 2;
+  start(lesson.mode, `Lesson ${lesson.code}`, qs, {
+    lessonId: lesson.id,
+    lessonTitle: L(lesson.title[0], lesson.title[1], lesson.title[2]),
+  });
+}
+
+function start(
+  m = mode,
+  kind = "Practice",
+  qs: Q[] = [],
+  meta: { lessonId?: string; lessonTitle?: string } = {},
+) {
   mode = m;
   if (m === 3 && !qs.length) {
     qs = bank.filter((q) => q.t === p.t);
@@ -982,7 +1051,18 @@ function start(m = mode, kind = "Practice", qs: Q[] = []) {
     );
   }
   const demoFrom = screenName === "Home" && userEmail ? "Home" : "landing";
-  g = { m, kind, qs, results: [], d: p.d, total: qs.length || 3, demoFrom };
+  g = {
+    m,
+    kind,
+    qs,
+    results: [],
+    d: p.d,
+    total: qs.length || 3,
+    demoFrom,
+    combo: 0,
+    lessonId: meta.lessonId || "",
+    lessonTitle: meta.lessonTitle || "",
+  };
   next();
 }
 
@@ -998,6 +1078,7 @@ function next() {
     }
   }
   if (i >= g.total) {
+    playSfx("complete", { muted: p.mute });
     go("report");
     return;
   }
@@ -1033,6 +1114,8 @@ function next() {
     input: "",
     first: "",
     hint: [],
+    hintBusy: false,
+    hintFreshIdx: -1,
     recorded: false,
     extra: "",
     extraStyle: "",
@@ -1080,6 +1163,7 @@ function daily() {
 }
 
 function hint() {
+  if (!g || g.hintBusy || g.hint.length >= 3 || g.review) return;
   const q = g.q;
   const n = g.hint.length;
   const local = [
@@ -1090,25 +1174,30 @@ function hint() {
       .slice(0, Math.ceil(q.why.split(" ").length * 0.55))
       .join(" ") + " …",
   ][n];
+  playSfx("hint", { muted: p.mute });
   if (!live()) {
     g.hint.push(local);
+    g.hintFreshIdx = g.hint.length - 1;
     render();
     return;
   }
-  wait("Thinking…", async () => {
-    try {
-      const payload: Record<string, any> = {
-        ask: q.ask,
-        topic: topicOf(q),
-        kind: q.kind,
-        level: n + 1,
-        attempt: g.input,
-        ...(q.steps && { steps: q.steps }),
-        ...(n >= 1 && g.hint.length > 0 && { previousHints: g.hint }),
-        // Only share the author's subtle clue on level 3; never pass q.right/q.why/claim().
-        ...(n >= 2 && q.hint && { clue: q.hint }),
-      };
-      const raw = String((await ai("hint", payload)).text || "")
+  g.hintBusy = true;
+  render();
+  const payload: Record<string, any> = {
+    ask: q.ask,
+    topic: topicOf(q),
+    kind: q.kind,
+    level: n + 1,
+    attempt: g.input,
+    ...(q.steps && { steps: q.steps }),
+    ...(n >= 1 && g.hint.length > 0 && { previousHints: g.hint }),
+    // Only share the author's subtle clue on level 3; never pass q.right/q.why/claim().
+    ...(n >= 2 && q.hint && { clue: q.hint }),
+  };
+  ai("hint", payload)
+    .then((r) => {
+      if (!g || g.q !== q) return;
+      const raw = String(r?.text || "")
         .replace(/^(?:the core concept is(?:\s+that)?|hint\s*\d*\s*:)\s*/i, "")
         .trim();
       const sents = raw.split(/(?<=[.!?।])\s+/).filter(Boolean);
@@ -1117,11 +1206,19 @@ function hint() {
           ? sents[0]
           : sents.slice(0, 2).join(" ");
       g.hint.push(crisp || local);
-    } catch (e: any) {
+      g.hintFreshIdx = g.hint.length - 1;
+    })
+    .catch((e: any) => {
+      if (!g || g.q !== q) return;
       g.hint.push(local);
+      g.hintFreshIdx = g.hint.length - 1;
       error = e.message;
-    }
-  });
+    })
+    .finally(() => {
+      if (!g || g.q !== q) return;
+      g.hintBusy = false;
+      render();
+    });
 }
 
 const claim = () => (g.correct ? g.q.right : g.q.wrong);
@@ -1201,6 +1298,14 @@ function finish(reason: boolean, answer: boolean, clear: boolean, text: string) 
       ? [+hit * 100]
       : [+hit * 30, +reason * 35, +answer * 25, +clear * 10];
   const score = parts.reduce((a, b) => a + b, 0);
+  const ok = hit && (m === 3 || (reason && answer));
+  const nextCombo = ok ? (Number(g.combo) || 0) + 1 : 0;
+  const bonusXp = ok && nextCombo >= 2 ? Math.min(40, (nextCombo - 1) * 10) : 0;
+  g.combo = nextCombo;
+  playSfx(ok ? (nextCombo >= 3 ? "streak" : "correct") : "wrong", {
+    muted: p.mute,
+    combo: nextCombo,
+  });
   const x = {
     q: g.base,
     shown: q,
@@ -1208,10 +1313,12 @@ function finish(reason: boolean, answer: boolean, clear: boolean, text: string) 
     m,
     choice,
     score,
+    bonusXp,
+    combo: nextCombo,
     conf,
     text,
     correct,
-    ok: hit && (m === 3 || (reason && answer)),
+    ok,
     response: [first, input].filter(Boolean).join(" • "),
     time: Date.now(),
     hints: hs.length,
@@ -1300,11 +1407,35 @@ function chips(items: any[], v: number, fn: (i: number) => void) {
   );
 }
 
-function listen(s: SpeechInput, source = "main", hindi = !!p.lang) {
+function spoken(s: string, scope: string, key: string) {
+  if (!s || /^[-+÷×−±0-9xya= .²/()]+$/.test(s)) return formula(s);
+  const words = s.split(/(\s+)/);
+  let wIdx = 0;
+  return words.map((part, i) => {
+    if (/^\s+$/.test(part)) return part;
+    const idx = wIdx++;
+    return (
+      <span className="sw-word" data-sw={`${scope}:${key}:${idx}`} key={i}>
+        {part}
+      </span>
+    );
+  });
+}
+
+function listen(
+  s: SpeechInput,
+  source = "main",
+  hindi = !!p.lang,
+  alignTargets?: AlignTarget[],
+) {
   return (
     live() &&
     !p.mute && (
-      <button className="ghost-btn" onClick={() => speak(s, source, hindi)}>
+      <button
+        type="button"
+        className={"ghost-btn" + (playing && channel === source ? " is-speaking" : "")}
+        onClick={() => speak(s, source, hindi, alignTargets)}
+      >
         <Volume2 />
         {playing && channel === source ? "Stop" : L("Listen", "सुनें", "Suno")}
       </button>
@@ -2270,6 +2401,8 @@ function game() {
     conf,
     first,
     hint: hs,
+    hintBusy,
+    hintFreshIdx,
     memory,
     review,
   } = g;
@@ -2297,20 +2430,84 @@ function game() {
   const ti = q.t >= 0 ? (q.t < 8 ? 0 : q.t < 12 ? 1 : 2) : p.subject;
   const segCount = Math.max(1, g.total);
   const segDone = results.length;
+  const step1Done = teaching || choice >= 0;
+  const step2Done = trust || !!g.input.trim();
+  const step3Done = conf >= 0;
   const submitDisabled =
-    recording ||
-    conf < 0 ||
-    (!teaching && choice < 0) ||
-    (!trust && !g.input.trim());
+    recording || !step3Done || !step1Done || !step2Done;
+  const combo = Number(g.combo) || 0;
+
+  // Build aligned TTS segments + DOM highlight targets
+  const speechSegments: { text: string; pauseMs?: number }[] = q.steps
+    ? [
+        { text: q.ask, pauseMs: 650 },
+        ...q.steps.map((s: string, i: number) => ({
+          text: `${L("Step", "चरण", "Step")} ${i + 1}: ${s}`,
+          pauseMs: i < q.steps.length - 1 ? 520 : 0,
+        })),
+      ]
+    : teaching
+      ? first
+        ? [
+            { text: L("Follow up", "फॉलो अप", "Follow up"), pauseMs: 400 },
+            { text: prompt },
+          ]
+        : [
+            { text: q.ask, pauseMs: 650 },
+            { text: prompt },
+          ]
+      : [
+          { text: q.ask, pauseMs: 750 },
+          { text: L("Claim", "दावा", "Claim"), pauseMs: 450 },
+          { text: prompt },
+        ];
+
+  const alignTargets: AlignTarget[] = q.steps
+    ? [
+        { key: "ask", text: q.ask },
+        ...q.steps.map((s: string, i: number) => ({
+          key: `step-${i}`,
+          prefix: `${L("Step", "चरण", "Step")} ${i + 1}: `,
+          text: s,
+        })),
+      ]
+    : teaching
+      ? first
+        ? [
+            { key: "cue", text: L("Follow up", "फॉलो अप", "Follow up"), cue: true },
+            { key: "claim", text: prompt },
+          ]
+        : [
+            { key: "ask", text: q.ask },
+            { key: "claim", text: prompt },
+          ]
+      : [
+          { key: "ask", text: q.ask },
+          { key: "cue", text: L("Claim", "दावा", "Claim"), cue: true },
+          { key: "claim", text: prompt },
+        ];
 
   return (
-    <div className={"studio-wrap studio-reveal is-mode-" + m} key={"game-" + results.length + "-" + q.id}>
+    <div
+      className={"studio-wrap studio-reveal is-mode-" + m}
+      key={"game-" + results.length + "-" + q.id}
+    >
       <div className="learn-topbar">
         <div className="learn-topbar-left">
-          <ModeEmblem mode={m} size={22} />
+          <button
+            type="button"
+            className="learn-back-btn"
+            aria-label={L("Exit session", "बाहर जाएँ", "Exit session")}
+            onClick={() => go(g.lessonId ? "Path" : "Home")}
+          >
+            <ArrowLeft />
+          </button>
+          <ModeEmblem mode={m} size={20} />
           <span className="learn-kind">{kind}</span>
           <span className="desk-fig-rule" aria-hidden="true" />
-          <span className="learn-mode-name">{modeLabel(m)}</span>
+          <span className="learn-mode-name">
+            {g.lessonTitle || modeLabel(m)}
+          </span>
         </div>
         <div
           className="learn-segments"
@@ -2328,6 +2525,12 @@ function game() {
             />
           ))}
         </div>
+        {combo >= 2 && (
+          <span className="learn-combo-pill" key={"combo-" + combo}>
+            <Flame />
+            <span>{combo}×</span>
+          </span>
+        )}
         <code className="learn-counter">
           {segDone + 1} / {segCount}
         </code>
@@ -2351,8 +2554,8 @@ function game() {
       )}
 
       <div className={"learn-grid" + (trust ? " is-trust" : "")}>
-        <section className="learn-plate">
-          <div className="desk-plate-meta learn-plate-meta">
+        <section className="learn-plate learn-plate-branded">
+          <div className="learn-plate-band">
             <div className="desk-fig-left">
               <TrackEmblem track={ti} size={15} />
               <span className="desk-fig-topic">{topicOf(q)}</span>
@@ -2374,156 +2577,189 @@ function game() {
                   }
                 />
               )}
-              {listen(
-                q.steps
-                  ? [
-                      { text: q.ask, pauseMs: 650 },
-                      ...q.steps.map((s: string, i: number) => ({
-                        text: `${L("Step", "चरण", "Step")} ${i + 1}: ${s}`,
-                        pauseMs: i < q.steps.length - 1 ? 520 : 0,
-                      })),
-                    ]
-                  : teaching
-                    ? first
-                      ? [
-                          {
-                            text: L("Follow up", "फॉलो अप", "Follow up"),
-                            pauseMs: 400,
-                          },
-                          { text: prompt },
-                        ]
-                      : [
-                          { text: q.ask, pauseMs: 650 },
-                          { text: prompt },
-                        ]
-                    : [
-                        { text: q.ask, pauseMs: 750 },
-                        { text: L("Claim", "दावा", "Claim"), pauseMs: 450 },
-                        { text: prompt },
-                      ],
-              )}
+              {listen(speechSegments, "main", !!p.lang, alignTargets)}
             </div>
           </div>
 
-          {(q.page || kind === "AI variation") && (
-            <div className="learn-notice">
-              AI-generated wording — verify against{" "}
-              {q.page || "the reference after answering"}.
-            </div>
-          )}
+          <div className="learn-plate-body">
+            {(q.page || kind === "AI variation") && (
+              <div className="learn-notice">
+                AI-generated wording — verify against{" "}
+                {q.page || "the reference after answering"}.
+              </div>
+            )}
 
-          <h2 className="learn-ask">{formula(title)}</h2>
+            <h2 className="learn-ask">{spoken(title, "main", "ask")}</h2>
 
-          {teaching && !first ? (
-            <p className="learn-subprompt">{formula(prompt)}</p>
-          ) : m === 1 ? (
-            <>
-              <p className="learn-subprompt">{formula(prompt)}</p>
-              <div className="learn-steps" role="group" aria-label="Pipeline steps">
-                {q.steps.map((s: string, i: number) => (
+            {teaching && !first ? (
+              <p className="learn-subprompt">{spoken(prompt, "main", "claim")}</p>
+            ) : m === 1 ? (
+              <>
+                <p className="learn-subprompt">{formula(prompt)}</p>
+                <div className="learn-step-label">
+                  <span className={"learn-step-num" + (step1Done ? " is-done" : " is-active")}>
+                    {step1Done ? "✓" : "1"}
+                  </span>
+                  <span className="studio-kicker">
+                    {L("Pick the faulty step", "गलत चरण चुनें", "Galat step chuno")}
+                  </span>
+                </div>
+                <div className="learn-steps" role="group" aria-label="Pipeline steps">
+                  {q.steps.map((s: string, i: number) => (
+                    <button
+                      key={s + i}
+                      type="button"
+                      aria-pressed={choice === i}
+                      onClick={() => {
+                        g.choice = i;
+                        playSfx("select", { muted: p.mute });
+                        render();
+                      }}
+                      className={"learn-step-btn" + (choice === i ? " is-active" : "")}
+                    >
+                      <code>{String(i + 1).padStart(2, "0")}</code>
+                      <span>{spoken(s, "main", `step-${i}`)}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : first ? (
+              <div className="learn-claim-box learn-claim-spotlight is-followup">
+                <small data-sw-cue="main:cue">{L("Follow-up", "फॉलो-अप", "Follow-up")}</small>
+                <p>{spoken(prompt, "main", "claim")}</p>
+              </div>
+            ) : (
+              <div className="learn-claim-box learn-claim-spotlight">
+                <small data-sw-cue="main:cue">
+                  {L("Claim under review", "जाँचने वाला दावा", "Claim check karo")}
+                </small>
+                <p>{spoken(prompt, "main", "claim")}</p>
+              </div>
+            )}
+
+            {m !== 1 && !teaching && (
+              <>
+                <div className="learn-step-label">
+                  <span className={"learn-step-num" + (step1Done ? " is-done" : " is-active")}>
+                    {step1Done ? "✓" : "1"}
+                  </span>
+                  <span className="studio-kicker">
+                    {L("Your call", "आपका फैसला", "Tumhara call")}
+                  </span>
+                </div>
+                <div className="learn-verdict-row" role="group" aria-label="Your verdict">
                   <button
-                    key={s + i}
                     type="button"
-                    aria-pressed={choice === i}
+                    aria-pressed={choice === 0}
+                    className={"learn-verdict-card is-doubt" + (choice === 0 ? " is-active" : "")}
                     onClick={() => {
-                      g.choice = i;
+                      g.choice = 0;
+                      playSfx("select", { muted: p.mute });
                       render();
                     }}
-                    className={"learn-step-btn" + (choice === i ? " is-active" : "")}
                   >
-                    <code>{String(i + 1).padStart(2, "0")}</code>
-                    <span>{formula(s)}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : first ? (
-            <div className="learn-claim-box is-followup">
-              <small>{L("Follow-up", "फॉलो-अप", "Follow-up")}</small>
-              <p>{formula(prompt)}</p>
-            </div>
-          ) : (
-            <div className="learn-claim-box">
-              <small>{L("Claim under review", "जाँचने वाला दावा", "Claim check karo")}</small>
-              <p>{formula(prompt)}</p>
-            </div>
-          )}
-
-          {m !== 1 && !teaching && (
-            <div className="learn-verdict-row" role="group" aria-label="Your verdict">
-              <button
-                type="button"
-                aria-pressed={choice === 0}
-                className={"learn-verdict-card is-doubt" + (choice === 0 ? " is-active" : "")}
-                onClick={() => {
-                  g.choice = 0;
-                  render();
-                }}
-              >
-                <span className="learn-verdict-icon" aria-hidden="true">
-                  <X />
-                </span>
-                <span>
-                  <strong>{L("Doubt", "गलत", "Galat")}</strong>
-                  <small>{L("Spot a flaw", "गलती है", "Flaw hai")}</small>
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={choice === 1}
-                className={"learn-verdict-card is-trust" + (choice === 1 ? " is-active" : "")}
-                onClick={() => {
-                  g.choice = 1;
-                  render();
-                }}
-              >
-                <span className="learn-verdict-icon" aria-hidden="true">
-                  <Check />
-                </span>
-                <span>
-                  <strong>{L("Trust", "सही", "Sahi")}</strong>
-                  <small>{L("Reasoning holds", "तर्क सही है", "Logic sahi hai")}</small>
-                </span>
-              </button>
-            </div>
-          )}
-
-          {hs.length > 0 && (
-            <div className="learn-hints">
-              {hs.map((s: string, i: number) => (
-                <div className="learn-hint-item" key={i}>
-                  <div className="learn-hint-head">
-                    <span className="learn-hint-badge">
-                      <Lightbulb />
-                      {["Concept", "Focus", "Nudge"][i] || `Clue ${i + 1}`}
+                    <span className="learn-verdict-icon" aria-hidden="true">
+                      <X />
                     </span>
-                    <span className="learn-hint-num">0{i + 1}</span>
-                  </div>
-                  <p>{s}</p>
+                    <span>
+                      <strong>{L("Doubt", "गलत", "Galat")}</strong>
+                      <small>{L("Spot a flaw", "गलती है", "Flaw hai")}</small>
+                    </span>
+                    <kbd className="learn-kbd">1</kbd>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={choice === 1}
+                    className={"learn-verdict-card is-trust" + (choice === 1 ? " is-active" : "")}
+                    onClick={() => {
+                      g.choice = 1;
+                      playSfx("select", { muted: p.mute });
+                      render();
+                    }}
+                  >
+                    <span className="learn-verdict-icon" aria-hidden="true">
+                      <Check />
+                    </span>
+                    <span>
+                      <strong>{L("Trust", "सही", "Sahi")}</strong>
+                      <small>{L("Reasoning holds", "तर्क सही है", "Logic sahi hai")}</small>
+                    </span>
+                    <kbd className="learn-kbd">2</kbd>
+                  </button>
                 </div>
-              ))}
-            </div>
-          )}
+              </>
+            )}
+
+            {(hs.length > 0 || hintBusy) && (
+              <div className="learn-hints" aria-live="polite">
+                {hs.map((s: string, i: number) => (
+                  <div
+                    className={
+                      "learn-hint-item" + (i === hintFreshIdx ? " is-fresh" : "")
+                    }
+                    key={i + "-" + s.slice(0, 12)}
+                  >
+                    <div className="learn-hint-head">
+                      <span className="learn-hint-badge">
+                        <Lightbulb />
+                        {["Concept", "Focus", "Nudge"][i] || `Clue ${i + 1}`}
+                      </span>
+                      <span className="learn-hint-num">0{i + 1}</span>
+                    </div>
+                    <p>{s}</p>
+                  </div>
+                ))}
+                {hintBusy && (
+                  <div className="learn-hint-skel" aria-label="Loading hint">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </section>
 
         <aside className="learn-work">
           {!trust && (
-            <div className="learn-card">
+            <div
+              className={
+                "learn-card" +
+                (!step1Done
+                  ? " is-step-muted"
+                  : !step2Done
+                    ? " is-step-active"
+                    : " is-step-done")
+              }
+            >
               <div className="learn-card-head">
-                <span className="studio-kicker">
-                  {first
-                    ? L("Follow-up reply", "फॉलो-अप जवाब", "Follow-up reply")
-                    : L("Your reasoning", "आपका तर्क", "Apni reasoning")}
+                <span className="learn-card-head-left">
+                  <span
+                    className={
+                      "learn-step-num" +
+                      (step2Done ? " is-done" : step1Done ? " is-active" : "")
+                    }
+                  >
+                    {step2Done ? "✓" : teaching ? "1" : "2"}
+                  </span>
+                  <span className="studio-kicker">
+                    {first
+                      ? L("Follow-up reply", "फॉलो-अप जवाब", "Follow-up reply")
+                      : L("Your reasoning", "आपका तर्क", "Apni reasoning")}
+                  </span>
                 </span>
                 <button
                   type="button"
-                  className="desk-ghost-btn learn-hint-btn"
-                  disabled={recording || hs.length === 3 || review}
+                  className={"desk-ghost-btn learn-hint-btn" + (hintBusy ? " is-loading" : "")}
+                  disabled={recording || hintBusy || hs.length === 3 || review}
                   onClick={hint}
                 >
-                  <Lightbulb />
+                  {hintBusy ? <Loader2 className="spin" /> : <Lightbulb />}
                   <span>
-                    {L("Hint", "संकेत", "Hint")} {hs.length}/3
+                    {hintBusy
+                      ? L("Thinking…", "सोच रहे हैं…", "Soch raha…")
+                      : `${L("Hint", "संकेत", "Hint")} ${hs.length}/3`}
                   </span>
                 </button>
               </div>
@@ -2586,7 +2822,7 @@ function game() {
           )}
 
           {review ? (
-            <div className="learn-card">
+            <div className="learn-card is-step-active">
               <div className="learn-ref-note">
                 <strong>{L("Self-review", "खुद जाँचें", "Khud check karo")}</strong>
                 <p>
@@ -2641,9 +2877,32 @@ function game() {
               </div>
             </div>
           ) : (
-            <div className="learn-card">
-              <span className="studio-kicker">
-                {L("How confident are you?", "कितना भरोसा है?", "Kitna confidence hai?")}
+            <div
+              className={
+                "learn-card" +
+                (!step1Done || !step2Done
+                  ? " is-step-muted"
+                  : !step3Done
+                    ? " is-step-active"
+                    : " is-step-done")
+              }
+            >
+              <span className="learn-card-head-left">
+                <span
+                  className={
+                    "learn-step-num" +
+                    (step3Done
+                      ? " is-done"
+                      : step1Done && step2Done
+                        ? " is-active"
+                        : "")
+                  }
+                >
+                  {step3Done ? "✓" : trust ? "2" : teaching ? "2" : "3"}
+                </span>
+                <span className="studio-kicker">
+                  {L("How confident are you?", "कितना भरोसा है?", "Kitna confidence hai?")}
+                </span>
               </span>
               <div className="learn-conf-row" role="group" aria-label="Confidence">
                 {[
@@ -2658,6 +2917,7 @@ function game() {
                     className={"learn-conf-btn" + (conf === i ? " is-active" : "")}
                     onClick={() => {
                       g.conf = i;
+                      playSfx("select", { muted: p.mute });
                       render();
                     }}
                   >
@@ -2672,9 +2932,12 @@ function game() {
               </div>
               <button
                 type="button"
-                className="learn-submit"
+                className={"learn-submit" + (!submitDisabled ? " is-ready" : "")}
                 disabled={submitDisabled}
-                onClick={submit}
+                onClick={() => {
+                  playSfx("submit", { muted: p.mute });
+                  submit();
+                }}
               >
                 <span>
                   {teaching && !first
@@ -2798,6 +3061,11 @@ function result() {
               <div>
                 <span className="res-xp-line">
                   +{x.score} XP · {q.kind}
+                  {x.bonusXp > 0 && (
+                    <span className="res-bonus-chip">
+                      <Flame />+{x.bonusXp} {x.combo}×
+                    </span>
+                  )}
                 </span>
                 <h2>
                   {x.ok
@@ -2808,6 +3076,13 @@ function result() {
                 </h2>
               </div>
             </div>
+            {x.ok && (
+              <div className="res-burst" aria-hidden="true">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <i key={i} style={{ ["--ang" as any]: i * 45 + "deg" }} />
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="res-verdict-body">
@@ -2837,10 +3112,22 @@ function result() {
                     ? "Tark · Sarvam AI"
                     : x.text.split(" • ")[0]}
                 </span>
-                {listen([q.right, q.why, friendly(x)].filter(Boolean).join(". "))}
+                {listen(
+                  [
+                    { text: q.right, pauseMs: 380 },
+                    { text: q.why, pauseMs: friendly(x) ? 320 : 0 },
+                    ...(friendly(x) ? [{ text: friendly(x) }] : []),
+                  ],
+                  "result",
+                  !!p.lang,
+                  [
+                    { key: "ref", text: q.right, cue: true },
+                    { key: "why", text: q.why },
+                  ],
+                )}
               </div>
               {friendly(x) && <h3>{friendly(x)}</h3>}
-              <p>{q.why}</p>
+              <p>{spoken(q.why, "result", "why")}</p>
             </div>
 
             {q.alternatives?.length > 1 && !q.page && (
@@ -2987,7 +3274,12 @@ function report() {
   const a = g.results;
   const score = mean(a.map((x: any) => x.score));
   const ok = a.filter((x: any) => x.ok).length;
-  const xpSum = a.reduce((n: number, x: any) => n + x.score, 0);
+  const xpSum = a.reduce(
+    (n: number, x: any) => n + (Number(x.score) || 0) + (Number(x.bonusXp) || 0),
+    0,
+  );
+  const ps = g.lessonId ? pathState(history()) : null;
+  const nextLessonStatus = ps?.current || null;
   const ringR = 44;
   const ringC = 2 * Math.PI * ringR;
   const ringOffset = ringC * (1 - (a.length ? ok / a.length : 0));
@@ -3122,8 +3414,25 @@ function report() {
               </>
             ) : (
               <>
-                <button className="pill-pri" onClick={() => go("Home")}>
-                  Home <ArrowRight />
+                {nextLessonStatus && !nextLessonStatus.done && (
+                  <button
+                    className="pill-pri path-cta-btn"
+                    onClick={() => startLesson(nextLessonStatus.lesson)}
+                  >
+                    {L(
+                      `Next: Lesson ${nextLessonStatus.lesson.code}`,
+                      `अगला: पाठ ${nextLessonStatus.lesson.code}`,
+                      `Next: Lesson ${nextLessonStatus.lesson.code}`,
+                    )}{" "}
+                    <ArrowRight />
+                  </button>
+                )}
+                <button
+                  className={nextLessonStatus ? "pill-sec" : "pill-pri"}
+                  onClick={() => go(g.lessonId ? "Path" : "Home")}
+                >
+                  {g.lessonId ? L("Back to path", "पाठ सूची", "Path dekho") : "Home"}
+                  {!nextLessonStatus && <ArrowRight />}
                 </button>
                 <button className="pill-sec" onClick={() => go("Memory")}>
                   Saved corrections
@@ -4121,6 +4430,201 @@ function homeSkeleton() {
   );
 }
 
+function pathView() {
+  const ps = pathState(history());
+  const ringR = 40;
+  const ringC = 2 * Math.PI * ringR;
+  const ringOffset = ringC * (1 - ps.overallPct);
+  const byId = new Map(ps.statuses.map((s) => [s.lesson.id, s]));
+
+  return (
+    <div className="studio-wrap studio-reveal" key="path-view">
+      <header className="studio-head">
+        <div>
+          <span className="desk-eyebrow">
+            {L("Guided curriculum", "क्रमबद्ध पाठ्यक्रम", "Guided path")} ·{" "}
+            {ps.completedCount}/{ps.totalLessons}{" "}
+            {L("lessons", "पाठ", "lessons")}
+          </span>
+          <h1 className="desk-title">
+            {L("Learning path", "सीखने का क्रम", "Learning path")}
+          </h1>
+        </div>
+      </header>
+
+      <section className="path-hero">
+        <div className="stats-hero-ring">
+          <svg className="desk-ring" viewBox="0 0 100 100" width="92" height="92" aria-hidden="true">
+            <circle cx="50" cy="50" r={ringR} className="desk-ring-track" />
+            <circle
+              cx="50"
+              cy="50"
+              r={ringR}
+              className="desk-ring-fill"
+              strokeDasharray={ringC.toFixed(2)}
+              strokeDashoffset={ringOffset.toFixed(2)}
+            />
+          </svg>
+          <div className="stats-hero-meta">
+            <strong>{Math.round(ps.overallPct * 100)}%</strong>
+            <span>{L("Done", "पूर्ण", "Done")}</span>
+          </div>
+        </div>
+
+        <div className="path-hero-copy">
+          <span className="res-xp-line">
+            LV.{ps.xp.current.level} · {L(...ps.xp.current.name)} · {ps.totalXp} XP
+          </span>
+          <h2>
+            {ps.current
+              ? L(...ps.current.lesson.title)
+              : L("Every chapter complete", "सभी अध्याय पूर्ण", "Sab complete")}
+          </h2>
+          <p>
+            {ps.completedCount === 0
+              ? L(
+                  "Start at Lesson 1.1. Plain intuition first, no prior ML math required.",
+                  "पाठ 1.1 से शुरू करें। बिना कठिन गणित के सीधी समझ।",
+                  "Lesson 1.1 se shuru karo. Pehle simple intuition, bina heavy math ke.",
+                )
+              : ps.xp.next
+                ? `${ps.xp.toNext} XP ${L("to reach", "बाकी", "baaki")} ${L(...ps.xp.next.name)}`
+                : L("Top rank reached.", "सर्वोच्च स्तर।", "Top rank complete.")}
+          </p>
+          <div className="path-hero-bars">
+            <div className="path-hero-bar">
+              <span>
+                {L("Daily goal", "आज का लक्ष्य", "Daily goal")} · {ps.todayXp}/{DAILY_XP_GOAL} XP
+              </span>
+              <div>
+                <i style={{ width: Math.round(ps.dailyPct * 100) + "%" }} />
+              </div>
+            </div>
+            <div className="path-hero-bar">
+              <span>
+                {L("Rank progress", "रैंक प्रगति", "Rank progress")} ·{" "}
+                {Math.round(ps.xp.pct * 100)}%
+              </span>
+              <div>
+                <i style={{ width: Math.round(ps.xp.pct * 100) + "%" }} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {ps.current && (
+          <button
+            type="button"
+            className="pill-pri path-hero-btn"
+            onClick={() => startLesson(ps.current!.lesson)}
+          >
+            <span>
+              {ps.completedCount === 0
+                ? L("Start 1.1", "1.1 शुरू करें", "Start 1.1")
+                : L(
+                    `Resume ${ps.current.lesson.code}`,
+                    `${ps.current.lesson.code} जारी रखें`,
+                    `Resume ${ps.current.lesson.code}`,
+                  )}
+            </span>
+            <ArrowRight />
+          </button>
+        )}
+      </section>
+
+      <div className="path-chapters">
+        {curriculum.map((ch) => {
+          const chDone = ch.lessons.filter((l) => byId.get(l.id)?.done).length;
+          return (
+            <section
+              key={ch.id}
+              className={"path-chapter is-t" + ch.track}
+            >
+              <div className="path-chapter-head">
+                <div className="path-chapter-left">
+                  <span className="path-ch-code">CH.{ch.code}</span>
+                  <div>
+                    <h3>{L(...ch.title)}</h3>
+                    <p>{L(...ch.desc)}</p>
+                  </div>
+                </div>
+                <span className="path-ch-stat">
+                  {chDone} / {ch.lessons.length}
+                </span>
+              </div>
+
+              <div className="path-nodes">
+                {ch.lessons.map((lesson) => {
+                  const st = byId.get(lesson.id)!;
+                  const stateCls = st.done
+                    ? "is-done"
+                    : st.isCurrent
+                      ? "is-current"
+                      : !st.unlocked
+                        ? "is-locked"
+                        : "";
+                  const tagText = st.done
+                    ? L("Done", "पूर्ण", "Done")
+                    : st.isCurrent
+                      ? ps.completedCount === 0
+                        ? L("Start here", "यहाँ से शुरू", "Start here")
+                        : L("Up next", "अगला", "Up next")
+                      : lesson.mode === 1
+                        ? "Pipeline"
+                        : L("Jump in", "खोलें", "Practice");
+                  return (
+                    <button
+                      key={lesson.id}
+                      type="button"
+                      className={"path-node " + stateCls}
+                      onClick={() => startLesson(lesson)}
+                    >
+                      <div className="path-node-top">
+                        <span className="path-node-badge">
+                          {st.done ? (
+                            <Check />
+                          ) : st.unlocked ? (
+                            lesson.code
+                          ) : (
+                            <Lock />
+                          )}
+                        </span>
+                        <span className="path-node-tag">{tagText}</span>
+                      </div>
+                      <div>
+                        <strong>{L(...lesson.title)}</strong>
+                        <small>{L(...lesson.sub)}</small>
+                      </div>
+                      <div className="path-node-foot">
+                        <span>
+                          {st.passed}/{st.total}{" "}
+                          {lesson.mode === 1
+                            ? st.total === 1
+                              ? "bug"
+                              : "bugs"
+                            : "checks"}
+                        </span>
+                        <span className="path-node-pips" aria-hidden="true">
+                          {Array.from({ length: Math.min(6, st.total) }, (_, k) => (
+                            <i
+                              key={k}
+                              className={k < st.passed ? "is-hit" : ""}
+                            />
+                          ))}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function home() {
   if (quotaLoading || dashHolding) {
     return homeSkeleton();
@@ -4138,6 +4642,15 @@ function home() {
   const { streak } = streakAndWeek();
   const byMap = new Map(by.map((x) => [x.t, x]));
   const activeTab = h.length === 0 ? "topics" : homeTab;
+  const ps = pathState(h);
+  const currentIdx = ps.current
+    ? ps.statuses.findIndex((s) => s.lesson.id === ps.current!.lesson.id)
+    : 0;
+  const windowStart = Math.max(
+    0,
+    Math.min(Math.max(0, ps.statuses.length - 4), currentIdx - 1),
+  );
+  const miniSlice = ps.statuses.slice(windowStart, windowStart + 4);
   const ringR = 38;
   const ringC = 2 * Math.PI * ringR;
   const ringPct = Math.max(0, Math.min(1, master / topics.length));
@@ -4223,6 +4736,79 @@ function home() {
             Resume <ArrowRight />
           </button>
         </div>
+      )}
+
+      {ps.current && (
+        <section className="path-home-card" aria-label={L("Guided learning path", "क्रमबद्ध पाठ्यक्रम", "Guided learning path")}>
+          <div className="path-home-meta">
+            <span className="path-home-kicker">
+              <Compass size={13} />
+              LV.{ps.xp.current.level} {L(...ps.xp.current.name)} · {ps.completedCount}/{ps.totalLessons}
+            </span>
+            <h2 className="path-home-title">
+              {ps.current.lesson.code} · {L(...ps.current.lesson.title)}
+            </h2>
+            <p className="path-home-sub">
+              {ps.completedCount === 0
+                ? L(
+                    "New to ML? Start with 3 plain-sense checks.",
+                    "ML में नए हैं? 3 आसान सवालों से शुरू करें।",
+                    "ML mein naye ho? 3 simple intuition checks se shuru karo.",
+                  )
+                : L(...ps.current.lesson.sub)}
+            </p>
+            <div className="path-home-xp">
+              <div className="path-xp-track">
+                <i style={{ width: Math.round(ps.dailyPct * 100) + "%" }} />
+              </div>
+              <span>
+                {ps.todayXp}/{DAILY_XP_GOAL} XP {L("today", "आज", "aaj")}
+              </span>
+            </div>
+          </div>
+
+          <div className="path-mini-rail">
+            {miniSlice.map((st) => (
+              <button
+                key={st.lesson.id}
+                type="button"
+                className={
+                  "path-mini-node" +
+                  (st.done ? " is-done" : st.isCurrent ? " is-current" : !st.unlocked ? " is-locked" : "")
+                }
+                onClick={() => startLesson(st.lesson)}
+              >
+                <span className="path-mini-dot">
+                  {st.done ? <Check /> : st.unlocked ? st.lesson.code : <Lock />}
+                </span>
+                <small>{L(...st.lesson.title)}</small>
+              </button>
+            ))}
+          </div>
+
+          <div className="path-home-cta">
+            <button
+              type="button"
+              className="pill-pri path-cta-btn"
+              onClick={() => startLesson(ps.current!.lesson)}
+            >
+              <span>
+                {ps.completedCount === 0
+                  ? L("Start path", "पाठ शुरू करें", "Start path")
+                  : L("Continue", "जारी रखें", "Continue")}
+              </span>
+              <ArrowRight />
+            </button>
+            <button
+              type="button"
+              className="desk-ghost-btn"
+              onClick={() => go("Path")}
+            >
+              {L("All 7 chapters", "सभी 7 अध्याय", "All 7 chapters")}
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        </section>
       )}
 
       <div className="desk-grid">
@@ -5316,8 +5902,13 @@ function notes() {
   );
 }
 
+const IconPath = ({ active }: { active?: boolean }) => (
+  <Compass strokeWidth={active ? 2.15 : 1.7} />
+);
+
 const navItems: { key: string; label: string; Icon: any; hideSm?: boolean }[] = [
   { key: "Home", label: "Home", Icon: IconHome },
+  { key: "Path", label: "Path", Icon: IconPath },
   { key: "Practice", label: "Practice", Icon: IconPractice },
   { key: "Notebook", label: "Notebook", Icon: IconNotebook },
   { key: "Memory", label: "Memory", Icon: IconMemory, hideSm: true },
@@ -5460,6 +6051,7 @@ function render() {
       landing,
       Auth: auth,
       Home: home,
+      Path: pathView,
       Welcome: profile,
       Settings: profile,
       Practice: picker,
@@ -5908,18 +6500,83 @@ function syncHeaderDetach() {
 
 window.addEventListener("scroll", syncHeaderDetach, { passive: true });
 window.addEventListener("resize", syncHeaderDetach, { passive: true });
+window.addEventListener("pointerdown", () => warmSfx(), { once: true, passive: true });
+window.addEventListener(
+  "click",
+  (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest("button");
+    if (!btn || (btn as HTMLButtonElement).disabled) return;
+    if (
+      !btn.classList.contains("learn-hint-btn") &&
+      btn.matches(
+        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec",
+      )
+    ) {
+      playSfx("tap", { muted: p.mute });
+    }
+  },
+  true,
+);
+
 window.addEventListener("keydown", (e) => {
+  warmSfx();
   if (e.key === "Escape" && showSignOut) {
     showSignOut = false;
     render();
     return;
   }
   const tag = (e.target as HTMLElement | null)?.tagName;
+  const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  if (
+    screenName === "game" &&
+    g &&
+    !g.review &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !typing
+  ) {
+    const k = e.key.toLowerCase();
+    if (g.m !== 1 && g.m !== 2 && (k === "1" || k === "d")) {
+      g.choice = 0;
+      playSfx("select", { muted: p.mute });
+      render();
+      return;
+    }
+    if (g.m !== 1 && g.m !== 2 && (k === "2" || k === "t")) {
+      g.choice = 1;
+      playSfx("select", { muted: p.mute });
+      render();
+      return;
+    }
+    if (k === "h" && g.hint.length < 3 && !g.hintBusy && g.m !== 3) {
+      e.preventDefault();
+      hint();
+      return;
+    }
+  }
+  if (
+    screenName === "game" &&
+    g &&
+    !g.review &&
+    (e.metaKey || e.ctrlKey) &&
+    e.key === "Enter"
+  ) {
+    const ready =
+      g.conf >= 0 &&
+      (g.m === 2 || g.choice >= 0) &&
+      (g.m === 3 || !!g.input.trim());
+    if (ready) {
+      e.preventDefault();
+      playSfx("submit", { muted: p.mute });
+      submit();
+      return;
+    }
+  }
   if (
     (e.metaKey || e.ctrlKey) &&
     e.key.toLowerCase() === "b" &&
-    tag !== "INPUT" &&
-    tag !== "TEXTAREA" &&
+    !typing &&
     screenName !== "Auth" &&
     screenName !== "landing" &&
     screenName !== "Welcome" &&

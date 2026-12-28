@@ -496,11 +496,17 @@ const segRes1 = await req(
 );
 assert.equal(segRes1.status, 200);
 assert.equal(segTtsCalls, 3);
-const stitchedBuf = Buffer.from((await segRes1.json()).audio, "base64");
+const segJson1 = await segRes1.json();
+const stitchedBuf = Buffer.from(segJson1.audio, "base64");
 // 3 * 100ms + 750ms + 450ms = 1500ms = 24000 frames @ 16kHz -> 48000 bytes + 44 header
 assert.equal(stitchedBuf.length, 44 + 48000);
 // Silence inside the 750ms gap must be exact digital zero
 assert.equal(stitchedBuf.readInt16LE(44 + 1600 * 2 + 4000), 0);
+assert.deepEqual(segJson1.timings, [
+  { startMs: 0, endMs: 100 },
+  { startMs: 850, endMs: 950 },
+  { startMs: 1400, endMs: 1500 },
+]);
 // Second request with a new question reuses cached "Claim" cue
 const segRes2 = await req(
   "speak",

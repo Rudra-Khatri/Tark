@@ -172,23 +172,31 @@ def stitch_wavs(clips, pauses):
     import base64, io, wave
     try:
         frames=[]
+        timings=[]
         params=None
+        cursor_frames=0
         for i, b64 in enumerate(clips):
             raw=base64.b64decode(b64)
             with wave.open(io.BytesIO(raw),"rb") as w:
                 p=(w.getnchannels(),w.getsampwidth(),w.getframerate())
                 if params is None: params=p
                 elif p!=params: return None
-                frames.append(w.readframes(w.getnframes()))
+                nframes=w.getnframes()
+                start_ms=round(cursor_frames*1000/params[2])
+                frames.append(w.readframes(nframes))
+                cursor_frames+=nframes
+                end_ms=round(cursor_frames*1000/params[2])
+                timings.append({"startMs":start_ms,"endMs":end_ms})
                 if i<len(clips)-1 and pauses[i]>0:
                     gap_frames=round(params[2]*pauses[i]/1000)
                     fill=b"\x80" if params[1]==1 else b"\x00"
                     frames.append(fill*(gap_frames*params[0]*params[1]))
+                    cursor_frames+=gap_frames
         out=io.BytesIO()
         with wave.open(out,"wb") as w:
             w.setnchannels(params[0]); w.setsampwidth(params[1]); w.setframerate(params[2])
             w.writeframes(b"".join(frames))
-        return base64.b64encode(out.getvalue()).decode("ascii")
+        return {"audio":base64.b64encode(out.getvalue()).decode("ascii"),"timings":timings}
     except Exception:
         return None
 
@@ -199,19 +207,32 @@ def speak(s:Speech, req:Request):
         if active!=key:
             return send("text-to-speech",api_key=active,json={"model":"bulbul:v4-flash","speaker":"simran_en_customer" if s.lang=="en-IN" else "ishita_hi_devotional","target_language_code":s.lang,"enable_preprocessing":True,"text":txt})["audios"][0]
         return voice(txt,s.lang)
+    def single_timing(b64):
+        import base64, io, wave
+        try:
+            with wave.open(io.BytesIO(base64.b64decode(b64)),"rb") as w:
+                end_ms=round(w.getnframes()*1000/w.getframerate())
+                return [{"startMs":0,"endMs":end_ms}] if end_ms>0 else None
+        except Exception:
+            return None
     if s.segments is not None:
         if not (1<=len(s.segments)<=8): raise HTTPException(422)
         cleaned=[(seg.text.strip(), seg.pauseMs) for seg in s.segments]
         if any(not txt for txt,_ in cleaned) or sum(len(txt) for txt,_ in cleaned)>1200:
             raise HTTPException(422)
-        if len(cleaned)==1: return {"audio":synth(cleaned[0][0])}
+        if len(cleaned)==1:
+            one=synth(cleaned[0][0])
+            tm=single_timing(one)
+            return {"audio":one, **({"timings":tm} if tm else {})}
         clips=[synth(txt) for txt,_ in cleaned]
         stitched=stitch_wavs(clips,[ms for _,ms in cleaned])
-        if stitched: return {"audio":stitched}
+        if stitched: return stitched
         return {"audio":synth(". ".join(txt for txt,_ in cleaned))}
     trimmed=(s.text or "").strip()
     if not trimmed: raise HTTPException(422)
-    return {"audio":synth(trimmed)}
+    one=synth(trimmed)
+    tm=single_timing(one)
+    return {"audio":one, **({"timings":tm} if tm else {})}
 
 @app.post("/api/listen")
 def listen(file:UploadFile, req:Request):
