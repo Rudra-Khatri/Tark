@@ -3440,6 +3440,7 @@ function picker() {
 function homeSkeleton() {
   return (
     <div
+      key="home-skel"
       className="desk-wrap"
       role="status"
       aria-busy="true"
@@ -3567,7 +3568,7 @@ function home() {
   ][homeMode];
 
   return (
-    <div className="desk-wrap home-reveal">
+    <div key="home-ready" className="desk-wrap home-reveal">
       <header className="desk-head">
         <div className="desk-head-copy">
           <span className="desk-eyebrow">
