@@ -3039,12 +3039,12 @@ function auth() {
   );
 }
 
-function finishTour(startDemoAfter = false) {
+function finishTour(returnHome = false) {
   showTour = false;
   p.tourDone = true;
   save();
-  if (startDemoAfter) {
-    start(0, "Demo", bank.slice(0, 2));
+  if (returnHome) {
+    go("Home");
   } else {
     render();
   }
@@ -3271,7 +3271,7 @@ function picker() {
         <h2>{modeLabel(mode)}</h2>
         <p>{modeSummaries[mode]}</p>
       </div>
-      <div className="surface-panel">
+      <div className="surface-panel" data-tour="practice-panel">
         <h4>Mode</h4>
         <div className="row" style={{ marginTop: 10 }}>
           {modes.map((_, i) => (
@@ -3290,8 +3290,9 @@ function picker() {
         </div>
         {mode === 1 ? (
           <p style={{ marginTop: 18 }}>
-            Covers data leakage, training loops, causal attention, cross-entropy,
-            eval mode, and DPO pipelines.
+            {pipelineCount} real broken pipelines covering data leakage,
+            broadcasting, softmax overflow, gradient accumulation, label shift,
+            attention masking, eval mode, DPO, and LoRA freezing.
           </p>
         ) : (
           <>
@@ -3486,7 +3487,11 @@ function home() {
             )}
           </div>
         </div>
-        <button className="home-daily-btn" onClick={daily}>
+        <button
+          className="home-daily-btn"
+          data-tour="home-daily"
+          onClick={daily}
+        >
           <Zap /> Daily 5
         </button>
       </header>
@@ -3513,7 +3518,7 @@ function home() {
         </div>
       )}
 
-      <article className="home-stage">
+      <article className="home-stage" data-tour="home-stage">
         <span className="stage-wedge" aria-hidden="true" />
         <svg
           className="stage-reticle"
@@ -3570,7 +3575,7 @@ function home() {
         </div>
       </article>
 
-      <nav className="home-modes" aria-label="Practice modes">
+      <nav className="home-modes" data-tour="home-modes" aria-label="Practice modes">
         {modes.map((_, i) => {
           const Icon = modeIcons[i];
           return (
@@ -3590,7 +3595,7 @@ function home() {
         })}
       </nav>
 
-      <section className="home-index" aria-label="Curriculum and activity">
+      <section className="home-index" data-tour="home-topics" aria-label="Curriculum and activity">
         <div className="home-tabs" role="tablist">
           <button
             role="tab"
@@ -3748,7 +3753,7 @@ function notebook() {
             ? "Tark retrieves these corrections on later transfer tasks. The underlying model is not retrained."
             : "Review after 1, 3, 7, and 14 days. High-confidence slips appear first."}
         </p>
-        <div className="home-tabs" style={{ marginTop: 18 }}>
+        <div className="home-tabs" data-tour="notebook-tabs" style={{ marginTop: 18 }}>
           <button
             className={"home-tab" + (!mem ? " is-active" : "")}
             onClick={() => go("Notebook")}
@@ -3823,7 +3828,7 @@ function analytics() {
   const wins = a.filter((x) => x.ok && !x.correct);
   return (
     <div className="narrow">
-      <div className="page-head">
+      <div className="page-head" data-tour="progress-head">
         <h2>Learning analytics</h2>
         <p>Accuracy, explanation quality, and calibration over time.</p>
       </div>
@@ -3932,7 +3937,7 @@ function notes() {
           first 20 pages so you can turn notes into reasoning checks.
         </p>
       </div>
-      <div className="surface-panel">
+      <div className="surface-panel" data-tour="notes-panel">
         {live() ? (
           <input
             type="file"
@@ -4566,13 +4571,10 @@ function render() {
       {showTour && !dashHolding && !inDemo && !isAuth && !land && (
         <Tutorial
           lang={p.lang}
-          onLangChange={(nextLang) => {
-            p.lang = nextLang;
-            save();
-            render();
-          }}
-          onComplete={() => finishTour(false)}
-          onStartDemo={() => finishTour(true)}
+          currentRoute={screenName}
+          reduceMotion={!!p.motion}
+          onNavigate={(route) => go(route)}
+          onFinish={(returnHome) => finishTour(returnHome)}
         />
       )}
     </>,
