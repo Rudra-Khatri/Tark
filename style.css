@@ -2677,6 +2677,11 @@ textarea:focus {
     color 150ms ease;
 }
 
+.rail-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
 .rail-btn:hover:enabled {
   background: var(--stone-hover);
   border-color: transparent;
@@ -2815,8 +2820,8 @@ textarea:focus {
 }
 
 .sb-link svg {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   color: var(--ink-3);
 }
 
@@ -2884,24 +2889,65 @@ textarea:focus {
   width: 100%;
   justify-content: flex-start;
   gap: 9px;
-  min-height: 31px;
+  min-height: 32px;
   padding: 4px 10px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   font-size: 13px;
-  font-weight: 450;
+  font-weight: 460;
   color: var(--ink-2);
   text-align: left;
 }
 
-.sb-topic i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  opacity: 0.55;
+.topic-glyph {
+  width: 18px;
+  height: 18px;
   flex: none;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topic-glyph.is-emerald {
+  background: rgba(13, 110, 76, 0.14);
+  color: #0d6e4c;
+}
+
+.topic-glyph.is-ochre {
+  background: rgba(168, 98, 28, 0.14);
+  color: #9e5917;
+}
+
+.topic-glyph.is-teal {
+  background: rgba(34, 96, 118, 0.14);
+  color: #226076;
+}
+
+.topic-glyph.is-moss {
+  background: rgba(74, 112, 48, 0.14);
+  color: #466b2d;
+}
+
+html.dark .topic-glyph.is-emerald {
+  background: rgba(69, 194, 142, 0.18);
+  color: #45c28e;
+}
+
+html.dark .topic-glyph.is-ochre {
+  background: rgba(224, 152, 86, 0.18);
+  color: #e4a366;
+}
+
+html.dark .topic-glyph.is-teal {
+  background: rgba(108, 180, 200, 0.18);
+  color: #7cc2d6;
+}
+
+html.dark .topic-glyph.is-moss {
+  background: rgba(146, 190, 118, 0.18);
+  color: #9dc981;
 }
 
 .sb-topic span {

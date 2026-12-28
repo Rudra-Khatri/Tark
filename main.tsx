@@ -23,13 +23,11 @@ import {
   GraduationCap,
   Layers,
   ShieldQuestion,
-  Compass,
   RotateCcw,
   Eye,
   EyeOff,
   Loader2,
   Zap,
-  Plus,
 } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -51,6 +49,9 @@ import {
   IconNotes,
   IconProgress,
   IconPanel,
+  IconPlus,
+  IconGuide,
+  TopicGlyph,
   IconModeDot,
   ModeEmblem,
   TrackEmblem,
@@ -4415,7 +4416,7 @@ function render() {
                 go("Practice");
               }}
             >
-              <Plus />
+              <IconPlus />
               <span>New session</span>
             </button>
 
@@ -4464,7 +4465,7 @@ function render() {
                       start(0);
                     }}
                   >
-                    <i aria-hidden="true" />
+                    <TopicGlyph topic={ti} />
                     <span>{topics[ti]}</span>
                   </button>
                 ))}
@@ -4506,7 +4507,7 @@ function render() {
                   render();
                 }}
               >
-                <Compass />
+                <IconGuide />
                 <span>Guide</span>
                 {!p.tourDone && <em className="sb-new-tag">New</em>}
               </button>
