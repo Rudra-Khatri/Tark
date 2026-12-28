@@ -118,8 +118,24 @@ const blankProfile = () => ({
   themeV: THEME_VERSION,
 });
 
+const SESSION_HINT_KEY = "tark-signed-in";
+function setSessionHint(on: boolean) {
+  try {
+    if (on) localStorage.setItem(SESSION_HINT_KEY, "1");
+    else localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {}
+}
+const hasSessionHint = (() => {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) === "1";
+  } catch {
+    return false;
+  }
+})();
+let bootUserNavigated = false;
+
 let p: any = blankProfile();
-let screenName = "landing";
+let screenName = hasSessionHint ? "Home" : "landing";
 let busy = "";
 let error = "";
 let configured = false;
@@ -298,6 +314,7 @@ async function authCall(action: string, payload?: any) {
 
 function finishSignedIn(email: string, isNew = false) {
   userEmail = email.toLowerCase();
+  setSessionHint(true);
   stopAuthTimer();
   authPassword = "";
   authConfirm = "";
@@ -529,6 +546,7 @@ async function signOut() {
   resetAuthState("signin");
   await authCall("logout", {}).catch(() => {});
   userEmail = "";
+  setSessionHint(false);
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey("")) || "{}");
     p = {
@@ -564,6 +582,7 @@ async function wait(label: string, fn: () => Promise<any>) {
 }
 
 function go(s: string) {
+  bootUserNavigated = true;
   if (rec?.state === "recording") rec.stop();
   stop();
   showSignOut = false;
@@ -4905,8 +4924,10 @@ Promise.all([
     authConfigured = !!a?.data?.configured;
     if (a?.data?.authenticated && a?.data?.user?.email) {
       userEmail = String(a.data.user.email).toLowerCase();
+      setSessionHint(true);
     } else {
       userEmail = "";
+      setSessionHint(false);
     }
     if (hosted) {
       try {
@@ -4925,6 +4946,16 @@ Promise.all([
       if (r.data?.themeV !== THEME_VERSION) {
         p.light = true;
         p.themeV = THEME_VERSION;
+      }
+    }
+    if (!bootUserNavigated) {
+      if (userEmail && (screenName === "landing" || screenName === "Home")) {
+        screenName = p.setup ? "Home" : "Welcome";
+        if (screenName === "Home" && !p.tourDone && !history().length) {
+          tourMode = "invite";
+        }
+      } else if (!userEmail && screenName === "Home") {
+        screenName = "landing";
       }
     }
     configured = r.configured;
