@@ -30,11 +30,16 @@ import {
   Lock,
   Compass,
   ChevronRight,
+  ChevronLeft,
   ChevronDown,
   ArrowLeft,
   KeyRound,
   Target,
   Cpu,
+  FileText,
+  Sparkles,
+  Trash2,
+  AlertCircle,
 } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -195,6 +200,7 @@ let landingMode = 0;
 let homeTab: "topics" | "recent" = "topics";
 let mode = 0;
 let pageIndex = 0;
+let notesDragOver = false;
 let serial = 0;
 let channel = "main";
 let writes = Promise.resolve();
@@ -6344,118 +6350,353 @@ function analytics() {
   );
 }
 
+function handleNotesFile(file: File | undefined) {
+  if (!file || !live()) return;
+  const maxBytes = hosted ? 4194304 : 5242880;
+  const maxMb = hosted ? 4 : 5;
+  wait("Document AI • Reading pages…", async () => {
+    if (file.size > maxBytes)
+      throw Error(`Choose a file under ${maxMb} MB.`);
+    const f = new FormData();
+    f.append("file", file);
+    const pages = await api("pages", f);
+    if (!pages.length) throw Error("No readable pages.");
+    pageIndex = 0;
+    p.notes = pages.map((r: any) => ({
+      ...r,
+      name: file.name + " • p. " + r.number,
+    }));
+    save();
+  });
+}
+
 function notes() {
-  const page = p.notes[pageIndex];
+  const maxMb = hosted ? 4 : 5;
+  const totalPages = p.notes.length;
+  const safeIdx = totalPages ? Math.min(totalPages - 1, Math.max(0, pageIndex)) : 0;
+  if (safeIdx !== pageIndex) pageIndex = safeIdx;
+  const page = p.notes[safeIdx];
+  const fileTitle = page ? String(page.name || "").split(" • p. ")[0] || page.name : "";
+  const wordCount = page?.text?.trim() ? page.text.trim().split(/\s+/).length : 0;
+  const extractedTopics: string[] = Array.isArray(page?.topics)
+    ? page.topics.map((s: string) => s.trim()).filter(Boolean)
+    : [];
+
+  const fileInputProps = {
+    type: "file" as const,
+    accept: ".pdf,.png,.jpg,.jpeg",
+    className: "notes-file-input",
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      handleNotesFile(file);
+    },
+  };
+
+  const dragHandlers = {
+    onDragOver: (e: React.DragEvent) => {
+      if (!live()) return;
+      e.preventDefault();
+      if (!notesDragOver) {
+        notesDragOver = true;
+        render();
+      }
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+      if (notesDragOver) {
+        notesDragOver = false;
+        render();
+      }
+    },
+    onDrop: (e: React.DragEvent) => {
+      if (!live()) return;
+      e.preventDefault();
+      notesDragOver = false;
+      const file = e.dataTransfer?.files?.[0];
+      render();
+      handleNotesFile(file);
+    },
+  };
+
+  const runExtract = () => {
+    if (!page || !live() || !page.text.trim()) return;
+    wait("Finding topics…", async () => {
+      page.topics = (await ai("topics", page.text)).text
+        .split("|")
+        .map((s: string) => s.trim())
+        .filter(Boolean);
+      save();
+    });
+  };
+
   return (
-    <div className="narrow">
-      <div className="page-head">
-        <h2>Study materials</h2>
-        <p>
-          Upload a PDF, PNG, or JPG ({hosted ? 4 : 5} MB max). Sarvam parses the
-          first 20 pages so you can turn notes into reasoning checks.
-        </p>
-      </div>
-      <div className="surface-panel" data-tour="notes-panel">
-        <div className="notes-upload-row">
-          <BrandArt name="notes-upload" className="notes-art" />
-          <div className="notes-upload-copy">
-            <h4>Upload document</h4>
-            <p>
-              PDF, PNG, or JPG up to {hosted ? 4 : 5} MB. First 20 pages are parsed into editable text.
-            </p>
-            {live() ? (
-              <input
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  wait("Document AI • Reading pages…", async () => {
-                    if (file.size > (hosted ? 4194304 : 5242880))
-                      throw Error(
-                        hosted
-                          ? "Choose a file under 4 MB."
-                          : "Choose a file under 5 MB.",
-                      );
-                    const f = new FormData();
-                    f.append("file", file);
-                    const pages = await api("pages", f);
-                    if (!pages.length) throw Error("No readable pages.");
-                    pageIndex = 0;
-                    p.notes = pages.map((r: any) => ({
-                      ...r,
-                      name: file.name + " • p. " + r.number,
-                    }));
-                    save();
-                  });
-                }}
-              />
-            ) : (
-              <p>Enable Sarvam in Settings to upload notes.</p>
+    <div className="studio-wrap studio-reveal notes-wrap" key="notes-studio">
+      <header className="studio-head notes-head">
+        <div>
+          <span className="desk-eyebrow">
+            {L("Study materials", "अध्ययन सामग्री", "Study materials")}
+          </span>
+          <h1 className="desk-title">
+            {L("Turn notes into checks", "नोट्स से सवाल बनाएँ", "Notes se checks banao")}
+          </h1>
+          <p className="notes-sub">
+            {L(
+              `Upload a PDF, PNG, or JPG (up to ${maxMb} MB). First 20 pages become editable text.`,
+              `PDF, PNG या JPG अपलोड करें (अधिकतम ${maxMb} MB)। पहले 20 पन्ने एडिटेबल टेक्स्ट बनते हैं।`,
+              `PDF, PNG ya JPG upload karo (${maxMb} MB tak). Pehle 20 pages editable text ban jaate hain.`,
             )}
-          </div>
+          </p>
         </div>
         {page && (
-          <div className="ruled-block" style={{ marginTop: 20 }}>
-            <div className="between" style={{ marginBottom: 10 }}>
-              <h4>Material</h4>
-              {select(
-                pageIndex,
-                p.notes.map((r: any) => r.name),
-                (i) => (pageIndex = i),
-              )}
-            </div>
-            <div className="callout">
-              <span>
-                OCR may be uncertain. Check formulas, names, and numbers against
-                the original document.
-              </span>
-            </div>
-            <textarea
-              aria-label="Extracted text"
-              value={page.text}
-              onChange={(e) => {
-                page.text = e.target.value;
-                page.topics = [];
+          <div className="notes-head-actions">
+            {live() && (
+              <label className="notes-upload-btn" role="button" tabIndex={0} onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  e.currentTarget.querySelector("input")?.click();
+                }
+              }}>
+                <Upload aria-hidden="true" />
+                <span>{L("Upload new", "नई फ़ाइल", "Nayi file")}</span>
+                <input {...fileInputProps} />
+              </label>
+            )}
+            <button
+              type="button"
+              className="notes-delete-btn"
+              onClick={() => {
+                p.notes = [];
+                pageIndex = 0;
+                save();
                 render();
               }}
-              onBlur={save}
-            />
-            <div className="row">
-              <button
-                className="primary"
-                disabled={!live() || !page.text.trim()}
-                onClick={() =>
-                  wait("Finding topics…", async () => {
-                    page.topics = (await ai("topics", page.text)).text.split(
-                      "|",
-                    );
-                    save();
-                  })
-                }
-              >
-                Extract topics
-              </button>
-              <button
-                onClick={() => {
-                  p.notes = [];
-                  pageIndex = 0;
-                  save();
+            >
+              <Trash2 aria-hidden="true" />
+              <span>{L("Delete", "हटाएँ", "Delete")}</span>
+            </button>
+          </div>
+        )}
+      </header>
+
+      {!page ? (
+        <div
+          className={"notes-empty-card" + (notesDragOver ? " is-drag" : "")}
+          data-tour="notes-panel"
+          {...dragHandlers}
+        >
+          <div className="notes-empty-visual" aria-hidden="true">
+            <BrandArt name="notes-upload" className="notes-empty-art" />
+          </div>
+          <div className="notes-empty-body">
+            <div className="notes-drop-zone">
+              <span className="notes-drop-icon" aria-hidden="true">
+                <Upload />
+              </span>
+              <h2>
+                {notesDragOver
+                  ? L("Drop to parse pages", "पन्ने पढ़ने के लिए छोड़ें", "Pages parse karne ke liye chhodo")
+                  : L("Drop a PDF, slide, or photo", "PDF, स्लाइड या फ़ोटो छोड़ें", "PDF, slide ya photo drop karo")}
+              </h2>
+              <p>
+                {L(
+                  `Supports PDF, PNG, and JPG up to ${maxMb} MB. Sarvam OCR parses up to 20 pages so you can edit text and generate reasoning questions.`,
+                  `PDF, PNG और JPG (${maxMb} MB तक)। Sarvam OCR पहले 20 पन्ने पढ़कर एडिटेबल नोट्स बनाता है।`,
+                  `PDF, PNG aur JPG (${maxMb} MB tak). Sarvam OCR pehle 20 pages padh kar editable notes banata hai.`,
+                )}
+              </p>
+              {live() ? (
+                <label
+                  className="pill-pri notes-cta-label"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      e.currentTarget.querySelector("input")?.click();
+                    }
+                  }}
+                >
+                  <Upload aria-hidden="true" />
+                  <span>{L("Choose file", "फ़ाइल चुनें", "File chuno")}</span>
+                  <input {...fileInputProps} />
+                </label>
+              ) : (
+                <button type="button" className="pill-pri" onClick={() => go("Settings")}>
+                  <span>{L("Add Sarvam key in Settings", "सेटिंग्स में Sarvam की जोड़ें", "Settings mein Sarvam key add karo")}</span>
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              )}
+              <span className="notes-format-hint">
+                {L("Up to 20 pages · Editable before quizzing", "अधिकतम 20 पन्ने · क्विज़ से पहले सुधारें", "20 pages tak · Quiz se pehle edit karo")}
+              </span>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div
+          className={"notes-grid" + (notesDragOver ? " is-drag" : "")}
+          data-tour="notes-panel"
+          {...dragHandlers}
+        >
+          <div className="notes-tray">
+            <div className="notes-sheet">
+              <div className="notes-doc-bar">
+                <div className="notes-doc-meta">
+                  <span className="notes-file-badge" aria-hidden="true">
+                    <FileText />
+                  </span>
+                  <div className="notes-file-copy">
+                    <strong title={fileTitle}>{fileTitle}</strong>
+                    <span>
+                      {L(
+                        `Page ${safeIdx + 1} of ${totalPages}`,
+                        `पन्ना ${safeIdx + 1} / ${totalPages}`,
+                        `Page ${safeIdx + 1} of ${totalPages}`,
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                {totalPages > 1 && (
+                  <div className="notes-pager" aria-label={L("Pages", "पन्ने", "Pages")}>
+                    <button
+                      type="button"
+                      className="notes-page-btn"
+                      aria-label={L("Previous page", "पिछला पन्ना", "Previous page")}
+                      disabled={safeIdx <= 0}
+                      onClick={() => {
+                        pageIndex = Math.max(0, safeIdx - 1);
+                        render();
+                      }}
+                    >
+                      <ChevronLeft aria-hidden="true" />
+                    </button>
+                    <div className="notes-page-strip">
+                      {p.notes.map((_: any, i: number) => (
+                        <button
+                          key={i}
+                          type="button"
+                          aria-pressed={safeIdx === i}
+                          className={"notes-page-num" + (safeIdx === i ? " is-active" : "")}
+                          onClick={() => {
+                            pageIndex = i;
+                            render();
+                          }}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="notes-page-btn"
+                      aria-label={L("Next page", "अगला पन्ना", "Next page")}
+                      disabled={safeIdx >= totalPages - 1}
+                      onClick={() => {
+                        pageIndex = Math.min(totalPages - 1, safeIdx + 1);
+                        render();
+                      }}
+                    >
+                      <ChevronRight aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="notes-ocr-note">
+                <AlertCircle aria-hidden="true" />
+                <span>
+                  {L(
+                    "OCR may misread formulas, symbols, or numbers. Double-check against your original file before extracting topics.",
+                    "OCR में फ़ॉर्मूले या संख्याएँ ग़लत आ सकती हैं। विषय निकालने से पहले मूल दस्तावेज़ से मिला लें।",
+                    "OCR mein formulas ya numbers galat aa sakte hain. Extract karne se pehle original file se match karo.",
+                  )}
+                </span>
+              </div>
+
+              <textarea
+                className="notes-editor"
+                aria-label={L("Extracted text", "निकाला गया टेक्स्ट", "Extracted text")}
+                value={page.text}
+                placeholder={L("Extracted page text will appear here…", "पन्ने का टेक्स्ट यहाँ दिखेगा…", "Page text yahan dikhega…")}
+                onChange={(e) => {
+                  page.text = e.target.value;
+                  page.topics = [];
                   render();
                 }}
-              >
-                Delete material
-              </button>
+                onBlur={save}
+              />
+
+              <div className="notes-editor-foot">
+                <span className="notes-word-count">
+                  {wordCount} {wordCount === 1 ? L("word", "शब्द", "word") : L("words", "शब्द", "words")}
+                </span>
+                <button
+                  type="button"
+                  className="pill-pri notes-extract-btn"
+                  disabled={!live() || !page.text.trim()}
+                  onClick={runExtract}
+                >
+                  <Sparkles aria-hidden="true" />
+                  <span>
+                    {extractedTopics.length > 0
+                      ? L("Refresh topics", "विषय फिर निकालें", "Topics refresh karo")
+                      : L("Extract topics", "विषय निकालें", "Extract topics")}
+                  </span>
+                </button>
+              </div>
             </div>
-            {page.topics?.length > 0 && (
+          </div>
+
+          <aside className="notes-side" aria-label={L("Extracted topics", "निकाले गए विषय", "Extracted topics")}>
+            <div className="notes-side-head">
+              <span className="studio-kicker">
+                {L("Extracted topics", "निकाले गए विषय", "Extracted topics")}
+              </span>
+              {extractedTopics.length > 0 && (
+                <span className="studio-count-chip">{extractedTopics.length}</span>
+              )}
+            </div>
+
+            {extractedTopics.length === 0 ? (
+              <div className="notes-side-empty">
+                <span className="notes-side-empty-icon" aria-hidden="true">
+                  <Sparkles />
+                </span>
+                <h3>{L("Ready to generate checks", "सवाल बनाने के लिए तैयार", "Checks banane ke liye ready")}</h3>
+                <p>
+                  {L(
+                    "Review or trim your parsed text, then extract key topics to create a targeted reasoning question.",
+                    "टेक्स्ट जाँचकर विषय निकालें और अपने नोट्स से सीधे सवाल बनाएँ।",
+                    "Text check karke topics nikalo aur apne notes se direct question banao.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="notes-inline-extract"
+                  disabled={!live() || !page.text.trim()}
+                  onClick={runExtract}
+                >
+                  <span>{L("Extract topics", "विषय निकालें", "Extract topics")}</span>
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
               <>
-                <h4 className="field-heading">
-                  Select a topic to generate a question
-                </h4>
-                <div className="row">
-                  {page.topics.map((s: string) => (
+                <p className="notes-side-lead">
+                  {L(
+                    "Pick any topic to launch a reasoning check built from this page.",
+                    "किसी भी विषय पर क्लिक करके इस पन्ने से सवाल शुरू करें।",
+                    "Kisi bhi topic par click karke is page se check shuru karo.",
+                  )}
+                </p>
+                <div className="notes-topic-list">
+                  {extractedTopics.map((s: string) => (
                     <button
                       key={s}
+                      type="button"
+                      className="notes-topic-card"
                       disabled={!live()}
                       onClick={() =>
                         wait("Creating question…", async () => {
@@ -6479,15 +6720,39 @@ function notes() {
                         })
                       }
                     >
-                      {s}
+                      <span>{s}</span>
+                      <ArrowRight aria-hidden="true" />
                     </button>
                   ))}
                 </div>
               </>
             )}
-          </div>
-        )}
-      </div>
+
+            <div className="notes-side-foot">
+              <span className="notes-diff-label">
+                {L("Question level", "सवाल स्तर", "Question level")}
+              </span>
+              <div className="notes-diff-seg" role="group" aria-label={L("Question level", "सवाल स्तर", "Question level")}>
+                {levels.map((lv, i) => (
+                  <button
+                    key={lv}
+                    type="button"
+                    aria-pressed={p.d === i}
+                    className={"notes-diff-btn" + (p.d === i ? " is-active" : "")}
+                    onClick={() => {
+                      p.d = i;
+                      save();
+                      render();
+                    }}
+                  >
+                    {lv}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
@@ -7099,7 +7364,7 @@ window.addEventListener(
     if (
       !btn.classList.contains("learn-hint-btn") &&
       btn.matches(
-        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .atlas-stop-card, .atlas-jump-chip, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec, .onboard-opt, .onboard-switch, .onboard-seg-btn",
+        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .atlas-stop-card, .atlas-jump-chip, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec, .onboard-opt, .onboard-switch, .onboard-seg-btn, .notes-topic-card, .notes-page-btn, .notes-page-num, .notes-diff-btn",
       )
     ) {
       playSfx("tap", { muted: p.mute });
