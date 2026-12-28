@@ -100,7 +100,7 @@ function BrandArt({
   );
 }
 import { SarvamLogo } from "./SarvamLogo";
-import { bank, practicePool, verdicts, subjects, subject, topics, levels, learnerLevels } from "./bank";
+import { bank, practicePool, trustRound, verdicts, subjects, subject, topics, levels, learnerLevels } from "./bank";
 import { Q, api, broken, mean, modes, pipelineCount, getByok, setByok, onQuota } from "./engine";
 import { toSpokenText, truncateForSpeech } from "./speech";
 import {
@@ -1126,7 +1126,7 @@ function start(
 ) {
   mode = m;
   if (m === 3 && !qs.length) {
-    qs = practiceQuestions(p.t, p.d).slice(0, 5);
+    qs = trustRound(p.t, history().map((x) => x.q.id));
   }
   const demoFrom = screenName === "Home" && userEmail ? "Home" : "landing";
   g = {

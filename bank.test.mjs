@@ -7,7 +7,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 try {
-  const { bank, topics, levels, practicePool, verdicts } =
+  const { bank, topics, levels, practicePool, trustRound, verdicts } =
     await server.ssrLoadModule("/bank.ts");
   const { broken, pipelineCount } = await server.ssrLoadModule("/engine.ts");
   const { allLessons, lessonQuestions } =
@@ -26,7 +26,13 @@ try {
       const pool = practicePool(t, d, []);
       assert(pool.length >= 5, JSON.stringify({ t, d, size: pool.length }));
       assert.equal(pool.filter((q) => q.id >= 112).length, 4);
-      const round = pool.slice(0, 5);
+      const round = trustRound(
+        t,
+        pool.map((q) => q.id),
+      );
+      assert.equal(new Set(round.map((q) => q.id)).size, 5);
+      assert.equal(new Set(round.map((q) => q.d)).size, 3);
+      assert(round.every((q) => q.t === t));
       const flags = verdicts(round.length);
       assert.equal(flags.length, 5);
       assert.equal(flags.filter(Boolean).length, 2);

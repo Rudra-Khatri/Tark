@@ -397,3 +397,10 @@ export function verdicts(count: number) {
   }
   return flags;
 }
+
+export function trustRound(t: number, attempts: number[]) {
+  const [core, applied, frontier] = levels.map((_, d) =>
+    practicePool(t, d, attempts),
+  );
+  return [core[0], applied[0], core[1], frontier[0], applied[1]];
+}
