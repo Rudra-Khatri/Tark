@@ -138,6 +138,7 @@ const blankProfile = () => ({
   lang: 0,
   h: [],
   notes: [],
+  noteQs: [],
   translations: {},
   subject: 0,
   t: 0,
@@ -201,6 +202,8 @@ let homeTab: "topics" | "recent" = "topics";
 let mode = 0;
 let pageIndex = 0;
 let notesDragOver = false;
+let notesSideTab: "topics" | "saved" = "topics";
+let nbShowNotes = false;
 let serial = 0;
 let channel = "main";
 let writes = Promise.resolve();
@@ -5855,47 +5858,60 @@ function home() {
 
 function notebook() {
   const mem = screenName === "Memory";
+  const showSavedNotes = !mem && nbShowNotes;
+  const noteQs: any[] = Array.isArray(p.noteQs) ? p.noteQs : [];
   const allMem = history()
     .filter((x) => x.ok && !x.correct && x.m !== 3)
     .reverse();
   const qList = stats().queue;
-  const list = mem ? allMem : qList;
+  const list = showSavedNotes ? noteQs : mem ? allMem : qList;
   const activeIdx = list.length ? Math.min(nbSelected, list.length - 1) : 0;
   const active = list[activeIdx];
   return (
-    <div className="studio-wrap studio-reveal" key={mem ? "memory-view" : "notebook-view"}>
+    <div className="studio-wrap studio-reveal" key={showSavedNotes ? "notes-saved-view" : mem ? "memory-view" : "notebook-view"}>
       <header className="studio-head">
         <div>
           <span className="desk-eyebrow">
-            {mem
-              ? L("Saved lessons", "सहेजे गए पाठ", "Saved lessons")
-              : L("Spaced repetition", "नियमित दोहराव", "Spaced review")}
+            {showSavedNotes
+              ? L("Study materials", "अध्ययन सामग्री", "Study materials")
+              : mem
+                ? L("Saved lessons", "सहेजे गए पाठ", "Saved lessons")
+                : L("Spaced repetition", "नियमित दोहराव", "Spaced review")}
           </span>
           <h1 className="desk-title">
-            {mem
-              ? L("Saved corrections", "सहेजे गए सुधार", "Saved corrections")
-              : L("Mistake notebook", "गलतियों की नोटबुक", "Mistake notebook")}
+            {showSavedNotes
+              ? L("Saved note checks", "नोट्स से सहेजे सवाल", "Saved note checks")
+              : mem
+                ? L("Saved corrections", "सहेजे गए सुधार", "Saved corrections")
+                : L("Mistake notebook", "गलतियों की नोटबुक", "Mistake notebook")}
           </h1>
           <p className="studio-sub">
-            {mem
+            {showSavedNotes
               ? L(
-                  "Corrections you explained well appear on related questions later.",
-                  "अच्छे से समझाए गए सुधार आगे जुड़े सवालों में दिखेंगे।",
-                  "Achhe se samjhaye gaye corrections aage related questions mein aayenge.",
+                  "Questions generated from your PDFs and notes stay here even after you clear a file.",
+                  "आपकी PDF और नोट्स से बने सवाल फ़ाइल हटाने के बाद भी यहाँ सहेजे रहते हैं।",
+                  "PDF aur notes se bane questions file delete karne ke baad bhi yahan saved rehte hain.",
                 )
-              : L(
-                  "Missed questions return on Days 1, 3, 7, and 14.",
-                  "छूटे सवाल दिन 1, 3, 7 और 14 पर लौटते हैं।",
-                  "Missed questions Day 1, 3, 7 aur 14 par lautte hain.",
-                )}
+              : mem
+                ? L(
+                    "Corrections you explained well appear on related questions later.",
+                    "अच्छे से समझाए गए सुधार आगे जुड़े सवालों में दिखेंगे।",
+                    "Achhe se samjhaye gaye corrections aage related questions mein aayenge.",
+                  )
+                : L(
+                    "Missed questions return on Days 1, 3, 7, and 14.",
+                    "छूटे सवाल दिन 1, 3, 7 और 14 पर लौटते हैं।",
+                    "Missed questions Day 1, 3, 7 aur 14 par lautte hain.",
+                  )}
           </p>
         </div>
       </header>
 
       <div className="home-tabs studio-tabs" data-tour="notebook-tabs">
         <button
-          className={"home-tab" + (!mem ? " is-active" : "")}
+          className={"home-tab" + (!mem && !showSavedNotes ? " is-active" : "")}
           onClick={() => {
+            nbShowNotes = false;
             nbSelected = 0;
             go("Notebook");
           }}
@@ -5905,11 +5921,22 @@ function notebook() {
         <button
           className={"home-tab" + (mem ? " is-active" : "")}
           onClick={() => {
+            nbShowNotes = false;
             nbSelected = 0;
             go("Memory");
           }}
         >
           {L("Memory", "मेमोरी", "Memory")} <span>{allMem.length}</span>
+        </button>
+        <button
+          className={"home-tab" + (showSavedNotes ? " is-active" : "")}
+          onClick={() => {
+            nbShowNotes = true;
+            nbSelected = 0;
+            go("Notebook");
+          }}
+        >
+          {L("From notes", "नोट्स से", "From notes")} <span>{noteQs.length}</span>
         </button>
       </div>
 
@@ -5925,27 +5952,139 @@ function notebook() {
           </div>
           <div className="studio-empty-copy">
             <h3>
-              {mem
-                ? L("No saved corrections yet", "अभी कोई सुधार सहेजा नहीं", "Abhi koi correction saved nahi")
-                : L("Your mistake log is clear", "कोई गलती बाकी नहीं", "Mistake log clear hai")}
+              {showSavedNotes
+                ? L("No saved note checks yet", "नोट्स से कोई सवाल नहीं है", "Abhi koi saved note check nahi")
+                : mem
+                  ? L("No saved corrections yet", "अभी कोई सुधार सहेजा नहीं", "Abhi koi correction saved nahi")
+                  : L("Your mistake log is clear", "कोई गलती बाकी नहीं", "Mistake log clear hai")}
             </h3>
             <p>
-              {mem
+              {showSavedNotes
                 ? L(
-                    "Explain a flaw clearly during practice and the lesson will stay archived here for transfer review.",
-                    "अभ्यास में किसी गलती का सही कारण बताएँ, वह यहाँ सहेजा जाएगा।",
-                    "Practice mein kisi flaw ka reason clearly explain karo, lesson yahan save ho jaayega.",
+                    "Upload a PDF or slide in Study materials and generate a question. Every question saves here automatically.",
+                    "अध्ययन सामग्री में PDF अपलोड करके सवाल बनाएँ। हर सवाल अपने आप यहाँ सहेजा जाएगा।",
+                    "Study materials mein PDF upload karke question banao. Har question automatically yahan save hoga.",
                   )
-                : L(
-                    "Missed claims and pipelines automatically enter your Day 1, 3, 7, and 14 spaced review queue.",
-                    "गलत जवाब अपने आप दिन 1, 3, 7 और 14 की दोहराव सूची में जुड़ जाते हैं।",
-                    "Galat jawab automatically Day 1, 3, 7 aur 14 review queue mein aa jaate hain.",
-                  )}
+                : mem
+                  ? L(
+                      "Explain a flaw clearly during practice and the lesson will stay archived here for transfer review.",
+                      "अभ्यास में किसी गलती का सही कारण बताएँ, वह यहाँ सहेजा जाएगा।",
+                      "Practice mein kisi flaw ka reason clearly explain karo, lesson yahan save ho jaayega.",
+                    )
+                  : L(
+                      "Missed claims and pipelines automatically enter your Day 1, 3, 7, and 14 spaced review queue.",
+                      "गलत जवाब अपने आप दिन 1, 3, 7 और 14 की दोहराव सूची में जुड़ जाते हैं।",
+                      "Galat jawab automatically Day 1, 3, 7 aur 14 review queue mein aa jaate hain.",
+                    )}
             </p>
-            <button className="pill-pri" onClick={() => go("Home")}>
-              {L("Practice now", "अभ्यास शुरू करें", "Practice karo")} <ArrowRight />
+            <button className="pill-pri" onClick={() => go(showSavedNotes ? "Notes" : "Home")}>
+              {showSavedNotes
+                ? L("Open Study materials", "अध्ययन सामग्री खोलें", "Study materials kholo")
+                : L("Practice now", "अभ्यास शुरू करें", "Practice karo")}{" "}
+              <ArrowRight />
             </button>
           </div>
+        </div>
+      ) : showSavedNotes ? (
+        <div className="nb-layout">
+          <div className="nb-list" role="listbox" aria-label={L("Saved note checks", "सहेजे गए नोट्स सवाल", "Saved note checks")}>
+            {noteQs.map((q: any, idx: number) => {
+              const selected = idx === activeIdx;
+              return (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  key={q.id || idx}
+                  className={"nb-row" + (selected ? " is-active" : "")}
+                  onClick={() => {
+                    nbSelected = idx;
+                    render();
+                  }}
+                >
+                  <span className="notes-file-badge nb-note-badge" aria-hidden="true">
+                    <FileText />
+                  </span>
+                  <span className="nb-row-copy">
+                    <strong>{q.ask}</strong>
+                    <span className="nb-row-meta">
+                      {topicOf(q)}
+                      {" · "}
+                      {levels[q.d ?? 0] || "Core"}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {active && (
+            <article className="nb-detail" key={active.id || activeIdx}>
+              <div className="desk-plate-meta nb-detail-meta">
+                <div className="desk-fig-left">
+                  <FileText size={14} aria-hidden="true" />
+                  <span className="desk-fig-topic">{topicOf(active)}</span>
+                  <span className="desk-fig-rule" aria-hidden="true" />
+                  <span className="nb-meta-kind">{active.kind || "Note check"}</span>
+                </div>
+                <span className="nb-meta-status is-good">
+                  {levels[active.d ?? 0] || "Core"}
+                </span>
+              </div>
+
+              {active.page && (
+                <p className="nb-note-source">{active.page}</p>
+              )}
+
+              <h2 className="nb-detail-ask">{active.ask}</h2>
+
+              <div className="nb-compare">
+                {active.wrong && (
+                  <div className="nb-comp-row">
+                    <small>{L("Common trap", "आम गलती", "Common trap")}</small>
+                    <p>{active.wrong}</p>
+                  </div>
+                )}
+                <div className="nb-comp-row is-ref">
+                  <small>
+                    <Check /> {L("Reference", "सही संदर्भ", "Reference")}
+                  </small>
+                  <p>{active.right}</p>
+                </div>
+              </div>
+
+              {active.why && <p className="nb-detail-why">{active.why}</p>}
+
+              <div className="nb-detail-foot">
+                <button
+                  type="button"
+                  className="pill-pri nb-retry-btn"
+                  onClick={() => start(0, "My notes", [active])}
+                >
+                  <span>{L("Practice question", "सवाल का अभ्यास करें", "Question practice karo")}</span>
+                  <ArrowRight />
+                </button>
+                <button
+                  type="button"
+                  className="notes-delete-btn"
+                  onClick={() => {
+                    p.noteQs = noteQs.filter((q: any) => q.id !== active.id);
+                    nbSelected = Math.max(0, activeIdx - 1);
+                    save();
+                    render();
+                  }}
+                >
+                  <Trash2 aria-hidden="true" />
+                  <span>{L("Delete", "हटाएँ", "Delete")}</span>
+                </button>
+                {noteQs.length > 1 && (
+                  <span className="nb-pager">
+                    {activeIdx + 1} / {noteQs.length}
+                  </span>
+                )}
+              </div>
+            </article>
+          )}
         </div>
       ) : (
         <div className="nb-layout">
@@ -6350,6 +6489,22 @@ function analytics() {
   );
 }
 
+function saveNoteQuestion(q: any, topic: string, pageName: string) {
+  const entry = {
+    ...q,
+    custom: topic,
+    t: -1,
+    d: p.d,
+    id: Date.now(),
+    page: pageName,
+    savedAt: Date.now(),
+  };
+  const existing = Array.isArray(p.noteQs) ? p.noteQs : [];
+  p.noteQs = [entry, ...existing].slice(0, 60);
+  save();
+  return entry;
+}
+
 function handleNotesFile(file: File | undefined) {
   if (!file || !live()) return;
   const maxBytes = hosted ? 4194304 : 5242880;
@@ -6362,6 +6517,7 @@ function handleNotesFile(file: File | undefined) {
     const pages = await api("pages", f);
     if (!pages.length) throw Error("No readable pages.");
     pageIndex = 0;
+    notesSideTab = "topics";
     p.notes = pages.map((r: any) => ({
       ...r,
       name: file.name + " • p. " + r.number,
@@ -6381,6 +6537,7 @@ function notes() {
   const extractedTopics: string[] = Array.isArray(page?.topics)
     ? page.topics.map((s: string) => s.trim()).filter(Boolean)
     : [];
+  const noteQs: any[] = Array.isArray(p.noteQs) ? p.noteQs : [];
 
   const fileInputProps = {
     type: "file" as const,
@@ -6426,37 +6583,61 @@ function notes() {
         .split("|")
         .map((s: string) => s.trim())
         .filter(Boolean);
+      notesSideTab = "topics";
       save();
     });
   };
 
+  const generateForTopic = (topicName: string) => {
+    if (!page || !live()) return;
+    wait("Creating question…", async () => {
+      const q = await ai("question", {
+        topic: topicName,
+        source: page.text,
+        level: levels[p.d],
+        grade: p.grade,
+        goal: p.goal,
+      });
+      const savedQ = saveNoteQuestion(q, topicName, page.name);
+      start(0, "My notes", [savedQ]);
+    });
+  };
+
+  const openSavedTab = () => {
+    nbShowNotes = true;
+    nbSelected = 0;
+    go("Notebook");
+  };
+
   return (
     <div className="studio-wrap studio-reveal notes-wrap" key="notes-studio">
-      <header className="studio-head notes-head">
-        <div>
-          <span className="desk-eyebrow">
+      <header className="notes-head">
+        <div className="notes-head-title">
+          <h1 className="notes-title">
             {L("Study materials", "अध्ययन सामग्री", "Study materials")}
-          </span>
-          <h1 className="desk-title">
-            {L("Turn notes into checks", "नोट्स से सवाल बनाएँ", "Notes se checks banao")}
           </h1>
           <p className="notes-sub">
             {L(
-              `Upload a PDF, PNG, or JPG (up to ${maxMb} MB). First 20 pages become editable text.`,
-              `PDF, PNG या JPG अपलोड करें (अधिकतम ${maxMb} MB)। पहले 20 पन्ने एडिटेबल टेक्स्ट बनते हैं।`,
-              `PDF, PNG ya JPG upload karo (${maxMb} MB tak). Pehle 20 pages editable text ban jaate hain.`,
+              `PDF, PNG, or JPG (${maxMb} MB max). First 20 pages become editable checks, saved to your Notebook.`,
+              `PDF, PNG या JPG (${maxMb} MB तक)। हर बना सवाल नोटबुक में सहेजा रहता है।`,
+              `PDF, PNG ya JPG (${maxMb} MB tak). Har generated check Notebook mein save hota hai.`,
             )}
           </p>
         </div>
         {page && (
           <div className="notes-head-actions">
             {live() && (
-              <label className="notes-upload-btn" role="button" tabIndex={0} onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  e.currentTarget.querySelector("input")?.click();
-                }
-              }}>
+              <label
+                className="notes-upload-btn"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.currentTarget.querySelector("input")?.click();
+                  }
+                }}
+              >
                 <Upload aria-hidden="true" />
                 <span>{L("Upload new", "नई फ़ाइल", "Nayi file")}</span>
                 <input {...fileInputProps} />
@@ -6473,65 +6654,90 @@ function notes() {
               }}
             >
               <Trash2 aria-hidden="true" />
-              <span>{L("Delete", "हटाएँ", "Delete")}</span>
+              <span>{L("Clear file", "फ़ाइल हटाएँ", "Clear file")}</span>
             </button>
           </div>
         )}
       </header>
 
       {!page ? (
-        <div
-          className={"notes-empty-card" + (notesDragOver ? " is-drag" : "")}
-          data-tour="notes-panel"
-          {...dragHandlers}
-        >
-          <div className="notes-empty-visual" aria-hidden="true">
-            <BrandArt name="notes-upload" className="notes-empty-art" />
-          </div>
-          <div className="notes-empty-body">
-            <div className="notes-drop-zone">
-              <span className="notes-drop-icon" aria-hidden="true">
-                <Upload />
-              </span>
-              <h2>
-                {notesDragOver
-                  ? L("Drop to parse pages", "पन्ने पढ़ने के लिए छोड़ें", "Pages parse karne ke liye chhodo")
-                  : L("Drop a PDF, slide, or photo", "PDF, स्लाइड या फ़ोटो छोड़ें", "PDF, slide ya photo drop karo")}
-              </h2>
-              <p>
-                {L(
-                  `Supports PDF, PNG, and JPG up to ${maxMb} MB. Sarvam OCR parses up to 20 pages so you can edit text and generate reasoning questions.`,
-                  `PDF, PNG और JPG (${maxMb} MB तक)। Sarvam OCR पहले 20 पन्ने पढ़कर एडिटेबल नोट्स बनाता है।`,
-                  `PDF, PNG aur JPG (${maxMb} MB tak). Sarvam OCR pehle 20 pages padh kar editable notes banata hai.`,
+        <div className="notes-empty-stack" data-tour="notes-panel">
+          <div
+            className={"notes-empty-card" + (notesDragOver ? " is-drag" : "")}
+            {...dragHandlers}
+          >
+            <div className="notes-empty-visual" aria-hidden="true">
+              <BrandArt name="notes-upload" className="notes-empty-art" />
+            </div>
+            <div className="notes-empty-body">
+              <div className="notes-drop-zone">
+                <span className="notes-drop-icon" aria-hidden="true">
+                  <Upload />
+                </span>
+                <h2>
+                  {notesDragOver
+                    ? L("Drop to parse pages", "पन्ने पढ़ने के लिए छोड़ें", "Pages parse karne ke liye chhodo")
+                    : L("Drop a PDF, slide, or photo", "PDF, स्लाइड या फ़ोटो छोड़ें", "PDF, slide ya photo drop karo")}
+                </h2>
+                <p>
+                  {L(
+                    `PDF, PNG, or JPG up to ${maxMb} MB. Up to 20 pages parsed by Sarvam OCR.`,
+                    `PDF, PNG या JPG (${maxMb} MB तक)। Sarvam OCR पहले 20 पन्ने पढ़ता है।`,
+                    `PDF, PNG ya JPG (${maxMb} MB tak). Sarvam OCR pehle 20 pages padhta hai.`,
+                  )}
+                </p>
+                {live() ? (
+                  <label
+                    className="pill-pri notes-cta-label"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.currentTarget.querySelector("input")?.click();
+                      }
+                    }}
+                  >
+                    <Upload aria-hidden="true" />
+                    <span>{L("Choose file", "फ़ाइल चुनें", "File chuno")}</span>
+                    <input {...fileInputProps} />
+                  </label>
+                ) : (
+                  <button type="button" className="pill-pri" onClick={() => go("Settings")}>
+                    <span>{L("Add Sarvam key in Settings", "सेटिंग्स में Sarvam की जोड़ें", "Settings mein Sarvam key add karo")}</span>
+                    <ArrowRight aria-hidden="true" />
+                  </button>
                 )}
-              </p>
-              {live() ? (
-                <label
-                  className="pill-pri notes-cta-label"
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      e.currentTarget.querySelector("input")?.click();
-                    }
-                  }}
-                >
-                  <Upload aria-hidden="true" />
-                  <span>{L("Choose file", "फ़ाइल चुनें", "File chuno")}</span>
-                  <input {...fileInputProps} />
-                </label>
-              ) : (
-                <button type="button" className="pill-pri" onClick={() => go("Settings")}>
-                  <span>{L("Add Sarvam key in Settings", "सेटिंग्स में Sarvam की जोड़ें", "Settings mein Sarvam key add karo")}</span>
-                  <ArrowRight aria-hidden="true" />
-                </button>
-              )}
-              <span className="notes-format-hint">
-                {L("Up to 20 pages · Editable before quizzing", "अधिकतम 20 पन्ने · क्विज़ से पहले सुधारें", "20 pages tak · Quiz se pehle edit karo")}
-              </span>
+              </div>
             </div>
           </div>
+
+          {noteQs.length > 0 && (
+            <section className="notes-saved-shelf" aria-label={L("Saved note checks", "सहेजे गए सवाल", "Saved note checks")}>
+              <div className="notes-shelf-head">
+                <span className="studio-kicker">
+                  {L("Saved from your notes", "नोट्स से सहेजे सवाल", "Saved from notes")} ({noteQs.length})
+                </span>
+                <button type="button" className="notes-link-btn" onClick={openSavedTab}>
+                  <span>{L("Open in Notebook", "नोटबुक में देखें", "Notebook mein dekho")}</span>
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              </div>
+              <div className="notes-shelf-grid">
+                {noteQs.slice(0, 4).map((q: any) => (
+                  <button
+                    key={q.id}
+                    type="button"
+                    className="notes-shelf-card"
+                    onClick={() => start(0, "My notes", [q])}
+                  >
+                    <strong>{q.ask}</strong>
+                    <span>{topicOf(q)} · {levels[q.d ?? 0] || "Core"}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       ) : (
         <div
@@ -6546,19 +6752,12 @@ function notes() {
                   <span className="notes-file-badge" aria-hidden="true">
                     <FileText />
                   </span>
-                  <div className="notes-file-copy">
-                    <strong title={fileTitle}>{fileTitle}</strong>
-                    <span>
-                      {L(
-                        `Page ${safeIdx + 1} of ${totalPages}`,
-                        `पन्ना ${safeIdx + 1} / ${totalPages}`,
-                        `Page ${safeIdx + 1} of ${totalPages}`,
-                      )}
-                    </span>
-                  </div>
+                  <strong className="notes-doc-title" title={fileTitle}>
+                    {fileTitle}
+                  </strong>
                 </div>
 
-                {totalPages > 1 && (
+                {totalPages > 1 ? (
                   <div className="notes-pager" aria-label={L("Pages", "पन्ने", "Pages")}>
                     <button
                       type="button"
@@ -6572,22 +6771,9 @@ function notes() {
                     >
                       <ChevronLeft aria-hidden="true" />
                     </button>
-                    <div className="notes-page-strip">
-                      {p.notes.map((_: any, i: number) => (
-                        <button
-                          key={i}
-                          type="button"
-                          aria-pressed={safeIdx === i}
-                          className={"notes-page-num" + (safeIdx === i ? " is-active" : "")}
-                          onClick={() => {
-                            pageIndex = i;
-                            render();
-                          }}
-                        >
-                          {i + 1}
-                        </button>
-                      ))}
-                    </div>
+                    <span className="notes-pager-pill">
+                      {safeIdx + 1} / {totalPages}
+                    </span>
                     <button
                       type="button"
                       className="notes-page-btn"
@@ -6601,6 +6787,8 @@ function notes() {
                       <ChevronRight aria-hidden="true" />
                     </button>
                   </div>
+                ) : (
+                  <span className="notes-pager-pill">1 / 1</span>
                 )}
               </div>
 
@@ -6608,9 +6796,9 @@ function notes() {
                 <AlertCircle aria-hidden="true" />
                 <span>
                   {L(
-                    "OCR may misread formulas, symbols, or numbers. Double-check against your original file before extracting topics.",
-                    "OCR में फ़ॉर्मूले या संख्याएँ ग़लत आ सकती हैं। विषय निकालने से पहले मूल दस्तावेज़ से मिला लें।",
-                    "OCR mein formulas ya numbers galat aa sakte hain. Extract karne se pehle original file se match karo.",
+                    "Verify OCR formulas and numbers against your original file.",
+                    "OCR फ़ॉर्मूले व संख्याएँ मूल फ़ाइल से मिला लें।",
+                    "OCR formulas aur numbers original file se match kar lo.",
                   )}
                 </span>
               </div>
@@ -6649,89 +6837,164 @@ function notes() {
             </div>
           </div>
 
-          <aside className="notes-side" aria-label={L("Extracted topics", "निकाले गए विषय", "Extracted topics")}>
-            <div className="notes-side-head">
-              <span className="studio-kicker">
-                {L("Extracted topics", "निकाले गए विषय", "Extracted topics")}
-              </span>
-              {extractedTopics.length > 0 && (
-                <span className="studio-count-chip">{extractedTopics.length}</span>
+          <aside className="notes-side" aria-label={L("Topics and saved checks", "विषय और सहेजे सवाल", "Topics aur saved checks")}>
+            <div className="notes-side-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={notesSideTab === "topics"}
+                className={"notes-side-tab" + (notesSideTab === "topics" ? " is-active" : "")}
+                onClick={() => {
+                  notesSideTab = "topics";
+                  render();
+                }}
+              >
+                {L("Topics", "विषय", "Topics")}
+                <span>{extractedTopics.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={notesSideTab === "saved"}
+                className={"notes-side-tab" + (notesSideTab === "saved" ? " is-active" : "")}
+                onClick={() => {
+                  notesSideTab = "saved";
+                  render();
+                }}
+              >
+                {L("Saved", "सहेजे", "Saved")}
+                <span>{noteQs.length}</span>
+              </button>
+            </div>
+
+            <div className="notes-side-scroll">
+              {notesSideTab === "saved" ? (
+                noteQs.length === 0 ? (
+                  <div className="notes-side-empty">
+                    <span className="notes-side-empty-icon" aria-hidden="true">
+                      <FileText />
+                    </span>
+                    <h3>{L("No saved checks yet", "अभी कोई सवाल नहीं", "Abhi koi saved check nahi")}</h3>
+                    <p>
+                      {L(
+                        "Any question generated from a topic saves here and in Notebook automatically.",
+                        "हर बनाया सवाल यहाँ और नोटबुक में अपने आप सहेजा जाता है।",
+                        "Har banaya hua question yahan aur Notebook mein auto-save hota hai.",
+                      )}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="notes-saved-list">
+                    {noteQs.map((q: any) => (
+                      <div className="notes-saved-row" key={q.id}>
+                        <button
+                          type="button"
+                          className="notes-saved-main"
+                          onClick={() => start(0, "My notes", [q])}
+                        >
+                          <strong>{q.ask}</strong>
+                          <span>
+                            {topicOf(q)} · {levels[q.d ?? 0] || "Core"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="notes-icon-btn"
+                          aria-label={L("Delete saved question", "सवाल हटाएँ", "Delete saved question")}
+                          onClick={() => {
+                            p.noteQs = noteQs.filter((x: any) => x.id !== q.id);
+                            save();
+                            render();
+                          }}
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : extractedTopics.length === 0 ? (
+                <div className="notes-side-empty">
+                  <span className="notes-side-empty-icon" aria-hidden="true">
+                    <Sparkles />
+                  </span>
+                  <h3>{L("Extract topics first", "पहले विषय निकालें", "Pehle topics nikalo")}</h3>
+                  <p>
+                    {L(
+                      "Review your page text, then pull key topics to generate a reasoning check.",
+                      "टेक्स्ट देखकर विषय निकालें और सीधे सवाल बनाएँ।",
+                      "Text dekh kar topics nikalo aur direct question banao.",
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    className="notes-inline-extract"
+                    disabled={!live() || !page.text.trim()}
+                    onClick={runExtract}
+                  >
+                    <span>{L("Extract topics", "विषय निकालें", "Extract topics")}</span>
+                    <ArrowRight aria-hidden="true" />
+                  </button>
+                </div>
+              ) : (
+                <div className="notes-topic-list">
+                  {extractedTopics.map((s: string) => {
+                    const existing = noteQs.find(
+                      (q: any) => q.custom === s && q.page === page.name,
+                    );
+                    return (
+                      <div className="notes-topic-row" key={s}>
+                        <button
+                          type="button"
+                          className="notes-topic-card"
+                          disabled={!live() && !existing}
+                          onClick={() => {
+                            if (existing) {
+                              start(0, "My notes", [existing]);
+                            } else {
+                              generateForTopic(s);
+                            }
+                          }}
+                        >
+                          <span className="notes-topic-name">{s}</span>
+                          {existing ? (
+                            <span className="notes-saved-mark" aria-label={L("Saved", "सहेजा", "Saved")}>
+                              <Check aria-hidden="true" />
+                            </span>
+                          ) : (
+                            <ArrowRight aria-hidden="true" />
+                          )}
+                        </button>
+                        {existing && live() && (
+                          <button
+                            type="button"
+                            className="notes-icon-btn"
+                            title={L("Generate another question", "नया सवाल बनाएँ", "Naya question banao")}
+                            aria-label={L("Generate another question", "नया सवाल बनाएँ", "Naya question banao")}
+                            onClick={() => generateForTopic(s)}
+                          >
+                            <RotateCcw aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
 
-            {extractedTopics.length === 0 ? (
-              <div className="notes-side-empty">
-                <span className="notes-side-empty-icon" aria-hidden="true">
-                  <Sparkles />
-                </span>
-                <h3>{L("Ready to generate checks", "सवाल बनाने के लिए तैयार", "Checks banane ke liye ready")}</h3>
-                <p>
-                  {L(
-                    "Review or trim your parsed text, then extract key topics to create a targeted reasoning question.",
-                    "टेक्स्ट जाँचकर विषय निकालें और अपने नोट्स से सीधे सवाल बनाएँ।",
-                    "Text check karke topics nikalo aur apne notes se direct question banao.",
-                  )}
-                </p>
-                <button
-                  type="button"
-                  className="notes-inline-extract"
-                  disabled={!live() || !page.text.trim()}
-                  onClick={runExtract}
-                >
-                  <span>{L("Extract topics", "विषय निकालें", "Extract topics")}</span>
-                  <ArrowRight aria-hidden="true" />
-                </button>
-              </div>
-            ) : (
-              <>
-                <p className="notes-side-lead">
-                  {L(
-                    "Pick any topic to launch a reasoning check built from this page.",
-                    "किसी भी विषय पर क्लिक करके इस पन्ने से सवाल शुरू करें।",
-                    "Kisi bhi topic par click karke is page se check shuru karo.",
-                  )}
-                </p>
-                <div className="notes-topic-list">
-                  {extractedTopics.map((s: string) => (
-                    <button
-                      key={s}
-                      type="button"
-                      className="notes-topic-card"
-                      disabled={!live()}
-                      onClick={() =>
-                        wait("Creating question…", async () => {
-                          const q = await ai("question", {
-                            topic: s,
-                            source: page.text,
-                            level: levels[p.d],
-                            grade: p.grade,
-                            goal: p.goal,
-                          });
-                          start(0, "My notes", [
-                            {
-                              ...q,
-                              custom: s,
-                              t: -1,
-                              d: p.d,
-                              id: Date.now(),
-                              page: page.name,
-                            },
-                          ]);
-                        })
-                      }
-                    >
-                      <span>{s}</span>
-                      <ArrowRight aria-hidden="true" />
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
             <div className="notes-side-foot">
-              <span className="notes-diff-label">
-                {L("Question level", "सवाल स्तर", "Question level")}
-              </span>
+              <div className="notes-foot-row">
+                <span className="notes-diff-label">
+                  {L("Level", "स्तर", "Level")}
+                </span>
+                {noteQs.length > 0 && (
+                  <button type="button" className="notes-link-btn" onClick={openSavedTab}>
+                    <span>{L("In Notebook", "नोटबुक में", "In Notebook")}</span>
+                    <ArrowRight aria-hidden="true" />
+                  </button>
+                )}
+              </div>
               <div className="notes-diff-seg" role="group" aria-label={L("Question level", "सवाल स्तर", "Question level")}>
                 {levels.map((lv, i) => (
                   <button
@@ -7364,7 +7627,7 @@ window.addEventListener(
     if (
       !btn.classList.contains("learn-hint-btn") &&
       btn.matches(
-        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .atlas-stop-card, .atlas-jump-chip, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec, .onboard-opt, .onboard-switch, .onboard-seg-btn, .notes-topic-card, .notes-page-btn, .notes-page-num, .notes-diff-btn",
+        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .atlas-stop-card, .atlas-jump-chip, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec, .onboard-opt, .onboard-switch, .onboard-seg-btn, .notes-topic-card, .notes-page-btn, .notes-side-tab, .notes-diff-btn, .notes-saved-main, .notes-shelf-card",
       )
     ) {
       playSfx("tap", { muted: p.mute });
