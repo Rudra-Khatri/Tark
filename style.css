@@ -3320,12 +3320,12 @@ html.dark .topic-glyph.is-moss {
 
 .desk-resume {
   max-width: none;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
 }
 
 .desk-resume-btn {
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 16px;
   font-size: 13px;
 }
 
@@ -3970,24 +3970,125 @@ html.dark .desk-specimen .desk-launch-btn:hover:enabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  max-width: 650px;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
-  background: var(--accent-soft);
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  gap: 18px;
+  padding: 15px 18px 15px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
-.resume-bar strong {
+.resume-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.resume-emblem {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: linear-gradient(145deg, #0c6244 0%, #148b60 100%);
+}
+
+.resume-bar.is-mode-1 .resume-emblem {
+  background: linear-gradient(145deg, #9d3e1a 0%, #c85c2e 100%);
+}
+
+.resume-bar.is-mode-2 .resume-emblem {
+  background: linear-gradient(145deg, #1d4a57 0%, #2d6f82 100%);
+}
+
+.resume-bar.is-mode-3 .resume-emblem {
+  background: linear-gradient(145deg, #7e5612 0%, #b5801e 100%);
+}
+
+.resume-bar .resume-emblem svg {
+  width: 20px;
+  height: 20px;
+}
+
+.resume-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.resume-copy strong {
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 14.5px;
+  font-weight: 580;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resume-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.resume-track {
+  width: 96px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--stone-hover);
+  overflow: hidden;
+  flex: none;
+}
+
+.resume-track i {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--accent);
 }
 
 .resume-meta {
-  margin-left: 10px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--accent);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.resume-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.resume-discard-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.resume-discard-btn:hover:enabled {
+  color: var(--ink);
+}
+
+@media (max-width: 600px) {
+  .resume-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .resume-actions {
+    justify-content: flex-end;
+  }
 }
 
 /* Shared Tabs (Home + Notebook) */
@@ -9058,8 +9159,7 @@ html.dark .learn-submit:hover:enabled {
 .learn-claim-spotlight {
   position: relative;
   background: color-mix(in srgb, var(--mode-accent) 6%, var(--stone));
-  border: 1px solid color-mix(in srgb, var(--mode-accent) 28%, var(--line));
-  box-shadow: inset 3px 0 0 var(--mode-accent);
+  border: 1px solid color-mix(in srgb, var(--mode-accent) 24%, var(--line));
   transition:
     border-color 180ms ease,
     box-shadow 180ms ease,

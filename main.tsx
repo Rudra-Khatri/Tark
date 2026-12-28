@@ -319,6 +319,74 @@ const ai = (action: string, data: any, lang = langs[p.lang]) =>
   api("ai", { action, lang, data: JSON.stringify(data) });
 const profileKey = (email = userEmail) =>
   email ? "tark-profile-v1:" + email : "tark-profile-v1";
+const activeSessionKey = (email = userEmail) =>
+  email ? "tark-session-v1:" + email : "tark-session-v1";
+let sessionSaveTimer = 0;
+
+function saveSession(immediate = false) {
+  const write = () => {
+    try {
+      if (
+        !g ||
+        g.kind === "Demo" ||
+        !g.q ||
+        !Array.isArray(g.results) ||
+        g.results.length >= g.total
+      ) {
+        localStorage.removeItem(activeSessionKey());
+        return;
+      }
+      const { hintBusy: _hb, ...safeG } = g;
+      localStorage.setItem(activeSessionKey(), JSON.stringify(safeG));
+    } catch {}
+  };
+  if (immediate) {
+    clearTimeout(sessionSaveTimer);
+    write();
+    return;
+  }
+  clearTimeout(sessionSaveTimer);
+  sessionSaveTimer = window.setTimeout(write, 220);
+}
+
+function clearSession() {
+  clearTimeout(sessionSaveTimer);
+  try {
+    localStorage.removeItem(activeSessionKey());
+  } catch {}
+}
+
+function loadSession(email = userEmail) {
+  try {
+    const raw = localStorage.getItem(activeSessionKey(email));
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    if (
+      !saved ||
+      typeof saved !== "object" ||
+      saved.kind === "Demo" ||
+      !saved.q ||
+      !Array.isArray(saved.results) ||
+      !Number.isFinite(Number(saved.total)) ||
+      saved.total <= 0 ||
+      saved.results.length >= saved.total
+    ) {
+      localStorage.removeItem(activeSessionKey(email));
+      return null;
+    }
+    return {
+      ...saved,
+      base: saved.base || saved.q,
+      hint: Array.isArray(saved.hint) ? saved.hint : [],
+      hintBusy: false,
+      hintFreshIdx: -1,
+      versions: saved.versions && typeof saved.versions === "object" ? saved.versions : {},
+      checks: Array.isArray(saved.checks) ? saved.checks : [false, false, false],
+    };
+  } catch {
+    return null;
+  }
+}
 
 function stopAuthTimer() {
   if (authTimer) {
@@ -389,6 +457,7 @@ function finishSignedIn(email: string, isNew = false) {
         light: saved.themeV === THEME_VERSION ? !!saved.light : true,
         themeV: THEME_VERSION,
       };
+      g = loadSession(userEmail);
       dashRevealPending = true;
       go("Home");
       return;
@@ -617,6 +686,7 @@ async function signOut() {
   quotaScope = "guest";
   dailyLimit = 0;
   dailyRemaining = 0;
+  g = null;
   dashRevealPending = true;
   refreshQuota(false, 1);
   go("landing");
@@ -1078,6 +1148,7 @@ function next() {
     }
   }
   if (i >= g.total) {
+    clearSession();
     playSfx("complete", { muted: p.mute });
     go("report");
     return;
@@ -1125,6 +1196,7 @@ function next() {
     review: false,
   });
 
+  saveSession(true);
   go("game");
   if (kind === "Demo" && !i && !p.mute && live())
     speak(
@@ -1217,6 +1289,7 @@ function hint() {
     .finally(() => {
       if (!g || g.q !== q) return;
       g.hintBusy = false;
+      saveSession(true);
       render();
     });
 }
@@ -1341,6 +1414,7 @@ function finish(reason: boolean, answer: boolean, clear: boolean, text: string) 
   );
   if (g.kind === "Practice") p.d = g.d;
   save();
+  saveSession(true);
   go("result");
 }
 
@@ -1350,6 +1424,7 @@ function dispute() {
   save();
   g.review = true;
   g.checks = [false, false, false];
+  saveSession(true);
   go("game");
 }
 
@@ -1664,8 +1739,8 @@ const modePreviews = [
     name: ["Trust or Doubt", "भरोसा या शक", "Bharosa ya shak"],
     summary: [
       "Five short claims with confidence ratings to measure how well your certainty matches your accuracy.",
-      "आत्मविश्वास रेटिंग के साथ पाँच छोटे दावे—देखें आपका भरोसा वास्तविक सटीकता से कितना मेल खाता है।",
-      "Confidence rating ke saath paanch short claims—dekho certainty accuracy se kitni match karti hai.",
+      "आत्मविश्वास रेटिंग के साथ पाँच छोटे दावे, देखें आपका भरोसा वास्तविक सटीकता से कितना मेल खाता है।",
+      "Confidence rating ke saath paanch short claims, dekho certainty accuracy se kitni match karti hai.",
     ],
     calib: [
       { label: ["Unsure", "पक्का नहीं", "Unsure"], pct: 48 },
@@ -2260,8 +2335,8 @@ function landing() {
               <p>
                 {L(
                   "Use the hosted daily quota with no client-side key exposure, or add your own key in Settings.",
-                  "होस्टेड दैनिक कोटा उपयोग करें या Settings में अपनी key जोड़ें—कोई key क्लाइंट पर उजागर नहीं होती।",
-                  "Hosted daily quota use karo ya Settings mein apni key lagao—client side par koi key expose nahi hoti.",
+                  "होस्टेड दैनिक कोटा उपयोग करें या Settings में अपनी key जोड़ें। कोई key क्लाइंट पर उजागर नहीं होती।",
+                  "Hosted daily quota use karo ya Settings mein apni key lagao. Client side par koi key expose nahi hoti.",
                 )}
               </p>
               <div className="engine-ledger">
@@ -2584,7 +2659,7 @@ function game() {
           <div className="learn-plate-body">
             {(q.page || kind === "AI variation") && (
               <div className="learn-notice">
-                AI-generated wording — verify against{" "}
+                AI-generated wording, verify against{" "}
                 {q.page || "the reference after answering"}.
               </div>
             )}
@@ -2612,6 +2687,7 @@ function game() {
                       aria-pressed={choice === i}
                       onClick={() => {
                         g.choice = i;
+                        saveSession(true);
                         playSfx("select", { muted: p.mute });
                         render();
                       }}
@@ -2654,6 +2730,7 @@ function game() {
                     className={"learn-verdict-card is-doubt" + (choice === 0 ? " is-active" : "")}
                     onClick={() => {
                       g.choice = 0;
+                      saveSession(true);
                       playSfx("select", { muted: p.mute });
                       render();
                     }}
@@ -2673,6 +2750,7 @@ function game() {
                     className={"learn-verdict-card is-trust" + (choice === 1 ? " is-active" : "")}
                     onClick={() => {
                       g.choice = 1;
+                      saveSession(true);
                       playSfx("select", { muted: p.mute });
                       render();
                     }}
@@ -2772,12 +2850,13 @@ function game() {
                   readOnly={review}
                   onChange={(e) => {
                     g.input = e.target.value;
+                    saveSession(false);
                     render();
                   }}
                   placeholder={L(
                     "Explain why in English, Hindi, or Hinglish…",
-                    "कारण समझाएँ — हिन्दी, अंग्रेज़ी या Hinglish में…",
-                    "Reason samjhao — English, Hindi ya Hinglish mein…",
+                    "कारण समझाएँ: हिन्दी, अंग्रेज़ी या Hinglish में…",
+                    "Reason samjhao: English, Hindi ya Hinglish mein…",
                   )}
                 />
                 <div className="learn-composer-bar">
@@ -2826,7 +2905,7 @@ function game() {
               <div className="learn-ref-note">
                 <strong>{L("Self-review", "खुद जाँचें", "Khud check karo")}</strong>
                 <p>
-                  {q.right} — {q.why}
+                  {q.right}: {q.why}
                 </p>
               </div>
               <div className="learn-check-list">
@@ -2917,6 +2996,7 @@ function game() {
                     className={"learn-conf-btn" + (conf === i ? " is-active" : "")}
                     onClick={() => {
                       g.conf = i;
+                      saveSession(true);
                       playSfx("select", { muted: p.mute });
                       render();
                     }}
@@ -2970,9 +3050,9 @@ function demoExample(q: any, style: string) {
       "Memory trick":
         "High accuracy hides rare failures.\nAlways ask: what score would a constant majority baseline get?",
       Simpler:
-        "If only 1 in 100 emails is spam, a filter that never flags spam is still 99% accurate — and completely useless.",
+        "If only 1 in 100 emails is spam, a filter that never flags spam is still 99% accurate, and completely useless.",
       "Real-life example":
-        "A smoke alarm that is permanently unplugged is right 99.9% of days because there is rarely a fire — yet fails the one day it matters.",
+        "A smoke alarm that is permanently unplugged is right 99.9% of days because there is rarely a fire, yet fails the one day it matters.",
       "Visual diagram":
         "99 legit + 1 fraud\nPredict 'legit' for all → 99% acc\nFraud caught → 0/1 (0% recall)",
       "Step by step":
@@ -3138,7 +3218,7 @@ function result() {
             )}
             {q.page && (
               <div className="learn-notice" style={{ marginTop: 14 }}>
-                Check against {q.page} — AI-generated, verify with your notes.
+                Check against {q.page} (AI-generated, verify with your notes).
               </div>
             )}
             {x.response && (
@@ -3941,7 +4021,7 @@ function profile() {
             : configured && hosted && dailyLimit && (!userEmail || quotaScope === "account")
               ? `Using hosted Tark AI (${dailyRemaining} of ${dailyLimit} units left today for this ${quotaScope === "account" ? "account" : "guest session"}, resets 00:00 IST).${quotaScope === "guest" ? " Sign in for a higher daily limit or paste your own key for unlimited runs." : " Paste your own key for unlimited runs."}`
               : configured && hosted && userEmail && quotaScope !== "account"
-                ? "Signed in — syncing your account daily quota. Paste your own key for unlimited runs."
+                ? "Signed in, syncing your account daily quota. Paste your own key for unlimited runs."
                 : configured
                 ? "Using server SARVAM_API_KEY. Paste a key here to override for this tab."
                 : "No server key configured. Paste your own Sarvam API key to enable live AI."}
@@ -4487,9 +4567,9 @@ function pathView() {
           <p>
             {ps.completedCount === 0
               ? L(
-                  "Start with plain intuition first — no prior ML math needed.",
-                  "सीधी समझ से शुरुआत करें — पहले कठिन गणित की ज़रूरत नहीं।",
-                  "Simple intuition se shuru karo — pehle heavy math ki zaroorat nahi.",
+                  "Start with plain intuition first, no prior ML math needed.",
+                  "सीधी समझ से शुरुआत करें, पहले कठिन गणित की ज़रूरत नहीं।",
+                  "Simple intuition se shuru karo, pehle heavy math ki zaroorat nahi.",
                 )
               : ps.xp.next
                 ? `${L(...ps.xp.current.name)} · ${ps.xp.toNext} XP to ${L(...ps.xp.next.name)}`
@@ -4704,25 +4784,59 @@ function home() {
       </header>
 
       {g && g.results.length < g.total && (
-        <div className="resume-bar desk-resume">
-          <div>
-            <strong>{g.kind}</strong>
-            <span className="resume-meta">
-              {g.results.length} / {g.total} done
+        <div className={"resume-bar desk-resume is-mode-" + g.m}>
+          <div className="resume-left">
+            <span className="resume-emblem" aria-hidden="true">
+              <ModeEmblem mode={g.m} size={20} />
             </span>
+            <div className="resume-copy">
+              <strong>
+                {g.lessonTitle ? `${g.kind}: ${g.lessonTitle}` : g.kind}
+              </strong>
+              <div className="resume-progress-row">
+                <span className="resume-track" aria-hidden="true">
+                  <i
+                    style={{
+                      width:
+                        Math.round(
+                          (g.results.length / Math.max(1, g.total)) * 100,
+                        ) + "%",
+                    }}
+                  />
+                </span>
+                <span className="resume-meta">
+                  {g.results.length} of {g.total} answered
+                </span>
+              </div>
+            </div>
           </div>
-          <button
-            className="pill-sec desk-resume-btn"
-            onClick={() =>
-              go(
-                g.results.length && g.results.at(-1).q === g.base
-                  ? "result"
-                  : "game",
-              )
-            }
-          >
-            Resume <ArrowRight />
-          </button>
+          <div className="resume-actions">
+            <button
+              type="button"
+              className="desk-ghost-btn resume-discard-btn"
+              onClick={() => {
+                g = null;
+                clearSession();
+                render();
+              }}
+            >
+              {L("Discard", "हटाएँ", "Discard")}
+            </button>
+            <button
+              type="button"
+              className="pill-pri desk-resume-btn"
+              onClick={() => {
+                const last = g.results.at(-1);
+                const onResult =
+                  last &&
+                  (last.q === g.base ||
+                    (last.q?.id !== undefined && last.q.id === g.base?.id));
+                go(onResult ? "result" : "game");
+              }}
+            >
+              {L("Resume", "जारी रखें", "Resume")} <ArrowRight />
+            </button>
+          </div>
         </div>
       )}
 
@@ -4738,9 +4852,9 @@ function home() {
               <p className="path-home-sub">
                 {ps.completedCount === 0
                   ? L(
-                      "Three quick intuition checks — no math required.",
-                      "तीन आसान सवाल — बिना गणित की शुरुआत।",
-                      "Teen simple intuition checks — bina math ke.",
+                      "Three quick intuition checks, no math required.",
+                      "तीन आसान सवाल, बिना गणित की शुरुआत।",
+                      "Teen simple intuition checks, bina math ke.",
                     )
                   : L(...ps.current.lesson.sub)}
               </p>
@@ -5332,8 +5446,8 @@ function notebook() {
               {mem
                 ? L(
                     "Explain a flaw clearly during practice and the lesson will stay archived here for transfer review.",
-                    "अभ्यास में किसी गलती का सही कारण बताएँ — वह यहाँ सहेजा जाएगा।",
-                    "Practice mein kisi flaw ka reason clearly explain karo — lesson yahan save ho jaayega.",
+                    "अभ्यास में किसी गलती का सही कारण बताएँ, वह यहाँ सहेजा जाएगा।",
+                    "Practice mein kisi flaw ka reason clearly explain karo, lesson yahan save ho jaayega.",
                   )
                 : L(
                     "Missed claims and pipelines automatically enter your Day 1, 3, 7, and 14 spaced review queue.",
@@ -6224,7 +6338,7 @@ function render() {
             ) : (
               <button
                 className="rail-avatar btn-settle"
-                title={userEmail || "Guest — sign in"}
+                title={userEmail || "Guest account (sign in)"}
                 aria-label={userEmail || "Account"}
                 onClick={() => (userEmail ? go("Settings") : openAuth("signin"))}
               >
@@ -6534,12 +6648,14 @@ window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
     if (g.m !== 1 && g.m !== 2 && (k === "1" || k === "d")) {
       g.choice = 0;
+      saveSession(true);
       playSfx("select", { muted: p.mute });
       render();
       return;
     }
     if (g.m !== 1 && g.m !== 2 && (k === "2" || k === "t")) {
       g.choice = 1;
+      saveSession(true);
       playSfx("select", { muted: p.mute });
       render();
       return;
@@ -6622,6 +6738,7 @@ authCall("me")
     } catch {}
 
     authBooting = false;
+    g = loadSession(userEmail);
     if (!bootUserNavigated) {
       if (userEmail && (screenName === "landing" || screenName === "Home")) {
         screenName = "Home";

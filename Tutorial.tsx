@@ -22,9 +22,9 @@ const STEPS: TourStep[] = [
       "Ek live claim se shuru karo",
     ],
     body: [
-      "Read the claim, identify the error, and explain your reasoning — or debug a pipeline step.",
-      "दावा पढ़ें, गलती पकड़ें और कारण साबित करें — या टूटी पाइपलाइन सुधारें।",
-      "Claim padho, galti pakdo aur reasoning explain karo — ya pipeline debug karo.",
+      "Read the claim, identify the error, and explain your reasoning, or debug a pipeline step.",
+      "दावा पढ़ें, गलती पकड़ें और कारण साबित करें, या टूटी पाइपलाइन सुधारें।",
+      "Claim padho, galti pakdo aur reasoning explain karo, ya pipeline debug karo.",
     ],
   },
   {
@@ -82,9 +82,9 @@ const STEPS: TourStep[] = [
       "Apna session set karo",
     ],
     body: [
-      "Pick a mode, track, topic, and Core to Frontier difficulty — or generate a fresh variation.",
-      "मोड, ट्रैक, विषय और कठिनाई चुनें — या नया सवाल तैयार करें।",
-      "Mode, track, topic aur Core se Frontier difficulty chuno — ya fresh variation banao.",
+      "Pick a mode, track, topic, and Core to Frontier difficulty, or generate a fresh variation.",
+      "मोड, ट्रैक, विषय और कठिनाई चुनें, या नया सवाल तैयार करें।",
+      "Mode, track, topic aur Core se Frontier difficulty chuno, ya fresh variation banao.",
     ],
   },
   {
@@ -112,9 +112,9 @@ const STEPS: TourStep[] = [
       "Apne notes se checks banao",
     ],
     body: [
-      "Upload PDFs, slides, or photos — Sarvam parses them so you can quiz yourself on your own material.",
-      "PDF, स्लाइड या फ़ोटो अपलोड करें — Sarvam उनसे अभ्यास सवाल बना देता है।",
-      "PDF, slides ya photos upload karo — Sarvam unse questions bana deta hai.",
+      "Upload PDFs, slides, or photos. Sarvam parses them so you can quiz yourself on your own material.",
+      "PDF, स्लाइड या फ़ोटो अपलोड करें। Sarvam उनसे अभ्यास सवाल बना देता है।",
+      "PDF, slides ya photos upload karo. Sarvam unse questions bana deta hai.",
     ],
   },
   {
@@ -384,9 +384,9 @@ export function Tutorial({
         </div>
         <p>
           {[
-            "8 quick stops across the real app — takes about 30 seconds.",
-            "असली ऐप के 8 मुख्य हिस्से — करीब 30 सेकंड।",
-            "Real app ke 8 stops — sirf 30 seconds lagenge.",
+            "8 quick stops across the real app, takes about 30 seconds.",
+            "असली ऐप के 8 मुख्य हिस्से, करीब 30 सेकंड।",
+            "Real app ke 8 stops, sirf 30 seconds lagenge.",
           ][lang]}
         </p>
         <div className="tour-invite-actions">
