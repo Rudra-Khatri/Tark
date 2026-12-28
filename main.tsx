@@ -146,6 +146,7 @@ const blankProfile = () => ({
   goal: "Core intuition",
   speed: 1,
   light: true,
+  dashboardLayout: "classic",
   tourDone: false,
   themeV: THEME_VERSION,
 });
@@ -4304,6 +4305,7 @@ function profile() {
           </section>
 
           <section className="onboard-card onboard-prefs-card" aria-label={L("Preferences", "प्राथमिकताएँ", "Preferences")}>
+            {!setup && <DashboardPicker />}
             <div className="onboard-prefs-list">
               {prefItems.map((item) => (
                 <div className="onboard-pref-row" key={item.key}>
@@ -4828,10 +4830,70 @@ function picker() {
   );
 }
 
+const dashboardLayout = () =>
+  p.dashboardLayout === "compact" || p.dashboardLayout === "focus"
+    ? p.dashboardLayout
+    : "classic";
+
+function DashboardPicker() {
+  const options = [
+    ["compact", L("Compact", "संक्षिप्त", "Compact"),
+      L("Tighter spacing, no artwork, more topics in view.", "कम स्पेस और बिना चित्र, ज़्यादा विषय एक साथ।", "Kam space, bina artwork, zyada topics ek saath.")],
+    ["classic", L("Classic", "क्लासिक", "Classic"),
+      L("Balanced layout with artwork and progress side by side.", "संतुलित लेआउट जिसमें चित्र और प्रगति साथ दिखते हैं।", "Balanced layout jisme artwork aur progress saath dikhte hain.")],
+    ["focus", L("Focus", "फ़ोकस", "Focus"),
+      L("Wider question stage with progress tucked underneath.", "बड़ा सवाल और प्रगति नीचे खुलने वाला विकल्प।", "Bada question stage, progress neeche open kar sakte ho.")],
+  ];
+  const current = dashboardLayout();
+  return (
+    <fieldset className="layout-picker">
+      <legend>{L("Dashboard layout", "डैशबोर्ड लेआउट", "Dashboard layout")}</legend>
+      <div className="layout-choices">
+        {options.map(([id, name]) => (
+          <label key={id}>
+            <input type="radio" name="dashboard-layout" value={id}
+              checked={current === id}
+              onChange={() => {
+                p.dashboardLayout = id;
+                playSfx("select", { muted: p.mute });
+                save();
+                render();
+              }}
+            />
+            <span className="layout-option">
+              <span aria-hidden="true" className={"layout-preview is-" + id}>
+                <i /><i /><i /><i />
+              </span>
+              {name}
+            </span>
+          </label>
+        ))}
+      </div>
+      <p aria-live="polite">{options.find(([id]) => id === current)?.[2]}</p>
+    </fieldset>
+  );
+}
+
+function DashboardProgress({ children }: React.PropsWithChildren) {
+  if (dashboardLayout() !== "focus") return <>{children}</>;
+  return (
+    <details className="focus-progress">
+      <summary>
+        {L("Progress summary", "प्रगति सारांश", "Progress summary")}
+        <ChevronDown size={16} aria-hidden="true" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 function homeSkeleton() {
+  const layout = dashboardLayout();
+  const skelH = layout === "compact" ? 206 : layout === "focus" ? 268 : 374;
   return (
     <div
       key="home-skel"
+      data-layout={layout}
       className="desk-wrap"
       role="status"
       aria-busy="true"
@@ -4848,7 +4910,7 @@ function homeSkeleton() {
       </div>
       <div className="desk-grid" aria-hidden="true">
         <div className="desk-specimen">
-          <div className="desk-plate desk-plate-skel" style={{ minHeight: 376 }}>
+          <div className="desk-plate desk-plate-skel" style={{ minHeight: skelH }}>
             <HalftoneWave
               angle={0.52}
               phase={0.2}
@@ -4858,7 +4920,7 @@ function homeSkeleton() {
             />
           </div>
         </div>
-        <div className="desk-snapshot desk-snap-skel" style={{ minHeight: 376 }}>
+        <div className="desk-snapshot desk-snap-skel" style={{ minHeight: skelH }}>
           <HalftoneWave
             angle={-0.46}
             phase={2.8}
@@ -5229,7 +5291,7 @@ function home() {
   ][homeMode];
 
   return (
-    <div key="home-ready" className="desk-wrap home-reveal">
+    <div key="home-ready" data-layout={dashboardLayout()} className="desk-wrap home-reveal">
       <header className="desk-head">
         <div className="desk-head-copy">
           <span className="desk-eyebrow">
@@ -5542,111 +5604,113 @@ function home() {
           </div>
         </section>
 
-        <aside className="desk-snapshot" aria-label={L("Progress summary", "प्रगति सारांश", "Progress summary")}>
-          {h.length === 0 ? (
-            <>
-              <div className="desk-snap-stage is-empty">
-                <svg className="desk-snap-rings" viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <circle cx="260" cy="24" r="78" />
-                  <circle cx="260" cy="24" r="120" />
-                  <circle cx="70" cy="148" r="64" />
-                </svg>
-                <img
-                  className="desk-snap-art"
-                  src="/brand/progress-empty-dark.webp"
-                  alt=""
-                  aria-hidden="true"
-                  decoding="async"
-                />
-              </div>
-              <div className="desk-empty-snap">
-                <h3>{L("Calibration awaits", "कैलिब्रेशन शुरू करें", "Start calibrating")}</h3>
-                <p>
-                  {L(
-                    "Complete one review to track accuracy, streaks, and topic mastery.",
-                    "सटीकता और प्रगति देखने के लिए एक अभ्यास पूरा करें।",
-                    "Accuracy aur mastery track karne ke liye ek review poora karo.",
-                  )}
-                </p>
-                <button
-                  type="button"
-                  className="desk-ghost-btn"
-                  onClick={() => {
-                    tourMode = "active";
-                    render();
-                  }}
-                >
-                  {L("Take 30s tour", "30-सेकंड टूर", "30s tour")} <ArrowRight />
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="desk-snap-stage">
-                <svg className="desk-snap-rings" viewBox="0 0 320 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <circle cx="64" cy="80" r="68" />
-                  <circle cx="64" cy="80" r="108" />
-                  <circle cx="270" cy="20" r="72" />
-                </svg>
-                <div className="desk-ring-row">
-                  <svg className="desk-ring" viewBox="0 0 92 92" width="84" height="84" aria-hidden="true">
-                    <circle cx="46" cy="46" r={ringR} className="desk-ring-track" />
-                    <circle
-                      cx="46"
-                      cy="46"
-                      r={ringR}
-                      className="desk-ring-fill"
-                      strokeDasharray={ringC.toFixed(2)}
-                      strokeDashoffset={ringOffset.toFixed(2)}
-                    />
+        <DashboardProgress>
+          <aside className="desk-snapshot" aria-label={L("Progress summary", "प्रगति सारांश", "Progress summary")}>
+            {h.length === 0 ? (
+              <>
+                <div className="desk-snap-stage is-empty">
+                  <svg className="desk-snap-rings" viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <circle cx="260" cy="24" r="78" />
+                    <circle cx="260" cy="24" r="120" />
+                    <circle cx="70" cy="148" r="64" />
                   </svg>
-                  <div className="desk-ring-meta">
-                    <strong>
-                      {master}
-                      <small>/{topics.length}</small>
-                    </strong>
-                    <span>{L("Topics mastered", "मास्टर विषय", "Topics mastered")}</span>
+                  <img
+                    className="desk-snap-art"
+                    src="/brand/progress-empty-dark.webp"
+                    alt=""
+                    aria-hidden="true"
+                    decoding="async"
+                  />
+                </div>
+                <div className="desk-empty-snap">
+                  <h3>{L("Calibration awaits", "कैलिब्रेशन शुरू करें", "Start calibrating")}</h3>
+                  <p>
+                    {L(
+                      "Complete one review to track accuracy, streaks, and topic mastery.",
+                      "सटीकता और प्रगति देखने के लिए एक अभ्यास पूरा करें।",
+                      "Accuracy aur mastery track karne ke liye ek review poora karo.",
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    className="desk-ghost-btn"
+                    onClick={() => {
+                      tourMode = "active";
+                      render();
+                    }}
+                  >
+                    {L("Take 30s tour", "30-सेकंड टूर", "30s tour")} <ArrowRight />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="desk-snap-stage">
+                  <svg className="desk-snap-rings" viewBox="0 0 320 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <circle cx="64" cy="80" r="68" />
+                    <circle cx="64" cy="80" r="108" />
+                    <circle cx="270" cy="20" r="72" />
+                  </svg>
+                  <div className="desk-ring-row">
+                    <svg className="desk-ring" viewBox="0 0 92 92" width="84" height="84" aria-hidden="true">
+                      <circle cx="46" cy="46" r={ringR} className="desk-ring-track" />
+                      <circle
+                        cx="46"
+                        cy="46"
+                        r={ringR}
+                        className="desk-ring-fill"
+                        strokeDasharray={ringC.toFixed(2)}
+                        strokeDashoffset={ringOffset.toFixed(2)}
+                      />
+                    </svg>
+                    <div className="desk-ring-meta">
+                      <strong>
+                        {master}
+                        <small>/{topics.length}</small>
+                      </strong>
+                      <span>{L("Topics mastered", "मास्टर विषय", "Topics mastered")}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="desk-snap-body">
-                <dl className="desk-stats">
-                  <div>
-                    <dt>{L("Accuracy", "सटीकता", "Accuracy")}</dt>
-                    <dd>{acc}%</dd>
-                  </div>
-                  <div>
-                    <dt>{L("Attempts", "प्रयास", "Attempts")}</dt>
-                    <dd>{h.length}</dd>
-                  </div>
-                  <div>
-                    <dt>{L("Due review", "देय दोहराव", "Due review")}</dt>
-                    <dd>
-                      {due.length > 0 ? (
-                        <button
-                          type="button"
-                          className="desk-stat-inline"
-                          onClick={() => go("Notebook")}
-                        >
-                          {due.length}
-                        </button>
-                      ) : (
-                        "0"
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{L("Library", "बैंक", "Library")}</dt>
-                    <dd>
-                      {bank.length} · {pipelineCount}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            </>
-          )}
-        </aside>
+                <div className="desk-snap-body">
+                  <dl className="desk-stats">
+                    <div>
+                      <dt>{L("Accuracy", "सटीकता", "Accuracy")}</dt>
+                      <dd>{acc}%</dd>
+                    </div>
+                    <div>
+                      <dt>{L("Attempts", "प्रयास", "Attempts")}</dt>
+                      <dd>{h.length}</dd>
+                    </div>
+                    <div>
+                      <dt>{L("Due review", "देय दोहराव", "Due review")}</dt>
+                      <dd>
+                        {due.length > 0 ? (
+                          <button
+                            type="button"
+                            className="desk-stat-inline"
+                            onClick={() => go("Notebook")}
+                          >
+                            {due.length}
+                          </button>
+                        ) : (
+                          "0"
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{L("Library", "बैंक", "Library")}</dt>
+                      <dd>
+                        {bank.length} · {pipelineCount}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              </>
+            )}
+          </aside>
+        </DashboardProgress>
       </div>
 
       <section className="home-index desk-index" aria-label="Curriculum and activity">
