@@ -3844,11 +3844,6 @@ function home() {
             </div>
 
             <div className="desk-plate-content">
-              <span className="desk-plate-watermark" aria-hidden="true">
-                {homeMode === 1
-                  ? String((homeOffset % pipelineCount) + 1).padStart(2, "0")
-                  : String(pickedQ.id + 1).padStart(3, "0")}
-              </span>
               <div className="desk-plate-meta">
                 <div className="desk-fig-left">
                   <TrackEmblem
@@ -4201,9 +4196,6 @@ function home() {
                             start(0);
                           }}
                         >
-                          <span className="topic-tile-wm" aria-hidden="true">
-                            {String(i + 1).padStart(2, "0")}
-                          </span>
                           <div className="topic-tile-main">
                             <TopicDeckBadge topic={i} track={ti} />
                             <div className="topic-tile-copy">
@@ -4346,7 +4338,7 @@ function notebook() {
         </div>
       ) : (
         <div className="note-stack">
-          {list.map((r: any, idx: number) => {
+          {list.map((r: any) => {
             const x = r.miss || r;
             const q = x.shown;
             const ti = q.t < 8 ? 0 : q.t < 12 ? 1 : 2;
@@ -4362,9 +4354,6 @@ function notebook() {
                 }
                 key={r.time}
               >
-                <span className="note-card-wm" aria-hidden="true">
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
                 <div className="note-card-head">
                   <div className="note-card-meta">
                     <TopicDeckBadge topic={Math.max(0, q.t)} track={ti} />

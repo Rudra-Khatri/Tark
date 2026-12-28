@@ -3529,22 +3529,6 @@ html.dark .desk-art-obj {
   min-height: 0;
 }
 
-.desk-plate-watermark {
-  position: absolute;
-  right: 16px;
-  bottom: 42px;
-  font-family: var(--font-mono);
-  font-size: clamp(78px, 8.2vw, 114px);
-  font-weight: 700;
-  line-height: 0.85;
-  letter-spacing: -0.05em;
-  color: var(--ink);
-  opacity: 0.032;
-  pointer-events: none;
-  user-select: none;
-  z-index: 0;
-}
-
 .desk-plate-meta,
 .desk-specimen-body,
 .desk-pipeline,
@@ -4242,20 +4226,6 @@ html.dark .topic-tile.is-t2 {
 
 .topic-tile.is-t2:hover:enabled::before {
   transform: scale(1.08);
-}
-
-.topic-tile-wm {
-  position: absolute;
-  right: 34px;
-  bottom: -6px;
-  font-family: var(--font-mono);
-  font-size: 36px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--ink);
-  opacity: 0.045;
-  pointer-events: none;
-  user-select: none;
 }
 
 .topic-tile-main {
@@ -7301,20 +7271,6 @@ html.dark .note-card.is-t1 {
 
 html.dark .note-card.is-t2 {
   --note-accent: #ec9266;
-}
-
-.note-card-wm {
-  position: absolute;
-  right: 18px;
-  bottom: -10px;
-  font-family: var(--font-mono);
-  font-size: 68px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--ink);
-  opacity: 0.032;
-  pointer-events: none;
-  user-select: none;
 }
 
 .note-card-head {
