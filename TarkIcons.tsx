@@ -516,15 +516,18 @@ export function RankMark({ level }: { level: number }) {
     >
       <polygon
         points="1.5,11 4.2,1 6.8,1 4.1,11"
-        fill={rank >= 0 ? "currentColor" : "var(--line-strong)"}
+        fill="currentColor"
+        opacity={rank >= 0 ? 1 : 0.2}
       />
       <polygon
         points="6.7,11 9.4,1 12,1 9.3,11"
-        fill={rank >= 1 ? "currentColor" : "var(--line-strong)"}
+        fill="currentColor"
+        opacity={rank >= 1 ? 1 : 0.2}
       />
       <polygon
         points="11.9,11 14.6,1 17.2,1 14.5,11"
-        fill={rank >= 2 ? "currentColor" : "var(--line-strong)"}
+        fill="currentColor"
+        opacity={rank >= 2 ? 1 : 0.2}
       />
     </svg>
   );
