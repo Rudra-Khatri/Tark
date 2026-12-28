@@ -3717,13 +3717,13 @@ function home() {
                     {due.length > 0 ? (
                       <button
                         type="button"
-                        className="desk-stat-link"
+                        className="desk-stat-inline"
                         onClick={() => go("Notebook")}
                       >
-                        {due.length} due
+                        {due.length}
                       </button>
                     ) : (
-                      "Clear"
+                      "0"
                     )}
                   </dd>
                 </div>
@@ -3777,6 +3777,11 @@ function home() {
             >
               Take tour
             </button>
+          )}
+          {h.length > 0 && activeTab === "topics" && (
+            <span className="home-index-meta">
+              {bank.length} challenges · 3 tracks
+            </span>
           )}
           {h.length > 0 && activeTab === "recent" && (
             <button
@@ -3835,17 +3840,24 @@ function home() {
                   name,
                   i,
                   stat: byMap.get(i),
+                  count: bank.filter((x) => x.t === i).length,
                 }))
                 .filter((x) => subject(x.i) === trackName);
+              const totalChecks = items.reduce((s, x) => s + x.count, 0);
               return (
-                <div className="track-index-group" key={trackName}>
-                  <h4 className="track-index-head">
-                    <TrackEmblem track={ti} size={16} />
-                    <span>{trackName}</span>
-                  </h4>
+                <div className="track-index-band" key={trackName}>
+                  <div className="track-index-aside">
+                    <div className="track-index-head">
+                      <TrackEmblem track={ti} size={20} />
+                      <h4>{trackName}</h4>
+                    </div>
+                    <span>
+                      {items.length} topics · {totalChecks} checks
+                    </span>
+                  </div>
                   <div className="track-index-grid">
-                    {items.map(({ name, i, stat }) => {
-                      const dot = !stat
+                    {items.map(({ name, i, stat, count }) => {
+                      const state = !stat
                         ? ""
                         : stat.rate >= 80
                           ? " is-good"
@@ -3855,7 +3867,7 @@ function home() {
                       return (
                         <button
                           key={name}
-                          className="track-index-row"
+                          className={"topic-tile" + state}
                           onClick={() => {
                             p.t = i;
                             p.subject = ti;
@@ -3863,13 +3875,30 @@ function home() {
                             start(0);
                           }}
                         >
-                          <span className="ti-name">
-                            <i className={"ti-dot" + dot} aria-hidden="true" />
-                            {name}
-                          </span>
-                          <span className="ti-val">
-                            {stat ? `${stat.rate}%` : "→"}
-                          </span>
+                          <div className="topic-tile-copy">
+                            <strong>{name}</strong>
+                            <span>
+                              {stat
+                                ? `${stat.n} tried · ${count} total`
+                                : `${count} challenges`}
+                            </span>
+                          </div>
+                          {stat ? (
+                            <em className={"topic-tile-rate" + state}>
+                              {stat.rate}%
+                            </em>
+                          ) : (
+                            <ArrowRight className="topic-tile-arrow" />
+                          )}
+                          {stat && (
+                            <i
+                              className={"topic-tile-bar" + state}
+                              style={{
+                                width: Math.max(6, stat.rate) + "%",
+                              }}
+                              aria-hidden="true"
+                            />
+                          )}
                         </button>
                       );
                     })}
