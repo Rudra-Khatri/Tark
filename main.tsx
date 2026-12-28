@@ -42,6 +42,9 @@ import "@fontsource-variable/geist-mono";
 import "./style.css";
 import { Tark } from "./Tark";
 import { HalftoneWave } from "./HalftoneWave";
+const LazyNeuralStack3D = React.lazy(() =>
+  import("./NeuralStack3D").then((m) => ({ default: m.NeuralStack3D })),
+);
 import { Tutorial } from "./Tutorial";
 import { TarkLogo } from "./TarkLogo";
 import {
@@ -1961,32 +1964,45 @@ function landing() {
 
           <div className="hero-sculpture-wrap">
             <div className="hero-sculpture-glow" aria-hidden="true" />
-            <img
-              src="/brand/hero-stack-light.webp"
-              alt={L(
-                "Stacked emerald glass neural layers with one misaligned terracotta layer",
-                "सात काँच की न्यूरल परतें जिनमें एक टेराकोटा परत अलग खिसकी है",
-                "7 emerald glass neural layers jisme ek terracotta layer alag hai",
-              )}
-              className={"hero-sculpture hero-sculpture-light" + (p.motion ? " is-still" : "")}
-              width={660}
-              height={840}
-              decoding="async"
-              fetchPriority="high"
-            />
-            <img
-              src="/brand/hero-stack-dark.webp"
-              alt={L(
-                "Stacked emerald glass neural layers with one misaligned terracotta layer",
-                "सात काँच की न्यूरल परतें जिनमें एक टेराकोटा परत अलग खिसकी है",
-                "7 emerald glass neural layers jisme ek terracotta layer alag hai",
-              )}
-              className={"hero-sculpture hero-sculpture-dark" + (p.motion ? " is-still" : "")}
-              width={660}
-              height={840}
-              decoding="async"
-              fetchPriority="high"
-            />
+            <React.Suspense
+              fallback={
+                <>
+                  <img
+                    src="/brand/hero-stack-light.webp"
+                    alt={L(
+                      "Stacked emerald glass neural layers with one misaligned terracotta layer",
+                      "सात काँच की न्यूरल परतें जिनमें एक टेराकोटा परत अलग खिसकी है",
+                      "7 emerald glass neural layers jisme ek terracotta layer alag hai",
+                    )}
+                    className={"hero-sculpture hero-sculpture-light" + (p.motion ? " is-still" : "")}
+                    width={683}
+                    height={840}
+                    decoding="async"
+                    fetchPriority="high"
+                  />
+                  <img
+                    src="/brand/hero-stack-dark.webp"
+                    alt={L(
+                      "Stacked emerald glass neural layers with one misaligned terracotta layer",
+                      "सात काँच की न्यूरल परतें जिनमें एक टेराकोटा परत अलग खिसकी है",
+                      "7 emerald glass neural layers jisme ek terracotta layer alag hai",
+                    )}
+                    className={"hero-sculpture hero-sculpture-dark" + (p.motion ? " is-still" : "")}
+                    width={714}
+                    height={736}
+                    decoding="async"
+                    fetchPriority="high"
+                  />
+                </>
+              }
+            >
+              <LazyNeuralStack3D
+                isDark={!p.light}
+                reduceMotion={!!p.motion}
+                muted={!!p.mute}
+                lang={p.lang}
+              />
+            </React.Suspense>
           </div>
         </section>
 
