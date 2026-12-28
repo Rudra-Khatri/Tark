@@ -39,7 +39,6 @@ import {
   FileText,
   Sparkles,
   Trash2,
-  AlertCircle,
 } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -138,6 +137,7 @@ const blankProfile = () => ({
   lang: 0,
   h: [],
   notes: [],
+  noteTopics: [],
   noteQs: [],
   translations: {},
   subject: 0,
@@ -203,6 +203,8 @@ let mode = 0;
 let pageIndex = 0;
 let notesDragOver = false;
 let notesSideTab: "topics" | "saved" = "topics";
+let notesScope: "all" | "page" = "all";
+let notesEditing = false;
 let nbShowNotes = false;
 let serial = 0;
 let channel = "main";
@@ -6489,6 +6491,121 @@ function analytics() {
   );
 }
 
+function isCoverCaption(text: string): boolean {
+  const t = String(text || "").trim().toLowerCase();
+  if (!t) return true;
+  if (
+    /^(the image is|this image shows|a (green|blue|dark|white|black|colorful)|an illustration of|a diagram showing|cover page)/i.test(
+      t,
+    )
+  ) {
+    return true;
+  }
+  const words = t.split(/\s+/).filter(Boolean).length;
+  return words < 22;
+}
+
+function cleanOcrText(raw: string): string {
+  return String(raw || "")
+    .replace(/\r\n?/g, "\n")
+    // Rejoin OCR word-wrap hyphens: "busi-\nnesses" or "busi- nesses" -> "businesses"
+    .replace(/([A-Za-z]{2,})-\s*\n\s*([a-z]{2,})/g, "$1$2")
+    .replace(/([A-Za-z]{2,})-\s+([a-z]{2,})/g, (m, a, b) => {
+      // Keep common intentional spaced fragments minimal; merge obvious split words
+      const commonPrefixes = new Set(["non", "pre", "post", "sub", "anti", "multi", "semi", "self", "co", "re", "un", "cross", "high", "low", "full", "real", "open", "well", "end", "fast", "long", "short"]);
+      return commonPrefixes.has(a.toLowerCase()) ? m : a + b;
+    })
+    // Merge single hard line wraps inside paragraphs while keeping blank-line paragraph breaks
+    .split(/\n{2,}/)
+    .map((para) => para.replace(/\n+/g, " ").replace(/[ \t]{2,}/g, " ").trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+function findFirstContentPage(pages: any[]): number {
+  const idx = pages.findIndex((pg) => {
+    const cleaned = cleanOcrText(pg?.text || "");
+    return !isCoverCaption(cleaned) && cleaned.split(/\s+/).length >= 45;
+  });
+  if (idx >= 0) return idx;
+  const fallback = pages.findIndex((pg) => !isCoverCaption(pg?.text || ""));
+  return fallback >= 0 ? fallback : 0;
+}
+
+function buildDocumentSample(pages: any[], maxChars = 10500): string {
+  const valid = pages
+    .map((pg, i) => ({
+      i,
+      num: pg.number || i + 1,
+      text: cleanOcrText(pg?.text || ""),
+    }))
+    .filter((x) => x.text.length > 0);
+  if (!valid.length) return "";
+  const substantive = valid.filter((x) => !isCoverCaption(x.text));
+  const pool = substantive.length ? substantive : valid;
+  // Sample evenly across the whole parsed document so books don't stop at page 1
+  const totalLen = pool.reduce((sum, x) => sum + x.text.length + 14, 0);
+  if (totalLen <= maxChars) {
+    return pool.map((x) => `[Page ${x.num}]\n${x.text}`).join("\n\n");
+  }
+  const perPage = Math.max(260, Math.floor(maxChars / Math.min(pool.length, 14)) - 16);
+  const step = pool.length <= 14 ? 1 : pool.length / 14;
+  const picked: typeof pool = [];
+  for (let k = 0; k < Math.min(pool.length, 14); k++) {
+    picked.push(pool[Math.min(pool.length - 1, Math.floor(k * step))]);
+  }
+  const out = picked
+    .map((x) => {
+      const clip = x.text.length > perPage ? x.text.slice(0, perPage).replace(/\s+\S*$/, "") + "…" : x.text;
+      return `[Page ${x.num}]\n${clip}`;
+    })
+    .join("\n\n");
+  return out.slice(0, maxChars);
+}
+
+function buildTopicSource(
+  topicName: string,
+  pages: any[],
+  currentPage: any,
+  scope: "all" | "page",
+  maxChars = 9000,
+): { source: string; label: string } {
+  const fileTitle = String(currentPage?.name || "").split(" • p. ")[0] || "Notes";
+  if (scope === "page" || pages.length <= 1) {
+    return {
+      source: cleanOcrText(currentPage?.text || "").slice(0, maxChars),
+      label: currentPage?.name || fileTitle,
+    };
+  }
+  const stopWords = new Set(["the", "and", "for", "with", "from", "into", "that", "this", "over", "using", "based", "data"]);
+  const terms = topicName
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3 && !stopWords.has(w));
+  const scored = pages
+    .map((pg, i) => {
+      const text = cleanOcrText(pg?.text || "");
+      const low = text.toLowerCase();
+      let score = isCoverCaption(text) ? -10 : 0;
+      if (low.includes(topicName.toLowerCase())) score += 10;
+      for (const term of terms) {
+        const hits = low.split(term).length - 1;
+        score += Math.min(5, hits);
+      }
+      return { num: pg.number || i + 1, text, score };
+    })
+    .filter((x) => x.text.length > 0 && x.score >= 0)
+    .sort((a, b) => b.score - a.score || a.num - b.num);
+  const chosen = (scored.length ? scored : [{ num: currentPage.number || 1, text: cleanOcrText(currentPage.text), score: 0 }]).slice(0, 3);
+  const budget = Math.floor(maxChars / chosen.length) - 18;
+  const source = chosen
+    .map((x) => `[Page ${x.num}]\n${x.text.slice(0, budget)}`)
+    .join("\n\n")
+    .slice(0, maxChars);
+  const label = `${fileTitle} • p. ${chosen.map((x) => x.num).join(", ")}`;
+  return { source, label };
+}
+
 function saveNoteQuestion(q: any, topic: string, pageName: string) {
   const entry = {
     ...q,
@@ -6516,12 +6633,15 @@ function handleNotesFile(file: File | undefined) {
     f.append("file", file);
     const pages = await api("pages", f);
     if (!pages.length) throw Error("No readable pages.");
-    pageIndex = 0;
-    notesSideTab = "topics";
     p.notes = pages.map((r: any) => ({
       ...r,
       name: file.name + " • p. " + r.number,
     }));
+    p.noteTopics = [];
+    pageIndex = findFirstContentPage(p.notes);
+    notesScope = p.notes.length > 1 ? "all" : "page";
+    notesEditing = false;
+    notesSideTab = "topics";
     save();
   });
 }
@@ -6533,10 +6653,17 @@ function notes() {
   if (safeIdx !== pageIndex) pageIndex = safeIdx;
   const page = p.notes[safeIdx];
   const fileTitle = page ? String(page.name || "").split(" • p. ")[0] || page.name : "";
-  const wordCount = page?.text?.trim() ? page.text.trim().split(/\s+/).length : 0;
-  const extractedTopics: string[] = Array.isArray(page?.topics)
+  const effectiveScope: "all" | "page" = totalPages > 1 ? notesScope : "page";
+  const cleanedText = page ? cleanOcrText(page.text) : "";
+  const paragraphs = cleanedText ? cleanedText.split(/\n{2,}/).filter(Boolean) : [];
+  const wordCount = cleanedText ? cleanedText.split(/\s+/).length : 0;
+  const docTopics: string[] = Array.isArray(p.noteTopics)
+    ? p.noteTopics.map((s: string) => s.trim()).filter(Boolean)
+    : [];
+  const pageTopics: string[] = Array.isArray(page?.topics)
     ? page.topics.map((s: string) => s.trim()).filter(Boolean)
     : [];
+  const extractedTopics = effectiveScope === "all" ? docTopics : pageTopics;
   const noteQs: any[] = Array.isArray(p.noteQs) ? p.noteQs : [];
 
   const fileInputProps = {
@@ -6577,28 +6704,44 @@ function notes() {
   };
 
   const runExtract = () => {
-    if (!page || !live() || !page.text.trim()) return;
-    wait("Finding topics…", async () => {
-      page.topics = (await ai("topics", page.text)).text
-        .split("|")
-        .map((s: string) => s.trim())
-        .filter(Boolean);
-      notesSideTab = "topics";
-      save();
-    });
+    if (!page || !live()) return;
+    const payload =
+      effectiveScope === "all"
+        ? buildDocumentSample(p.notes, 10500)
+        : cleanOcrText(page.text).slice(0, 10500);
+    if (!payload.trim()) return;
+    wait(
+      effectiveScope === "all"
+        ? `Finding topics across ${totalPages} pages…`
+        : "Finding topics on this page…",
+      async () => {
+        const found = (await ai("topics", payload)).text
+          .split("|")
+          .map((s: string) => s.trim())
+          .filter(Boolean);
+        if (effectiveScope === "all") {
+          p.noteTopics = found;
+        } else {
+          page.topics = found;
+        }
+        notesSideTab = "topics";
+        save();
+      },
+    );
   };
 
   const generateForTopic = (topicName: string) => {
     if (!page || !live()) return;
+    const { source, label } = buildTopicSource(topicName, p.notes, page, effectiveScope);
     wait("Creating question…", async () => {
       const q = await ai("question", {
         topic: topicName,
-        source: page.text,
+        source,
         level: levels[p.d],
         grade: p.grade,
         goal: p.goal,
       });
-      const savedQ = saveNoteQuestion(q, topicName, page.name);
+      const savedQ = saveNoteQuestion(q, topicName, label);
       start(0, "My notes", [savedQ]);
     });
   };
@@ -6618,9 +6761,9 @@ function notes() {
           </h1>
           <p className="notes-sub">
             {L(
-              `PDF, PNG, or JPG (${maxMb} MB max). First 20 pages become editable checks, saved to your Notebook.`,
-              `PDF, PNG या JPG (${maxMb} MB तक)। हर बना सवाल नोटबुक में सहेजा रहता है।`,
-              `PDF, PNG ya JPG (${maxMb} MB tak). Har generated check Notebook mein save hota hai.`,
+              `PDF, PNG, or JPG (${maxMb} MB max). Up to 20 pages parsed; extract from the whole file or a single page.`,
+              `PDF, PNG या JPG (${maxMb} MB तक)। अधिकतम 20 पन्ने; पूरी फ़ाइल या एक पन्ने से विषय निकालें।`,
+              `PDF, PNG ya JPG (${maxMb} MB tak). 20 pages tak parsed; poori file ya ek page se topics nikalo.`,
             )}
           </p>
         </div>
@@ -6648,7 +6791,9 @@ function notes() {
               className="notes-delete-btn"
               onClick={() => {
                 p.notes = [];
+                p.noteTopics = [];
                 pageIndex = 0;
+                notesEditing = false;
                 save();
                 render();
               }}
@@ -6745,17 +6890,27 @@ function notes() {
           data-tour="notes-panel"
           {...dragHandlers}
         >
-          <div className="notes-tray">
-            <div className="notes-sheet">
-              <div className="notes-doc-bar">
-                <div className="notes-doc-meta">
-                  <span className="notes-file-badge" aria-hidden="true">
-                    <FileText />
-                  </span>
-                  <strong className="notes-doc-title" title={fileTitle}>
-                    {fileTitle}
-                  </strong>
-                </div>
+          <section className="notes-sheet" aria-label={fileTitle}>
+            <div className="notes-doc-bar">
+              <div className="notes-doc-meta">
+                <FileText className="notes-doc-icon" aria-hidden="true" />
+                <strong className="notes-doc-title" title={fileTitle}>
+                  {fileTitle}
+                </strong>
+              </div>
+
+              <div className="notes-bar-controls">
+                <button
+                  type="button"
+                  className={"notes-mode-btn" + (notesEditing ? " is-active" : "")}
+                  onClick={() => {
+                    if (notesEditing) save();
+                    notesEditing = !notesEditing;
+                    render();
+                  }}
+                >
+                  {notesEditing ? L("Done", "पूरा", "Done") : L("Edit", "बदलें", "Edit")}
+                </button>
 
                 {totalPages > 1 ? (
                   <div className="notes-pager" aria-label={L("Pages", "पन्ने", "Pages")}>
@@ -6771,9 +6926,22 @@ function notes() {
                     >
                       <ChevronLeft aria-hidden="true" />
                     </button>
-                    <span className="notes-pager-pill">
-                      {safeIdx + 1} / {totalPages}
-                    </span>
+                    <input
+                      type="number"
+                      className="notes-page-jump"
+                      min={1}
+                      max={totalPages}
+                      aria-label={L("Page number", "पन्ना संख्या", "Page number")}
+                      value={safeIdx + 1}
+                      onChange={(e) => {
+                        const n = parseInt(e.target.value, 10);
+                        if (!Number.isNaN(n)) {
+                          pageIndex = Math.min(totalPages - 1, Math.max(0, n - 1));
+                          render();
+                        }
+                      }}
+                    />
+                    <span className="notes-pager-total">/ {totalPages}</span>
                     <button
                       type="button"
                       className="notes-page-btn"
@@ -6788,23 +6956,15 @@ function notes() {
                     </button>
                   </div>
                 ) : (
-                  <span className="notes-pager-pill">1 / 1</span>
+                  <span className="notes-pager-total">p. 1</span>
                 )}
               </div>
+            </div>
 
-              <div className="notes-ocr-note">
-                <AlertCircle aria-hidden="true" />
-                <span>
-                  {L(
-                    "Verify OCR formulas and numbers against your original file.",
-                    "OCR फ़ॉर्मूले व संख्याएँ मूल फ़ाइल से मिला लें।",
-                    "OCR formulas aur numbers original file se match kar lo.",
-                  )}
-                </span>
-              </div>
-
+            {notesEditing ? (
               <textarea
                 className="notes-editor"
+                spellCheck={false}
                 aria-label={L("Extracted text", "निकाला गया टेक्स्ट", "Extracted text")}
                 value={page.text}
                 placeholder={L("Extracted page text will appear here…", "पन्ने का टेक्स्ट यहाँ दिखेगा…", "Page text yahan dikhega…")}
@@ -6815,27 +6975,70 @@ function notes() {
                 }}
                 onBlur={save}
               />
+            ) : (
+              <div className="notes-reader">
+                {paragraphs.length > 0 ? (
+                  paragraphs.map((para, i) => <p key={i}>{para}</p>)
+                ) : (
+                  <p className="notes-reader-empty">
+                    {L("No readable text on this page.", "इस पन्ने पर पढ़ने योग्य टेक्स्ट नहीं मिला।", "Is page par readable text nahi mila.")}
+                  </p>
+                )}
+              </div>
+            )}
 
-              <div className="notes-editor-foot">
-                <span className="notes-word-count">
-                  {wordCount} {wordCount === 1 ? L("word", "शब्द", "word") : L("words", "शब्द", "words")}
-                </span>
+            <div className="notes-editor-foot">
+              <span className="notes-word-count">
+                {wordCount} {wordCount === 1 ? L("word", "शब्द", "word") : L("words", "शब्द", "words")}
+                {" · "}
+                {L("Verify OCR formulas", "OCR फ़ॉर्मूले मिला लें", "OCR formulas check karein")}
+              </span>
+
+              <div className="notes-foot-actions">
+                {totalPages > 1 && (
+                  <div className="notes-scope-seg" role="group" aria-label={L("Extraction scope", "विषय स्रोत", "Extraction scope")}>
+                    <button
+                      type="button"
+                      aria-pressed={effectiveScope === "page"}
+                      className={"notes-scope-btn" + (effectiveScope === "page" ? " is-active" : "")}
+                      onClick={() => {
+                        notesScope = "page";
+                        notesSideTab = "topics";
+                        render();
+                      }}
+                    >
+                      {L("This page", "यह पन्ना", "This page")}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={effectiveScope === "all"}
+                      className={"notes-scope-btn" + (effectiveScope === "all" ? " is-active" : "")}
+                      onClick={() => {
+                        notesScope = "all";
+                        notesSideTab = "topics";
+                        render();
+                      }}
+                    >
+                      {L(`All ${totalPages}`, `सभी ${totalPages}`, `All ${totalPages}`)}
+                    </button>
+                  </div>
+                )}
                 <button
                   type="button"
                   className="pill-pri notes-extract-btn"
-                  disabled={!live() || !page.text.trim()}
+                  disabled={!live() || (effectiveScope === "page" && !page.text.trim())}
                   onClick={runExtract}
                 >
                   <Sparkles aria-hidden="true" />
                   <span>
                     {extractedTopics.length > 0
-                      ? L("Refresh topics", "विषय फिर निकालें", "Topics refresh karo")
+                      ? L("Refresh", "फिर निकालें", "Refresh")
                       : L("Extract topics", "विषय निकालें", "Extract topics")}
                   </span>
                 </button>
               </div>
             </div>
-          </div>
+          </section>
 
           <aside className="notes-side" aria-label={L("Topics and saved checks", "विषय और सहेजे सवाल", "Topics aur saved checks")}>
             <div className="notes-side-tabs" role="tablist">
@@ -6918,18 +7121,28 @@ function notes() {
                   <span className="notes-side-empty-icon" aria-hidden="true">
                     <Sparkles />
                   </span>
-                  <h3>{L("Extract topics first", "पहले विषय निकालें", "Pehle topics nikalo")}</h3>
+                  <h3>
+                    {effectiveScope === "all"
+                      ? L(`Scan all ${totalPages} pages`, `सभी ${totalPages} पन्ने जाँचें`, `Sabhi ${totalPages} pages scan karo`)
+                      : L("Extract page topics", "इस पन्ने के विषय निकालें", "Page topics nikalo")}
+                  </h3>
                   <p>
-                    {L(
-                      "Review your page text, then pull key topics to generate a reasoning check.",
-                      "टेक्स्ट देखकर विषय निकालें और सीधे सवाल बनाएँ।",
-                      "Text dekh kar topics nikalo aur direct question banao.",
-                    )}
+                    {effectiveScope === "all"
+                      ? L(
+                          "Skips cover pages and samples content across the full parsed PDF to suggest key study topics.",
+                          "कवर पेज छोड़कर पूरी फ़ाइल से ज़रूरी विषय निकालता है।",
+                          "Cover page chhod kar poori PDF se key topics nikalta hai.",
+                        )
+                      : L(
+                          "Pull key concepts from this single page to build a targeted reasoning question.",
+                          "इस पन्ने से मुख्य विषय निकालकर सवाल बनाएँ।",
+                          "Is page se key topics nikal kar question banao.",
+                        )}
                   </p>
                   <button
                     type="button"
                     className="notes-inline-extract"
-                    disabled={!live() || !page.text.trim()}
+                    disabled={!live() || (effectiveScope === "page" && !page.text.trim())}
                     onClick={runExtract}
                   >
                     <span>{L("Extract topics", "विषय निकालें", "Extract topics")}</span>
@@ -6940,7 +7153,11 @@ function notes() {
                 <div className="notes-topic-list">
                   {extractedTopics.map((s: string) => {
                     const existing = noteQs.find(
-                      (q: any) => q.custom === s && q.page === page.name,
+                      (q: any) =>
+                        q.custom === s &&
+                        (effectiveScope === "all"
+                          ? String(q.page || "").startsWith(fileTitle)
+                          : q.page === page.name),
                     );
                     return (
                       <div className="notes-topic-row" key={s}>
@@ -7627,7 +7844,7 @@ window.addEventListener(
     if (
       !btn.classList.contains("learn-hint-btn") &&
       btn.matches(
-        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .atlas-stop-card, .atlas-jump-chip, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec, .onboard-opt, .onboard-switch, .onboard-seg-btn, .notes-topic-card, .notes-page-btn, .notes-side-tab, .notes-diff-btn, .notes-saved-main, .notes-shelf-card",
+        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .atlas-stop-card, .atlas-jump-chip, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec, .onboard-opt, .onboard-switch, .onboard-seg-btn, .notes-topic-card, .notes-page-btn, .notes-side-tab, .notes-diff-btn, .notes-saved-main, .notes-shelf-card, .notes-scope-btn, .notes-mode-btn",
       )
     ) {
       playSfx("tap", { muted: p.mute });
