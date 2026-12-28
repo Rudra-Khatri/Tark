@@ -3410,12 +3410,13 @@ function picker() {
                 }}
               >
                 <span className="studio-mode-emblem" aria-hidden="true">
-                  <ModeEmblem mode={i} size={26} />
+                  <ModeEmblem mode={i} size={24} />
                 </span>
                 <span className="studio-mode-copy">
                   <strong>{modeLabel(i)}</strong>
                   <span>{["Claims", "Pipelines", "Dialogue", "Calibration"][i]}</span>
                 </span>
+                {mode === i && <Check className="studio-mode-check" aria-hidden="true" />}
               </button>
             ))}
           </div>
