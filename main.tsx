@@ -119,10 +119,24 @@ const blankProfile = () => ({
 });
 
 const SESSION_HINT_KEY = "tark-signed-in";
+const THEME_KEY = "tark-theme";
 function setSessionHint(on: boolean) {
   try {
     if (on) localStorage.setItem(SESSION_HINT_KEY, "1");
     else localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {}
+}
+function readThemePref(): boolean | null {
+  try {
+    const v = localStorage.getItem(THEME_KEY);
+    if (v === "dark") return false;
+    if (v === "light") return true;
+  } catch {}
+  return null;
+}
+function writeThemePref(light: boolean) {
+  try {
+    localStorage.setItem(THEME_KEY, light ? "light" : "dark");
   } catch {}
 }
 const hasSessionHint = (() => {
@@ -132,9 +146,13 @@ const hasSessionHint = (() => {
     return false;
   }
 })();
+const initialLight = readThemePref();
 let bootUserNavigated = false;
 
-let p: any = blankProfile();
+let p: any = {
+  ...blankProfile(),
+  ...(initialLight !== null ? { light: initialLight } : {}),
+};
 let screenName = hasSessionHint ? "Home" : "landing";
 let busy = "";
 let error = "";
@@ -503,6 +521,7 @@ async function handleResendCode() {
 }
 
 function save() {
+  writeThemePref(!!p.light);
   if (hosted) {
     try {
       localStorage.setItem(profileKey(), JSON.stringify(p));
@@ -4317,6 +4336,7 @@ function applyTheme() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", isDark ? "#0e100f" : "#f6f6f3");
 }
+applyTheme();
 
 function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
   const goingDark = p.light;
@@ -4950,14 +4970,15 @@ Promise.all([
     }
     if (!bootUserNavigated) {
       if (userEmail && (screenName === "landing" || screenName === "Home")) {
-        screenName = p.setup ? "Home" : "Welcome";
-        if (screenName === "Home" && !p.tourDone && !history().length) {
+        screenName = "Home";
+        if (!p.tourDone && !history().length) {
           tourMode = "invite";
         }
       } else if (!userEmail && screenName === "Home") {
         screenName = "landing";
       }
     }
+    writeThemePref(!!p.light);
     configured = r.configured;
     render();
   })
