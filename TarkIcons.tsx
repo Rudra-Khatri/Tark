@@ -516,19 +516,62 @@ export function RankMark({ level }: { level: number }) {
     >
       <polygon
         points="1.5,11 4.2,1 6.8,1 4.1,11"
-        fill="currentColor"
-        opacity={rank >= 0 ? 1 : 0.2}
+        fill={rank >= 0 ? "currentColor" : "var(--line-strong)"}
       />
       <polygon
         points="6.7,11 9.4,1 12,1 9.3,11"
-        fill="currentColor"
-        opacity={rank >= 1 ? 1 : 0.2}
+        fill={rank >= 1 ? "currentColor" : "var(--line-strong)"}
       />
       <polygon
         points="11.9,11 14.6,1 17.2,1 14.5,11"
-        fill="currentColor"
-        opacity={rank >= 2 ? 1 : 0.2}
+        fill={rank >= 2 ? "currentColor" : "var(--line-strong)"}
       />
     </svg>
+  );
+}
+
+/* Color-blocked sculpted topic card badge (unique geometric motif per topic) */
+export function TopicDeckBadge({
+  topic,
+  track,
+}: {
+  topic: number;
+  track: number;
+}) {
+  const v = topic % 4;
+  return (
+    <span className={"topic-badge is-t" + track} aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+        {v === 0 && (
+          <>
+            <polygon points="3.5,3.5 18.5,3.5 3.5,18.5" opacity="0.96" />
+            <polygon points="20.5,5.5 20.5,20.5 5.5,20.5" opacity="0.42" />
+          </>
+        )}
+        {v === 1 && (
+          <>
+            <path
+              d="M3.5 17a8.5 8.5 0 0 1 17 0h-3.6a4.9 4.9 0 0 0-9.8 0H3.5Z"
+              opacity="0.46"
+            />
+            <path d="M11 17.4 16.5 8.2a1.1 1.1 0 0 1 1.9 1.12l-5.5 9.2a1.1 1.1 0 0 1-1.9-1.12Z" />
+            <circle cx="12" cy="16.8" r="2.1" />
+          </>
+        )}
+        {v === 2 && (
+          <>
+            <rect x="4" y="4.5" width="11.5" height="11.5" rx="2.8" opacity="0.45" />
+            <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.8" />
+          </>
+        )}
+        {v === 3 && (
+          <>
+            <circle cx="7.5" cy="17" r="2.7" opacity="0.48" />
+            <circle cx="16.5" cy="17" r="2.7" />
+            <path d="M5.5 12.8C5.5 5.2 18.5 5.2 18.5 12.8h-2.8c0-4.4-7.4-4.4-7.4 0H5.5Z" />
+          </>
+        )}
+      </svg>
+    </span>
   );
 }

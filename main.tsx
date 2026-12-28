@@ -56,6 +56,7 @@ import {
   TrackEmblem,
   AchievementSeal,
   RankMark,
+  TopicDeckBadge,
 } from "./TarkIcons";
 
 function BrandArt({
@@ -3458,7 +3459,7 @@ function homeSkeleton() {
       </div>
       <div className="desk-grid" aria-hidden="true">
         <div className="desk-specimen">
-          <div className="desk-plate desk-plate-skel" style={{ minHeight: 248 }}>
+          <div className="desk-plate desk-plate-skel" style={{ minHeight: 300 }}>
             <HalftoneWave
               angle={0.52}
               phase={0.2}
@@ -3630,7 +3631,7 @@ function home() {
 
       <div className="desk-grid">
         <section
-          className="desk-specimen"
+          className={"desk-specimen is-mode-" + homeMode}
           data-tour="home-stage"
           aria-label={L("Active challenge preview", "सक्रिय चुनौती पूर्वावलोकन", "Active challenge preview")}
         >
@@ -3654,114 +3655,150 @@ function home() {
           </div>
 
           <div className="desk-plate">
-            <div className="desk-plate-meta">
-              <div className="desk-fig-left">
-                <TrackEmblem
-                  track={homeMode === 1 ? 2 : t < 8 ? 0 : t < 12 ? 1 : 2}
-                  size={15}
-                />
-                <span className="desk-fig-code">
-                  {homeMode === 1 ? "PIPE" : "FIG."}{" "}
-                  <b>
-                    {homeMode === 1
-                      ? String((homeOffset % pipelineCount) + 1).padStart(2, "0")
-                      : String(pickedQ.id + 1).padStart(3, "0")}
-                  </b>
-                </span>
-                <span className="desk-fig-rule" aria-hidden="true" />
-                <span className="desk-fig-topic">
-                  {homeMode === 1 ? `${pipelineCount} pipelines` : topics[t]}
+            <div className="desk-art-stage" aria-hidden="true">
+              <div className="desk-art-arch">
+                <svg className="desk-art-rings" viewBox="0 0 240 300" preserveAspectRatio="xMidYMid slice">
+                  <circle cx="92" cy="150" r="68" />
+                  <circle cx="92" cy="150" r="106" />
+                  <circle cx="92" cy="150" r="146" />
+                  <line x1="0" y1="150" x2="215" y2="150" />
+                  <line x1="92" y1="20" x2="92" y2="280" />
+                </svg>
+                <span className="desk-art-index">
+                  {String(homeMode + 1).padStart(2, "0")} / 04
                 </span>
               </div>
-              <div
-                className={
-                  "desk-fig-rank is-lv" + (homeMode === 1 ? p.d : pickedQ.d)
+              <img
+                key={"art-" + homeMode}
+                className={"desk-art-obj is-mode-" + homeMode}
+                src={
+                  [
+                    "/brand/mode-glitch.webp",
+                    "/brand/mode-pipeline.webp",
+                    "/brand/mode-teach.webp",
+                    "/brand/mode-trust.webp",
+                  ][homeMode]
                 }
-              >
-                <RankMark level={homeMode === 1 ? p.d : pickedQ.d} />
-                <span>{levels[homeMode === 1 ? p.d : pickedQ.d]}</span>
-              </div>
+                alt=""
+                decoding="async"
+              />
             </div>
 
-            {homeMode === 1 ? (
-              <div className="desk-pipeline">
-                <p className="desk-specimen-lead">{samplePipe.ask}</p>
-                <div className="desk-steps" aria-hidden="true">
-                  {(samplePipe.steps || []).slice(0, 3).map((st: string, i: number) => (
-                    <div className="desk-step-line" key={i}>
-                      <span>{String(i + 1).padStart(2, "0")}</span>
-                      <code>{st}</code>
-                    </div>
-                  ))}
+            <div className="desk-plate-content">
+              <span className="desk-plate-watermark" aria-hidden="true">
+                {homeMode === 1
+                  ? String((homeOffset % pipelineCount) + 1).padStart(2, "0")
+                  : String(pickedQ.id + 1).padStart(3, "0")}
+              </span>
+              <div className="desk-plate-meta">
+                <div className="desk-fig-left">
+                  <TrackEmblem
+                    track={homeMode === 1 ? 2 : t < 8 ? 0 : t < 12 ? 1 : 2}
+                    size={15}
+                  />
+                  <span className="desk-fig-code">
+                    {homeMode === 1 ? "PIPE" : "FIG."}{" "}
+                    <b>
+                      {homeMode === 1
+                        ? String((homeOffset % pipelineCount) + 1).padStart(2, "0")
+                        : String(pickedQ.id + 1).padStart(3, "0")}
+                    </b>
+                  </span>
+                  <span className="desk-fig-rule" aria-hidden="true" />
+                  <span className="desk-fig-topic">
+                    {homeMode === 1 ? `${pipelineCount} pipelines` : topics[t]}
+                  </span>
+                </div>
+                <div
+                  className={
+                    "desk-fig-rank is-lv" + (homeMode === 1 ? p.d : pickedQ.d)
+                  }
+                >
+                  <RankMark level={homeMode === 1 ? p.d : pickedQ.d} />
+                  <span>{levels[homeMode === 1 ? p.d : pickedQ.d]}</span>
                 </div>
               </div>
-            ) : homeMode === 2 ? (
-              <div className="desk-specimen-body">
-                <p className="desk-specimen-ask">{pickedQ.ask}</p>
-                <p className="desk-specimen-note">
-                  {L(
-                    "Explain this concept in your own words, then defend your reasoning under a follow-up question.",
-                    "इसे अपने शब्दों में समझाएँ, फिर एक फॉलो-अप सवाल का जवाब दें।",
-                    "Apne words mein samjhao, phir ek follow-up question answer karo.",
-                  )}
-                </p>
-              </div>
-            ) : homeMode === 3 ? (
-              <div className="desk-specimen-body">
-                <p className="desk-specimen-ask">
-                  {L(
-                    "Five claims. Rate your confidence before seeing each verdict.",
-                    "पाँच दावे। हर जवाब से पहले अपना आत्मविश्वास चुनें।",
-                    "Paanch claims. Har verdict se pehle apna confidence rate karo.",
-                  )}
-                </p>
-                <p className="desk-specimen-note">
-                  {L(
-                    "Measures how well your certainty matches your actual accuracy across topics.",
-                    "मापता है कि आपका भरोसा आपकी वास्तविक सटीकता से कितना मेल खाता है।",
-                    "Track karta hai ki tumhara confidence actual accuracy se kitna match karta hai.",
-                  )}
-                </p>
-              </div>
-            ) : (
-              <div className="desk-specimen-body">
-                <p className="desk-specimen-ask">{pickedQ.ask}</p>
-              </div>
-            )}
 
-            <div className="desk-plate-foot">
-              <button
-                type="button"
-                className="pill-pri desk-launch-btn"
-                onClick={launchActive}
-              >
-                <span>{launchLabel}</span>
-                <ArrowRight />
-              </button>
-              <div className="desk-plate-secondary">
-                {(homeMode === 0 || homeMode === 1 || homeMode === 2) && (
+              {homeMode === 1 ? (
+                <div className="desk-pipeline">
+                  <p className="desk-specimen-lead">{samplePipe.ask}</p>
+                  <div className="desk-steps" aria-hidden="true">
+                    {(samplePipe.steps || []).slice(0, 3).map((st: string, i: number) => (
+                      <div className="desk-step-line" key={i}>
+                        <span>{String(i + 1).padStart(2, "0")}</span>
+                        <code>{st}</code>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : homeMode === 2 ? (
+                <div className="desk-specimen-body">
+                  <p className="desk-specimen-ask">{pickedQ.ask}</p>
+                  <p className="desk-specimen-note">
+                    {L(
+                      "Explain this concept in your own words, then defend your reasoning under a follow-up question.",
+                      "इसे अपने शब्दों में समझाएँ, फिर एक फॉलो-अप सवाल का जवाब दें।",
+                      "Apne words mein samjhao, phir ek follow-up question answer karo.",
+                    )}
+                  </p>
+                </div>
+              ) : homeMode === 3 ? (
+                <div className="desk-specimen-body">
+                  <p className="desk-specimen-ask">
+                    {L(
+                      "Five claims. Rate your confidence before seeing each verdict.",
+                      "पाँच दावे। हर जवाब से पहले अपना आत्मविश्वास चुनें।",
+                      "Paanch claims. Har verdict se pehle apna confidence rate karo.",
+                    )}
+                  </p>
+                  <p className="desk-specimen-note">
+                    {L(
+                      "Measures how well your certainty matches your actual accuracy across topics.",
+                      "मापता है कि आपका भरोसा आपकी वास्तविक सटीकता से कितना मेल खाता है।",
+                      "Track karta hai ki tumhara confidence actual accuracy se kitna match karta hai.",
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <div className="desk-specimen-body">
+                  <p className="desk-specimen-ask">{pickedQ.ask}</p>
+                </div>
+              )}
+
+              <div className="desk-plate-foot">
+                <button
+                  type="button"
+                  className="pill-pri desk-launch-btn"
+                  onClick={launchActive}
+                >
+                  <span>{launchLabel}</span>
+                  <ArrowRight />
+                </button>
+                <div className="desk-plate-secondary">
+                  {(homeMode === 0 || homeMode === 1 || homeMode === 2) && (
+                    <button
+                      type="button"
+                      className="desk-ghost-btn"
+                      onClick={() => {
+                        homeOffset += 1;
+                        render();
+                      }}
+                    >
+                      <RotateCcw />
+                      <span>{L("Next sample", "अगला उदाहरण", "Next sample")}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="desk-ghost-btn"
                     onClick={() => {
-                      homeOffset += 1;
-                      render();
+                      mode = homeMode;
+                      go("Practice");
                     }}
                   >
-                    <RotateCcw />
-                    <span>{L("Next sample", "अगला उदाहरण", "Next sample")}</span>
+                    {L("Configure", "कस्टम सेटअप", "Configure")}
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="desk-ghost-btn"
-                  onClick={() => {
-                    mode = homeMode;
-                    go("Practice");
-                  }}
-                >
-                  {L("Configure", "कस्टम सेटअप", "Configure")}
-                </button>
+                </div>
               </div>
             </div>
           </div>
@@ -3769,82 +3806,106 @@ function home() {
 
         <aside className="desk-snapshot" aria-label={L("Progress summary", "प्रगति सारांश", "Progress summary")}>
           {h.length === 0 ? (
-            <div className="desk-empty-snap">
-              <BrandArt name="progress-empty" className="desk-snap-art" />
-              <h3>{L("Calibration awaits", "कैलिब्रेशन शुरू करें", "Start calibrating")}</h3>
-              <p>
-                {L(
-                  "Complete one review to track accuracy, streaks, and topic mastery.",
-                  "सटीकता और प्रगति देखने के लिए एक अभ्यास पूरा करें।",
-                  "Accuracy aur mastery track karne ke liye ek review poora karo.",
-                )}
-              </p>
-              <button
-                type="button"
-                className="desk-ghost-btn"
-                onClick={() => {
-                  tourMode = "active";
-                  render();
-                }}
-              >
-                {L("Take 30s tour", "30-सेकंड टूर", "30s tour")} <ArrowRight />
-              </button>
-            </div>
+            <>
+              <div className="desk-snap-stage is-empty">
+                <svg className="desk-snap-rings" viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <circle cx="260" cy="24" r="78" />
+                  <circle cx="260" cy="24" r="120" />
+                  <circle cx="70" cy="148" r="64" />
+                </svg>
+                <img
+                  className="desk-snap-art"
+                  src="/brand/progress-empty-dark.webp"
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                />
+              </div>
+              <div className="desk-empty-snap">
+                <h3>{L("Calibration awaits", "कैलिब्रेशन शुरू करें", "Start calibrating")}</h3>
+                <p>
+                  {L(
+                    "Complete one review to track accuracy, streaks, and topic mastery.",
+                    "सटीकता और प्रगति देखने के लिए एक अभ्यास पूरा करें।",
+                    "Accuracy aur mastery track karne ke liye ek review poora karo.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="desk-ghost-btn"
+                  onClick={() => {
+                    tourMode = "active";
+                    render();
+                  }}
+                >
+                  {L("Take 30s tour", "30-सेकंड टूर", "30s tour")} <ArrowRight />
+                </button>
+              </div>
+            </>
           ) : (
             <>
-              <div className="desk-ring-row">
-                <svg className="desk-ring" viewBox="0 0 92 92" width="88" height="88" aria-hidden="true">
-                  <circle cx="46" cy="46" r={ringR} className="desk-ring-track" />
-                  <circle
-                    cx="46"
-                    cy="46"
-                    r={ringR}
-                    className="desk-ring-fill"
-                    strokeDasharray={ringC.toFixed(2)}
-                    strokeDashoffset={ringOffset.toFixed(2)}
-                  />
+              <div className="desk-snap-stage">
+                <svg className="desk-snap-rings" viewBox="0 0 320 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <circle cx="64" cy="80" r="68" />
+                  <circle cx="64" cy="80" r="108" />
+                  <circle cx="270" cy="20" r="72" />
                 </svg>
-                <div className="desk-ring-meta">
-                  <strong>
-                    {master}
-                    <small>/{topics.length}</small>
-                  </strong>
-                  <span>{L("Topics mastered", "मास्टर विषय", "Topics mastered")}</span>
+                <div className="desk-ring-row">
+                  <svg className="desk-ring" viewBox="0 0 92 92" width="84" height="84" aria-hidden="true">
+                    <circle cx="46" cy="46" r={ringR} className="desk-ring-track" />
+                    <circle
+                      cx="46"
+                      cy="46"
+                      r={ringR}
+                      className="desk-ring-fill"
+                      strokeDasharray={ringC.toFixed(2)}
+                      strokeDashoffset={ringOffset.toFixed(2)}
+                    />
+                  </svg>
+                  <div className="desk-ring-meta">
+                    <strong>
+                      {master}
+                      <small>/{topics.length}</small>
+                    </strong>
+                    <span>{L("Topics mastered", "मास्टर विषय", "Topics mastered")}</span>
+                  </div>
                 </div>
               </div>
 
-              <dl className="desk-stats">
-                <div>
-                  <dt>{L("Accuracy", "सटीकता", "Accuracy")}</dt>
-                  <dd>{acc}%</dd>
-                </div>
-                <div>
-                  <dt>{L("Attempts", "प्रयास", "Attempts")}</dt>
-                  <dd>{h.length}</dd>
-                </div>
-                <div>
-                  <dt>{L("Due review", "देय दोहराव", "Due review")}</dt>
-                  <dd>
-                    {due.length > 0 ? (
-                      <button
-                        type="button"
-                        className="desk-stat-inline"
-                        onClick={() => go("Notebook")}
-                      >
-                        {due.length}
-                      </button>
-                    ) : (
-                      "0"
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{L("Library", "बैंक", "Library")}</dt>
-                  <dd>
-                    {bank.length} · {pipelineCount}
-                  </dd>
-                </div>
-              </dl>
+              <div className="desk-snap-body">
+                <dl className="desk-stats">
+                  <div>
+                    <dt>{L("Accuracy", "सटीकता", "Accuracy")}</dt>
+                    <dd>{acc}%</dd>
+                  </div>
+                  <div>
+                    <dt>{L("Attempts", "प्रयास", "Attempts")}</dt>
+                    <dd>{h.length}</dd>
+                  </div>
+                  <div>
+                    <dt>{L("Due review", "देय दोहराव", "Due review")}</dt>
+                    <dd>
+                      {due.length > 0 ? (
+                        <button
+                          type="button"
+                          className="desk-stat-inline"
+                          onClick={() => go("Notebook")}
+                        >
+                          {due.length}
+                        </button>
+                      ) : (
+                        "0"
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{L("Library", "बैंक", "Library")}</dt>
+                    <dd>
+                      {bank.length} · {pipelineCount}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
             </>
           )}
         </aside>
@@ -3956,7 +4017,7 @@ function home() {
                 .filter((x) => subject(x.i) === trackName);
               const totalChecks = items.reduce((s, x) => s + x.count, 0);
               return (
-                <div className="track-index-band" key={trackName}>
+                <div className={"track-index-band is-t" + ti} key={trackName}>
                   <div className="track-index-aside">
                     <div className="track-index-head">
                       <TrackEmblem track={ti} size={20} />
@@ -3978,7 +4039,7 @@ function home() {
                       return (
                         <button
                           key={name}
-                          className={"topic-tile" + state}
+                          className={"topic-tile is-t" + ti + state}
                           onClick={() => {
                             p.t = i;
                             p.subject = ti;
@@ -3986,13 +4047,19 @@ function home() {
                             start(0);
                           }}
                         >
-                          <div className="topic-tile-copy">
-                            <strong>{name}</strong>
-                            <span>
-                              {stat
-                                ? `${stat.n} tried · ${count} total`
-                                : `${count} challenges`}
-                            </span>
+                          <span className="topic-tile-wm" aria-hidden="true">
+                            {String(i + 1).padStart(2, "0")}
+                          </span>
+                          <div className="topic-tile-main">
+                            <TopicDeckBadge topic={i} track={ti} />
+                            <div className="topic-tile-copy">
+                              <strong>{name}</strong>
+                              <span>
+                                {stat
+                                  ? `${stat.n} tried · ${count} total`
+                                  : `${count} challenges`}
+                              </span>
+                            </div>
                           </div>
                           {stat ? (
                             <em className={"topic-tile-rate" + state}>
