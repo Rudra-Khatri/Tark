@@ -4625,14 +4625,31 @@ function render() {
             <div className="rail-collapsed-theme" aria-hidden={!sbCollapsed}>
               {themeBtn("Switch theme", true)}
             </div>
-            <button
-              className="rail-avatar"
-              title={userEmail || "Guest — sign in"}
-              aria-label={userEmail || "Account"}
-              onClick={() => (userEmail ? go("Settings") : openAuth("signin"))}
-            >
-              {initial}
-            </button>
+            {authBooting || quotaLoading || dashHolding ? (
+              <span
+                className="rail-avatar-skel"
+                role="status"
+                aria-busy="true"
+                aria-label="Loading account"
+              >
+                <HalftoneWave
+                  angle={0.95}
+                  phase={4.2}
+                  pitch={2.8}
+                  speed={0.9}
+                  reduceMotion={p.motion}
+                />
+              </span>
+            ) : (
+              <button
+                className="rail-avatar btn-settle"
+                title={userEmail || "Guest — sign in"}
+                aria-label={userEmail || "Account"}
+                onClick={() => (userEmail ? go("Settings") : openAuth("signin"))}
+              >
+                {initial}
+              </button>
+            )}
           </aside>
 
           <aside

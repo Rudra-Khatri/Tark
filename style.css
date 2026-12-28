@@ -2780,6 +2780,18 @@ textarea:focus {
   border-color: transparent;
 }
 
+.rail-avatar-skel {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: var(--stone);
+}
+
 /* Secondary collapsible sidebar — smooth physical width/slide transition */
 .sidebar {
   position: sticky;
