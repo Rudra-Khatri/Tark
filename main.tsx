@@ -2533,7 +2533,10 @@ function game() {
           ]
       : [
           { text: q.ask, pauseMs: 750 },
-          { text: L("Claim", "दावा", "Claim"), pauseMs: 450 },
+          {
+            text: L("Claim under review", "जाँचने वाला दावा", "Claim check karo"),
+            pauseMs: 450,
+          },
           { text: prompt },
         ];
 
@@ -2558,7 +2561,11 @@ function game() {
           ]
       : [
           { key: "ask", text: q.ask },
-          { key: "cue", text: L("Claim", "दावा", "Claim"), cue: true },
+          {
+            key: "cue",
+            text: L("Claim under review", "जाँचने वाला दावा", "Claim check karo"),
+            cue: true,
+          },
           { key: "claim", text: prompt },
         ];
 
