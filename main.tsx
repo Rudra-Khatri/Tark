@@ -43,6 +43,7 @@ import "./style.css";
 import { Tark } from "./Tark";
 import { LossSurface } from "./LossSurface";
 import { HalftoneWave } from "./HalftoneWave";
+import { HeroHorizon } from "./HeroHorizon";
 import { Tutorial } from "./Tutorial";
 import { TarkLogo } from "./TarkLogo";
 import {
@@ -189,6 +190,8 @@ let landingTab = 0;
 let landingRevealed = false;
 let landingPicked = -1;
 let landingMode = 0;
+let heroTrapIdx = 0;
+let heroChoice = -1;
 let homeTab: "topics" | "recent" = "topics";
 let mode = 0;
 let pageIndex = 0;
@@ -1864,9 +1867,45 @@ function observeLandingReveals() {
     });
 }
 
+const heroTraps = [
+  {
+    id: 0,
+    chip: ["Fraud 99%", "फ्रॉड 99%", "Fraud 99%"],
+    tone: 0,
+    isTrue: false,
+    qIdx: 0,
+  },
+  {
+    id: 2,
+    chip: ["Data leak", "डेटा लीक", "Data leak"],
+    tone: 1,
+    isTrue: false,
+    qIdx: 2,
+  },
+  {
+    id: 33,
+    chip: ["Attention", "अटेंशन", "Attention"],
+    tone: 2,
+    isTrue: false,
+    qIdx: 33,
+  },
+  {
+    id: 6,
+    chip: ["Calibration", "कैलिब्रेशन", "Calibration"],
+    tone: 3,
+    isTrue: true,
+    qIdx: 6,
+  },
+];
+
 function landing() {
   const sample = landingSamples[landingTab];
   const activeMode = modePreviews[landingMode];
+  const trap = heroTraps[heroTrapIdx];
+  const trapQ = bank[trap.qIdx] || bank[0];
+  const trapClaim = trap.isTrue ? trapQ.right : trapQ.wrong;
+  const trapAnswered = heroChoice >= 0;
+  const trapRight = heroChoice === (trap.isTrue ? 1 : 0);
   const tracks = [
     { name: "Foundations", range: [0, 8] },
     { name: "LLMs & Transformers", range: [8, 12] },
@@ -1877,58 +1916,98 @@ function landing() {
 
   return (
     <div className="landing">
-      <div className="l-wrap">
-        <section className="hero" aria-label="Introduction">
+      <section className="hero-stage" aria-label="Introduction">
+        <div className="hero-atmo" aria-hidden="true">
+          <LossSurface
+            reduceMotion={p.motion}
+            lang={p.lang}
+            themeKey={p.light ? 1 : 0}
+          />
+        </div>
+
+        <div className="l-wrap hero-inner">
           <div className="hero-copy" key={"hero-" + p.lang}>
+            <div className="hero-brand-pill">
+              <span>{L("Powered by", "संचालित", "Powered by")}</span>
+              <SarvamLogo />
+              <span className="hero-pill-sep" aria-hidden="true" />
+              <span>EN · हिं · Hinglish</span>
+            </div>
+
             <h1>
               {p.lang === 1 ? (
                 <>
                   <span className="hero-line">
-                    <span>गलती पकड़कर</span>
+                    <span>गलती पकड़ो।</span>
                   </span>
                   <span className="hero-line is-second">
                     <span>
-                      <em>ML सीखें।</em>
+                      <em>कारण साबित करो।</em>
                     </span>
                   </span>
                 </>
               ) : p.lang === 2 ? (
                 <>
                   <span className="hero-line">
-                    <span>Galti pakad kar</span>
+                    <span>Galti pakdo.</span>
                   </span>
                   <span className="hero-line is-second">
                     <span>
-                      <em>ML seekho.</em>
+                      <em>Proof do.</em>
                     </span>
                   </span>
                 </>
               ) : (
                 <>
                   <span className="hero-line">
-                    <span>Learn ML by finding</span>
+                    <span>Spot the flaw.</span>
                   </span>
                   <span className="hero-line is-second">
                     <span>
-                      <em>real errors.</em>
+                      <em>Prove why.</em>
                     </span>
                   </span>
                 </>
               )}
             </h1>
+
             <p className="hero-lead">
               {L(
-                "Review ML claims and PyTorch pipelines, explain why they work or break, and practice in English, Hindi, or Hinglish.",
-                "ML दावे और PyTorch पाइपलाइन जाँचें, कारण समझाएँ और English, हिन्दी या Hinglish में अभ्यास करें।",
-                "ML claims aur PyTorch pipelines check karo, reason explain karo aur English, Hindi ya Hinglish mein practice karo.",
+                "Interactive ML reasoning practice across real claims, broken PyTorch pipelines, and calibration checks.",
+                "असली ML दावे, टूटी PyTorch पाइपलाइन और कैलिब्रेशन जाँच का अभ्यास।",
+                "Real ML claims, broken PyTorch pipelines aur calibration checks ki interactive practice.",
               )}
             </p>
+
+            <div className="hero-trap-chips" role="tablist" aria-label={L("Preview claims", "उदाहरण दावे", "Preview claims")}>
+              {heroTraps.map((item, i) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={heroTrapIdx === i}
+                  className={
+                    `hero-trap-chip is-t${item.tone}` +
+                    (heroTrapIdx === i ? " is-active" : "")
+                  }
+                  onClick={() => {
+                    heroTrapIdx = i;
+                    heroChoice = -1;
+                    playSfx("tap", { muted: p.mute });
+                    render();
+                  }}
+                >
+                  {item.chip[p.lang]}
+                </button>
+              ))}
+            </div>
+
             <div className="hero-actions">
               {authBooting ? (
                 ctaPlaceholder("hero")
               ) : (
                 <button
-                  className="pill-pri"
+                  className="pill-pri hero-cta-pri"
                   onClick={() =>
                     userEmail
                       ? go(p.setup ? "Home" : "Welcome")
@@ -1937,25 +2016,107 @@ function landing() {
                 >
                   {userEmail
                     ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
-                    : L("Create account", "अकाउंट बनाएँ", "Account banao")}
+                    : L("Start practicing", "अभ्यास शुरू करें", "Start practicing")}
                   <ArrowRight />
                 </button>
               )}
               <button
-                className="pill-sec"
+                className="pill-sec hero-cta-sec"
                 onClick={() => start(0, "Demo", bank.slice(0, 2))}
               >
                 <Play />
-                {L("Try a quick demo", "छोटा डेमो देखें", "Quick demo dekho")}
+                {L("Try quick demo", "छोटा डेमो", "Quick demo")}
               </button>
             </div>
           </div>
-          <LossSurface
-            reduceMotion={p.motion}
-            lang={p.lang}
-            themeKey={p.light ? 1 : 0}
-          />
-        </section>
+
+          <div className="hero-stage-card-wrap">
+            <div
+              className={`hero-proof-card is-t${trap.tone}` + (trapAnswered ? (trapRight ? " is-hit" : " is-miss") : "")}
+              key={"hp-" + trap.id}
+            >
+              <div className="hp-head">
+                <div className="hp-head-left">
+                  <TarkLogo size={17} />
+                  <span>{topics[trapQ.t]}</span>
+                </div>
+                <span className="hp-rank">
+                  <RankMark level={trapQ.d} />
+                  <span>{levels[trapQ.d]}</span>
+                </span>
+              </div>
+
+              <div className="hp-body">
+                <p className="hp-ask">{trapQ.ask}</p>
+
+                <div className="hp-claim">
+                  <small>{L("Claim under review", "जाँचने वाला दावा", "Claim check karo")}</small>
+                  <p>{trapClaim}</p>
+                </div>
+
+                {!trapAnswered ? (
+                  <div className="hp-actions">
+                    <button
+                      type="button"
+                      className="hp-btn is-doubt"
+                      onClick={() => {
+                        heroChoice = 0;
+                        playSfx(trap.isTrue ? "wrong" : "correct", { muted: p.mute });
+                        render();
+                      }}
+                    >
+                      <X />
+                      <span>{L("Doubt", "गलत", "Galat")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="hp-btn is-trust"
+                      onClick={() => {
+                        heroChoice = 1;
+                        playSfx(trap.isTrue ? "correct" : "wrong", { muted: p.mute });
+                        render();
+                      }}
+                    >
+                      <Check />
+                      <span>{L("Trust", "सही", "Sahi")}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className={"hp-verdict" + (trapRight ? " is-good" : " is-bad")}>
+                    <div className="hp-verdict-top">
+                      <strong>
+                        {trapRight
+                          ? L("Sharp catch.", "सही पकड़ा।", "Sahi pakda.")
+                          : trap.isTrue
+                            ? L("Actually valid.", "यह दावा सही है।", "Yeh claim sahi hai.")
+                            : L("There is a flaw.", "इसमें गलती है।", "Ismein flaw hai.")}
+                      </strong>
+                      <button
+                        type="button"
+                        className="hp-next"
+                        onClick={() => {
+                          heroTrapIdx = (heroTrapIdx + 1) % heroTraps.length;
+                          heroChoice = -1;
+                          playSfx("tap", { muted: p.mute });
+                          render();
+                        }}
+                      >
+                        {L("Next claim", "अगला दावा", "Next claim")}
+                        <ArrowRight />
+                      </button>
+                    </div>
+                    <p>{trapQ.why}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <HeroHorizon reduceMotion={p.motion} />
+      </section>
+
+      <div className="l-wrap">
 
         <section className="example-section" id="examples" aria-labelledby="example-title">
           <div className="example-intro">
