@@ -1,6 +1,10 @@
 <p align="center">
   <a href="https://tark-weld-rho.vercel.app/">
-    <img src="assets/banner.svg" alt="Tark: Learn ML by finding real errors." width="100%" />
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner-dark.webp" />
+      <source media="(prefers-color-scheme: light)" srcset="assets/readme/banner-light.webp" />
+      <img src="assets/readme/banner-light.webp" alt="Tark — Spot flaws. Explain why. 100+ ML challenges, 4 modes, powered by Sarvam AI." width="100%" />
+    </picture>
   </a>
 </p>
 
@@ -45,6 +49,43 @@ Tark uses 4 Sarvam AI products across the hosted Vercel backend (`api/tark.mjs`)
 - **Retention:** Misses resurface at 1, 3, 7, and 14 days with high-confidence slips prioritized. "Things You Taught Tark" pulls past corrections into transfer tasks (retrieval from history, no model retraining).
 - **Profiles:** Email-only signup/sign-in stores separate local profiles per email in the browser (no password). Guest mode also works without signing in.
 - **Languages:** English, हिन्दी, and Hinglish.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="assets/readme/mode-catch-glitch.webp" alt="Catch the Glitch — Prove the logic" width="100%" />
+      <br />
+      <sub><strong>Catch the Glitch</strong> — spot subtly flawed ML claims and prove why.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="assets/readme/mode-broken-pipeline.webp" alt="Broken Solution — 99% accuracy can miss every fraud case" width="100%" />
+      <br />
+      <sub><strong>Broken Solution</strong> — debug real PyTorch, attention, DPO, and data-pipeline bugs.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="assets/readme/mode-teach-ai.webp" alt="Teach the AI — Explain the logic" width="100%" />
+      <br />
+      <sub><strong>Teach the AI</strong> — explain a concept and defend it through Socratic follow-ups.</sub>
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="244">
+        <img src="assets/readme/mode-trust-doubt.webp" alt="Trust or Doubt — How sure are you, really?" width="220" />
+      </td>
+      <td align="left" valign="middle">
+        <strong>Trust or Doubt — Confidence Calibration</strong>
+        <br /><br />
+        Five rapid claims tracking your certainty against actual accuracy, available in English, हिन्दी, and Hinglish.
+        <br /><br />
+        <a href="https://tark-weld-rho.vercel.app/">Try Tark free &rarr;</a>
+      </td>
+    </tr>
+  </table>
+</div>
 
 ## Using the hosted site and BYOK
 
@@ -110,7 +151,7 @@ docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v tark-data:/data tark
 - `main.tsx`: React 19 UI, landing showcase, email-only auth, BYOK settings, dashboard, game loop, notebook, analytics, notes
 - `bank.ts`: 64 ML challenges across 16 topics and 3 tracks
 - `engine.ts`: broken ML pipelines, types, BYOK helper, API wrapper
-- `TarkLogo.tsx`, `SarvamLogo.tsx`, `assets/`: custom sliced T mark, README banner, and official Sarvam AI logo
+- `TarkLogo.tsx`, `SarvamLogo.tsx`, `assets/`: custom sliced T mark, theme-aware README banner & mode visuals (`assets/readme/`), social/ad exports (`assets/banners/`), SVG badges, and official Sarvam AI logo
 - `style.css`: dark/light palette tokens, liquid-glass navbar, auth stage, responsive layout
 - `api/tark.mjs`, `api/_lib/prompts.json`: Vercel serverless API, rate/daily limits, BYOK support, prompt schemas
 - `server.py`, `mathcheck.py`: local FastAPI BYOK server and bounded metric check
