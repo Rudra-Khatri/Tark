@@ -1962,27 +1962,27 @@ function landing() {
           <div className="hero-sculpture-wrap">
             <div className="hero-sculpture-glow" aria-hidden="true" />
             <img
-              src="/brand/hero-saddle-light.webp"
+              src="/brand/hero-stack-light.webp"
               alt={L(
-                "Tark calibration saddle sculpture",
-                "तर्क कैलिब्रेशन मूर्ति",
-                "Tark calibration sculpture",
+                "Stacked emerald glass neural layers with one misaligned terracotta layer",
+                "सात काँच की न्यूरल परतें जिनमें एक टेराकोटा परत अलग खिसकी है",
+                "7 emerald glass neural layers jisme ek terracotta layer alag hai",
               )}
               className={"hero-sculpture hero-sculpture-light" + (p.motion ? " is-still" : "")}
-              width={840}
-              height={611}
+              width={660}
+              height={840}
               decoding="async"
               fetchPriority="high"
             />
             <img
-              src="/brand/hero-saddle-dark.webp"
+              src="/brand/hero-stack-dark.webp"
               alt={L(
-                "Tark calibration saddle sculpture",
-                "तर्क कैलिब्रेशन मूर्ति",
-                "Tark calibration sculpture",
+                "Stacked emerald glass neural layers with one misaligned terracotta layer",
+                "सात काँच की न्यूरल परतें जिनमें एक टेराकोटा परत अलग खिसकी है",
+                "7 emerald glass neural layers jisme ek terracotta layer alag hai",
               )}
               className={"hero-sculpture hero-sculpture-dark" + (p.motion ? " is-still" : "")}
-              width={786}
+              width={660}
               height={840}
               decoding="async"
               fetchPriority="high"
@@ -3620,14 +3620,14 @@ function auth() {
 
         <div className="auth-art">
           <img
-            src="/brand/hero-saddle-light.webp"
+            src="/brand/hero-stack-light.webp"
             alt=""
             aria-hidden="true"
             className="auth-sculpture hero-sculpture-light"
             decoding="async"
           />
           <img
-            src="/brand/hero-saddle-dark.webp"
+            src="/brand/hero-stack-dark.webp"
             alt=""
             aria-hidden="true"
             className="auth-sculpture hero-sculpture-dark"

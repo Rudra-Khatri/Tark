@@ -10501,15 +10501,15 @@ html.dark .hero-sculpture-dark {
 .hero-sculpture {
   position: relative;
   z-index: 1;
-  width: min(100%, 560px);
+  width: min(100%, 490px);
   height: auto;
-  filter: drop-shadow(0 28px 40px rgba(0, 0, 0, 0.18));
+  filter: none;
   animation: sculptureFloat 7s ease-in-out infinite;
   will-change: transform;
 }
 
 html.dark .hero-sculpture {
-  width: min(100%, 590px);
+  width: min(100%, 500px);
   filter: none;
 }
 
@@ -10528,13 +10528,13 @@ html.dark .hero-sculpture {
 }
 
 .auth-sculpture {
-  width: min(100%, 400px);
+  width: min(100%, 340px);
   height: auto;
-  margin: 0 auto 24px;
+  margin: 0 auto 20px;
 }
 
 .auth-sculpture.hero-sculpture-light {
-  filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.16));
+  filter: none;
 }
 
 @media (max-width: 900px) {
