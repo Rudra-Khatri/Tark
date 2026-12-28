@@ -5,11 +5,12 @@ import { playSfx } from "./sfx";
 const LAYER_COUNT = 7;
 const FLAW_INDEX = 4; // 3rd slab from top (0 = bottom, 6 = top)
 const SLAB_SIZE = 2.18;
-const SLAB_CORNER = 0.085;
-const SLAB_THICK = 0.092;
-const SLAB_GAP = 0.34;
+const SLAB_CORNER = 0.032; // crisp architectural corner, not pillowy silicone
+const SLAB_DEPTH = 0.088;
+const BEVEL = 0.034; // true 45-degree diamond-cut bevel
+const SLAB_GAP = 0.31;
 
-function createRoundedSquareShape(size: number, r: number): THREE.Shape {
+function createArchSquareShape(size: number, r: number): THREE.Shape {
   const s = new THREE.Shape();
   const h = size / 2;
   s.moveTo(-h + r, -h);
@@ -24,11 +25,11 @@ function createRoundedSquareShape(size: number, r: number): THREE.Shape {
   return s;
 }
 
-// High-resolution procedural laser-etched neural weight matrix & trace texture
-function createEtchTexture(
+// High-precision laser-etched square dot matrix (matches the clean pinpoint dots inside real glass plates)
+function createMatrixTexture(
   variant: "emerald" | "terracotta",
-  seed: number,
   isDark: boolean,
+  isFlawPlate: boolean,
 ): THREE.CanvasTexture {
   const size = 1024;
   const c = document.createElement("canvas");
@@ -37,168 +38,226 @@ function createEtchTexture(
   const ctx = c.getContext("2d")!;
   ctx.clearRect(0, 0, size, size);
 
-  const ink =
-    variant === "terracotta"
-      ? isDark
-        ? "rgba(255,214,178,0.85)"
-        : "rgba(128,42,14,0.68)"
-      : isDark
-        ? "rgba(176,240,214,0.52)"
-        : "rgba(16,84,58,0.44)";
+  if (isFlawPlate && variant === "terracotta") {
+    // Clean precision recessed perimeter outline inside the misaligned copper plate
+    const p1 = 128;
+    const p2 = 212;
+    ctx.strokeStyle = isDark ? "rgba(255, 212, 178, 0.58)" : "rgba(130, 42, 14, 0.44)";
+    ctx.lineWidth = 2.6;
+    ctx.strokeRect(p1, p1, size - p1 * 2, size - p1 * 2);
+    ctx.strokeStyle = isDark ? "rgba(255, 198, 152, 0.28)" : "rgba(130, 42, 14, 0.22)";
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(p2, p2, size - p2 * 2, size - p2 * 2);
+  } else {
+    // Crisp 24x24 square neural weight dot matrix centered neatly inside the glass
+    const cols = 24;
+    const margin = 176;
+    const span = size - margin * 2;
+    const step = span / (cols - 1);
+    const dotCol = isDark ? "rgba(198, 246, 224, 0.58)" : "rgba(14, 82, 56, 0.46)";
+    const outerCol = isDark ? "rgba(134, 214, 184, 0.26)" : "rgba(14, 82, 56, 0.20)";
 
-  const dim =
-    variant === "terracotta"
-      ? isDark
-        ? "rgba(255,190,145,0.42)"
-        : "rgba(160,64,28,0.34)"
-      : isDark
-        ? "rgba(140,216,188,0.22)"
-        : "rgba(16,84,58,0.20)";
+    // Delicate inner hairline perimeter frame
+    ctx.strokeStyle = outerCol;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(margin - 28, margin - 28, span + 56, span + 56);
 
-  // Subtle etched inner square frame
-  const pad = 118;
-  ctx.strokeStyle = dim;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
-
-  // Fine inner matrix grid of neural weights
-  const cols = 15;
-  const innerPad = 190;
-  const span = size - innerPad * 2;
-  const step = span / (cols - 1);
-
-  let s = seed * 9301 + 49297;
-  const rand = () => {
-    s = (s * 9301 + 49297) % 233280;
-    return s / 233280;
-  };
-
-  // Sparse circuit traces connecting outer pads to inner core
-  ctx.strokeStyle = dim;
-  ctx.lineWidth = 2.4;
-  for (let i = 0; i < 14; i++) {
-    const a = Math.floor(rand() * cols);
-    const b = Math.floor(rand() * cols);
-    const c2 = Math.floor(rand() * cols);
-    const d2 = Math.floor(rand() * cols);
-    ctx.beginPath();
-    const x1 = innerPad + a * step;
-    const y1 = innerPad + b * step;
-    const x2 = innerPad + c2 * step;
-    const y2 = innerPad + d2 * step;
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x1, y2);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-  }
-
-  // Crisp weight dots (varying radius subtly like activation strengths)
-  for (let j = 0; j < cols; j++) {
-    for (let i = 0; i < cols; i++) {
-      const x = innerPad + i * step;
-      const y = innerPad + j * step;
-      const v = rand();
-      const nearCenter = Math.hypot(i - 7, j - 7) < 4.6;
-      const r = nearCenter ? 3.2 + v * 4.2 : 2.1 + v * 2.3;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = v > 0.78 ? ink : dim;
-      ctx.fill();
-      if (v > 0.92 && nearCenter) {
+    for (let j = 0; j < cols; j++) {
+      for (let i = 0; i < cols; i++) {
+        const x = margin + i * step;
+        const y = margin + j * step;
+        const border = i === 0 || j === 0 || i === cols - 1 || j === cols - 1;
         ctx.beginPath();
-        ctx.arc(x, y, r + 7, 0, Math.PI * 2);
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.arc(x, y, border ? 3.1 : 2.35, 0, Math.PI * 2);
+        ctx.fillStyle = border ? dotCol : isDark ? "rgba(182, 238, 214, 0.42)" : "rgba(14, 82, 56, 0.34)";
+        ctx.fill();
       }
     }
   }
 
-  // Subtle corner alignment ticks
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 3.5;
-  const tick = 32;
-  for (const [cx, cy, dx, dy] of [
-    [pad, pad, 1, 1],
-    [size - pad, pad, -1, 1],
-    [size - pad, size - pad, -1, -1],
-    [pad, size - pad, 1, -1],
-  ]) {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy + dy * tick);
-    ctx.lineTo(cx, cy);
-    ctx.lineTo(cx + dx * tick, cy);
-    ctx.stroke();
-  }
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
-// Soft radial caustic sheen texture projected onto neighbors of the copper layer
-function createCausticTexture(): THREE.CanvasTexture {
-  const s = 256;
-  const c = document.createElement("canvas");
-  c.width = s;
-  c.height = s;
-  const ctx = c.getContext("2d")!;
-  const g = ctx.createRadialGradient(s / 2, s / 2, 12, s / 2, s / 2, s * 0.48);
-  g.addColorStop(0, "rgba(255,168,112,0.52)");
-  g.addColorStop(0.45, "rgba(220,104,54,0.22)");
-  g.addColorStop(1, "rgba(200,82,36,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, s, s);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
+// Custom Beer-Lambert + Fresnel optical glass face shader:
+// Ultra-clear through center, glossy smoked edge absorption, sharp studio softbox ribbon,
+// and real-time rectangular copper caustic bounce on neighboring plates (zero yellow oval blob!).
+function createGlassFaceMaterial(opts: {
+  baseColor: THREE.Color;
+  edgeColor: THREE.Color;
+  sheenColor: THREE.Color;
+  clearAlpha: number;
+  edgeAlpha: number;
+  flawBounceSign: number; // +1 on layer below flaw, -1 on layer above flaw, 0 otherwise
+  isDark: boolean;
+}) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uBaseColor: { value: opts.baseColor.clone() },
+      uEdgeColor: { value: opts.edgeColor.clone() },
+      uSheenColor: { value: opts.sheenColor.clone() },
+      uClearAlpha: { value: opts.clearAlpha },
+      uEdgeAlpha: { value: opts.edgeAlpha },
+      uFlawBlend: { value: 1.0 },
+      uFlawOffset: { value: new THREE.Vector2(0.24, 0.18) },
+      uFlawBounceSign: { value: opts.flawBounceSign },
+      uIsDark: { value: opts.isDark ? 1.0 : 0.0 },
+      uHover: { value: 0.0 },
+      uSlabHalf: { value: SLAB_SIZE * 0.5 },
+      uGlow: { value: 0.0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying vec2 vLocalXZ;
+      void main() {
+        vLocalXZ = position.xz;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uBaseColor;
+      uniform vec3 uEdgeColor;
+      uniform vec3 uSheenColor;
+      uniform float uClearAlpha;
+      uniform float uEdgeAlpha;
+      uniform float uFlawBlend;
+      uniform vec2 uFlawOffset;
+      uniform float uFlawBounceSign;
+      uniform float uIsDark;
+      uniform float uHover;
+      uniform float uSlabHalf;
+      uniform float uGlow;
 
-// Procedural photography softbox studio environment (zero external HDR files)
-function createStudioEnv(renderer: THREE.WebGLRenderer, isDark: boolean): THREE.WebGLRenderTarget {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(isDark ? 0x0b100e : 0xdce2de);
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying vec2 vLocalXZ;
 
-  const addPanel = (
-    w: number,
-    h: number,
-    color: number,
-    intensity: number,
-    pos: [number, number, number],
-    look: [number, number, number] = [0, 0, 0],
-  ) => {
-    const geo = new THREE.PlaneGeometry(w, h);
-    const mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(color).multiplyScalar(intensity),
-      side: THREE.DoubleSide,
-    });
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(...pos);
-    m.lookAt(...look);
-    envScene.add(m);
-  };
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        if (dot(N, V) < 0.0) N = -N;
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndv, 3.0);
 
-  // Overhead sleek softbox ribbon (creates crisp diagonal glass highlights!)
-  addPanel(10, 2.2, 0xffffff, isDark ? 3.2 : 2.6, [0.4, 6.2, 2.2]);
-  addPanel(7, 1.4, 0xdcf7ec, isDark ? 2.1 : 1.7, [-3.4, 4.4, -2.2]);
-  // Left emerald-cool rim card
-  addPanel(4.5, 8, 0x4cc494, isDark ? 2.2 : 1.2, [-6.5, 0.8, 1.8]);
-  // Right warm champagne-copper rim strip
-  addPanel(3.4, 7.2, 0xf7b98b, isDark ? 2.4 : 1.3, [6.4, 0.4, 2.6]);
-  // Front low fill strip
-  addPanel(9, 1.6, 0x99d9bf, isDark ? 1.0 : 1.3, [0, -1.6, 6.5]);
+        // Beer-Lambert perimeter darkening (real thick glass looks deep near edges, clear inside!)
+        vec2 q = abs(vLocalXZ) / uSlabHalf;
+        float edgeDist = max(q.x, q.y);
+        float rimBand = smoothstep(0.68, 0.99, edgeDist);
+        float outerLip = smoothstep(0.93, 1.0, edgeDist);
 
-  const rt = pmrem.fromScene(envScene, 0.032);
-  pmrem.dispose();
-  envScene.traverse((o) => {
-    if (o instanceof THREE.Mesh) {
-      o.geometry.dispose();
-      (o.material as THREE.Material).dispose();
-    }
+        // Sleek diagonal softbox reflection sweep (zero oval point-light blob!)
+        vec3 L1 = normalize(vec3(0.55, 0.72, 0.42));
+        vec3 R = reflect(-V, N);
+        float stripCoord = dot(R, normalize(vec3(-0.78, 0.12, 0.62)));
+        float softbox = smoothstep(0.58, 0.88, 1.0 - abs(stripCoord - 0.18)) * smoothstep(0.2, 0.75, R.y) * (uIsDark > 0.5 ? 0.22 : 0.34);
+        float rimSpec = pow(max(0.0, dot(normalize(L1 + V), N)), 18.0) * (uIsDark > 0.5 ? 0.10 : 0.18);
+
+        // Subtle crisp corner/edge sheen
+        vec3 col = mix(uBaseColor, uEdgeColor, rimBand * 0.75 + fresnel * 0.35);
+        col += uSheenColor * (softbox + rimSpec + outerLip * (uIsDark > 0.5 ? 0.36 : 0.24));
+
+        // Exact rectangular warm copper caustic reflection cast onto neighbors of the flawed layer!
+        float bounce = 0.0;
+        if (abs(uFlawBounceSign) > 0.5 && uFlawBlend > 0.01) {
+          vec2 bp = abs(vLocalXZ - uFlawOffset * 0.88) / (uSlabHalf * 0.96);
+          float boxEdge = max(bp.x, bp.y);
+          float insideBox = 1.0 - smoothstep(0.86, 1.03, boxEdge);
+          float boxBorder = smoothstep(0.66, 0.92, boxEdge) * insideBox;
+          bounce = (insideBox * 0.26 + boxBorder * 0.52) * uFlawBlend;
+          vec3 copperRefl = uIsDark > 0.5 ? vec3(0.95, 0.50, 0.28) : vec3(0.82, 0.34, 0.14);
+          col = mix(col, copperRefl, clamp(bounce * (uIsDark > 0.5 ? 0.78 : 0.52), 0.0, 0.85));
+        }
+
+        // Gentle hover + alignment wave shimmer
+        col += uSheenColor * (uHover * 0.12 + uGlow * 0.18);
+
+        float alpha = mix(uClearAlpha, uEdgeAlpha, rimBand * 0.82 + fresnel * 0.35);
+        alpha = max(alpha, outerLip * (uIsDark > 0.5 ? 0.52 : 0.42));
+        alpha = max(alpha, bounce * (uIsDark > 0.5 ? 0.48 : 0.28));
+        alpha = clamp(alpha + uHover * 0.08, 0.0, 0.92);
+
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
   });
-  return rt;
+}
+
+// Crisp architectural dark-emerald / luminous-copper glass side walls & 45-degree bevel chamfers
+function createGlassEdgeMaterial(opts: {
+  baseColor: THREE.Color;
+  rimColor: THREE.Color;
+  alpha: number;
+  isDark: boolean;
+}) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    uniforms: {
+      uBaseColor: { value: opts.baseColor.clone() },
+      uRimColor: { value: opts.rimColor.clone() },
+      uAlpha: { value: opts.alpha },
+      uIsDark: { value: opts.isDark ? 1.0 : 0.0 },
+      uHover: { value: 0.0 },
+      uGlow: { value: 0.0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uBaseColor;
+      uniform vec3 uRimColor;
+      uniform float uAlpha;
+      uniform float uIsDark;
+      uniform float uHover;
+      uniform float uGlow;
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 Lkey = normalize(vec3(0.62, 0.68, 0.40));
+        vec3 Lrim = normalize(vec3(-0.72, 0.38, -0.58));
+
+        float ndl = max(0.0, dot(N, Lkey));
+        float ndr = max(0.0, dot(N, Lrim));
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndv, 2.2);
+
+        // Sharp chamfer catch-light (creates the diamond-cut architectural glass edge!)
+        vec3 H1 = normalize(Lkey + V);
+        vec3 H2 = normalize(Lrim + V);
+        float spec1 = pow(max(0.0, dot(N, H1)), 36.0);
+        float spec2 = pow(max(0.0, dot(N, H2)), 24.0);
+
+        // 45-degree bevel faces sit at |N.y| around 0.707 — illuminate them like cut crystal!
+        float isBevel = smoothstep(0.18, 0.42, abs(N.y)) * (1.0 - smoothstep(0.88, 0.98, abs(N.y)));
+
+        vec3 col = uBaseColor * (uIsDark > 0.5 ? (0.48 + 0.68 * ndl + 0.35 * ndr) : (0.62 + 0.48 * ndl + 0.25 * ndr));
+        col += uRimColor * (isBevel * 0.42 + fresnel * 0.48 + spec1 * 0.95 + spec2 * 0.46);
+        col += uRimColor * (uHover * 0.22 + uGlow * 0.28);
+
+        gl_FragColor = vec4(col, clamp(uAlpha + fresnel * 0.14 + isBevel * 0.08, 0.0, 0.98));
+      }
+    `,
+  });
 }
 
 export function NeuralStack3D({
@@ -248,8 +307,6 @@ export function NeuralStack3D({
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = isDark ? 1.18 : 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 0);
 
@@ -261,88 +318,52 @@ export function NeuralStack3D({
     host.appendChild(canvas);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 40);
-    camera.position.set(0, 0.18, 7.6);
+    const camera = new THREE.PerspectiveCamera(27, 1, 0.1, 40);
+    camera.position.set(0, 0.12, 8.6);
     camera.lookAt(0, 0, 0);
 
-    // Studio environment
-    let envRT = createStudioEnv(renderer, darkRef.current);
-    scene.environment = envRT.texture;
-
-    // Lights
-    const hemi = new THREE.HemisphereLight(0xdff7ec, 0x10201a, darkRef.current ? 0.65 : 1.15);
-    scene.add(hemi);
-
-    const key = new THREE.DirectionalLight(0xffffff, darkRef.current ? 1.9 : 2.1);
-    key.position.set(4.5, 7.2, 5.5);
-    scene.add(key);
-
-    const rimLeft = new THREE.DirectionalLight(0x52d19e, darkRef.current ? 1.5 : 0.7);
-    rimLeft.position.set(-5.8, 1.4, -2.5);
-    scene.add(rimLeft);
-
-    const copperLight = new THREE.PointLight(0xff8c52, darkRef.current ? 2.8 : 1.1, 3.6, 1.6);
-    scene.add(copperLight);
-
-    // Root pivot (centered isometric three-quarter framing)
     const root = new THREE.Group();
     scene.add(root);
 
-    // Shared beveled diamond-cut glass slab geometry
-    const shape = createRoundedSquareShape(SLAB_SIZE, SLAB_CORNER);
+    // Crisp 45-degree diamond-cut beveled architectural slab geometry
+    const shape = createArchSquareShape(SLAB_SIZE, SLAB_CORNER);
     const slabGeo = new THREE.ExtrudeGeometry(shape, {
-      depth: SLAB_THICK,
+      depth: SLAB_DEPTH,
       bevelEnabled: true,
-      bevelThickness: 0.026,
-      bevelSize: 0.026,
-      bevelSegments: 4,
-      curveSegments: 8,
+      bevelThickness: BEVEL,
+      bevelSize: BEVEL,
+      bevelSegments: 1, // flat razor-sharp 45° glass chamfer!
+      curveSegments: 6,
     });
     slabGeo.center();
     slabGeo.rotateX(-Math.PI / 2);
 
-    // Subtle thin chamfer edge outline for ultra-crisp optical precision
-    const rimGeo = new THREE.EdgesGeometry(slabGeo, 28);
-    const etchGeo = new THREE.PlaneGeometry(SLAB_SIZE - 0.12, SLAB_SIZE - 0.12);
+    const rimGeo = new THREE.EdgesGeometry(slabGeo, 16);
+    const etchGeo = new THREE.PlaneGeometry(SLAB_SIZE - 0.08, SLAB_SIZE - 0.08);
     etchGeo.rotateX(-Math.PI / 2);
-    const causticGeo = new THREE.PlaneGeometry(SLAB_SIZE * 0.94, SLAB_SIZE * 0.94);
-    causticGeo.rotateX(-Math.PI / 2);
-    const causticTex = createCausticTexture();
 
-    const emeraldMatBase = (d: boolean) => ({
-      color: new THREE.Color(d ? 0x1d5b49 : 0x2c7a5f),
-      emissive: new THREE.Color(d ? 0x07231a : 0x082a1e),
-      emissiveIntensity: d ? 0.55 : 0.12,
-      roughness: 0.11,
-      metalness: d ? 0.16 : 0.08,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      reflectivity: 1.0,
-      transparent: true,
-      opacity: d ? 0.58 : 0.52,
-      depthWrite: false,
-      envMapIntensity: d ? 1.85 : 1.45,
+    const getPalette = (d: boolean) => ({
+      emFaceBase: new THREE.Color(d ? 0x0d2820 : 0x2f7d62),
+      emFaceEdge: new THREE.Color(d ? 0x1e604c : 0x165a42),
+      emSheen: new THREE.Color(d ? 0xb4f2d8 : 0xffffff),
+      emSideBase: new THREE.Color(d ? 0x13382c : 0x1f644b),
+      emSideRim: new THREE.Color(d ? 0x62d9aa : 0xd8f5ea),
+      emLine: new THREE.Color(d ? 0x76e0b8 : 0x175940),
+
+      cuFaceBase: new THREE.Color(d ? 0x7c2d12 : 0xc05528),
+      cuFaceEdge: new THREE.Color(d ? 0xe07442 : 0x9e3814),
+      cuSheen: new THREE.Color(d ? 0xffcaa4 : 0xffe4d0),
+      cuSideBase: new THREE.Color(d ? 0xa6401c : 0xb24a20),
+      cuSideRim: new THREE.Color(d ? 0xffc69a : 0xffdfc4),
+      cuLine: new THREE.Color(d ? 0xffc99e : 0x8f300f),
     });
 
-    const copperMatBase = (d: boolean) => ({
-      color: new THREE.Color(d ? 0xc85c2e : 0xc65a2c),
-      emissive: new THREE.Color(d ? 0x8a2e0c : 0x621e06),
-      emissiveIntensity: d ? 0.72 : 0.24,
-      roughness: 0.1,
-      metalness: d ? 0.22 : 0.12,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
-      reflectivity: 1.0,
-      transparent: true,
-      opacity: d ? 0.78 : 0.72,
-      depthWrite: false,
-      envMapIntensity: d ? 2.1 : 1.6,
-    });
+    let pal = getPalette(darkRef.current);
 
     interface LayerItem {
       group: THREE.Group;
-      slab: THREE.Mesh;
-      mat: THREE.MeshPhysicalMaterial;
+      faceMat: THREE.ShaderMaterial;
+      edgeMat: THREE.ShaderMaterial;
       rimMat: THREE.LineBasicMaterial;
       etchMat: THREE.MeshBasicMaterial;
       etchEm: THREE.CanvasTexture;
@@ -352,91 +373,74 @@ export function NeuralStack3D({
       curZ: number;
       curY: number;
       curScale: number;
-      caustic?: THREE.MeshBasicMaterial;
     }
 
     const layers: LayerItem[] = [];
     const hitMeshes: THREE.Mesh[] = [];
-    const emeraldColor = new THREE.Color();
-    const copperColor = new THREE.Color();
-    const emeraldEm = new THREE.Color();
-    const copperEm = new THREE.Color();
-    const rimEmColor = new THREE.Color();
-    const rimCuColor = new THREE.Color();
-
-    const syncColors = (d: boolean) => {
-      emeraldColor.set(d ? 0x1d5b49 : 0x2c7a5f);
-      copperColor.set(d ? 0xc85c2e : 0xc65a2c);
-      emeraldEm.set(d ? 0x07231a : 0x082a1e);
-      copperEm.set(d ? 0x8a2e0c : 0x621e06);
-      rimEmColor.set(d ? 0x73e0b3 : 0x1c694c);
-      rimCuColor.set(d ? 0xffbf94 : 0x9c3a14);
-    };
-    syncColors(darkRef.current);
 
     for (let i = 0; i < LAYER_COUNT; i++) {
       const group = new THREE.Group();
       const baseY = (i - (LAYER_COUNT - 1) / 2) * SLAB_GAP;
-      group.position.y = baseY;
-
       const isFlaw = i === FLAW_INDEX;
-      const mat = new THREE.MeshPhysicalMaterial(
-        isFlaw ? copperMatBase(darkRef.current) : emeraldMatBase(darkRef.current),
-      );
-      const slab = new THREE.Mesh(slabGeo, mat);
-      slab.renderOrder = i * 4;
+      const bounceSign = i === FLAW_INDEX - 1 ? 1 : i === FLAW_INDEX + 1 ? -1 : 0;
+
+      const faceMat = createGlassFaceMaterial({
+        baseColor: isFlaw ? pal.cuFaceBase : pal.emFaceBase,
+        edgeColor: isFlaw ? pal.cuFaceEdge : pal.emFaceEdge,
+        sheenColor: isFlaw ? pal.cuSheen : pal.emSheen,
+        clearAlpha: isFlaw ? (darkRef.current ? 0.36 : 0.40) : darkRef.current ? 0.14 : 0.22,
+        edgeAlpha: isFlaw ? 0.72 : darkRef.current ? 0.46 : 0.50,
+        flawBounceSign: bounceSign,
+        isDark: darkRef.current,
+      });
+
+      const edgeMat = createGlassEdgeMaterial({
+        baseColor: isFlaw ? pal.cuSideBase : pal.emSideBase,
+        rimColor: isFlaw ? pal.cuSideRim : pal.emSideRim,
+        alpha: isFlaw ? 0.88 : darkRef.current ? 0.78 : 0.82,
+        isDark: darkRef.current,
+      });
+
+      // ExtrudeGeometry group 0 = top/bottom broad crystal faces; group 1 = side walls + 45° chamfers!
+      const slab = new THREE.Mesh(slabGeo, [faceMat, edgeMat]);
+      slab.renderOrder = i * 3;
       slab.userData = { layerIdx: i };
       group.add(slab);
       hitMeshes.push(slab);
 
+      // Hairline specular chamfer miter outline (razor crisp, zero blocky wireframe)
       const rimMat = new THREE.LineBasicMaterial({
-        color: isFlaw ? rimCuColor.clone() : rimEmColor.clone(),
+        color: isFlaw ? pal.cuLine.clone() : pal.emLine.clone(),
         transparent: true,
-        opacity: isFlaw ? 0.56 : 0.24,
+        opacity: isFlaw ? (darkRef.current ? 0.78 : 0.64) : darkRef.current ? 0.34 : 0.28,
         depthWrite: false,
       });
       const rim = new THREE.LineSegments(rimGeo, rimMat);
-      rim.renderOrder = i * 4 + 1;
+      rim.renderOrder = i * 3 + 2;
       group.add(rim);
 
-      const etchEm = createEtchTexture("emerald", i + 1, darkRef.current);
-      const etchCu = createEtchTexture("terracotta", i + 1, darkRef.current);
+      // Laser-etched square matrix sitting crisply inside the center of each plate
+      const etchEm = createMatrixTexture("emerald", darkRef.current, isFlaw);
+      const etchCu = createMatrixTexture("terracotta", darkRef.current, isFlaw);
       const etchMat = new THREE.MeshBasicMaterial({
         map: isFlaw ? etchCu : etchEm,
         transparent: true,
-        opacity: isFlaw ? 0.92 : 0.72,
+        opacity: isFlaw ? 0.86 : 0.78,
         depthWrite: false,
       });
       const etch = new THREE.Mesh(etchGeo, etchMat);
-      etch.renderOrder = i * 4 + 2;
+      etch.renderOrder = i * 3 + 1;
       group.add(etch);
 
-      // Subtle copper caustic reflection disc cast onto adjacent slabs (layer 3 & 5)
-      let caustic: THREE.MeshBasicMaterial | undefined;
-      if (i === FLAW_INDEX - 1 || i === FLAW_INDEX + 1) {
-        caustic = new THREE.MeshBasicMaterial({
-          map: causticTex,
-          transparent: true,
-          opacity: darkRef.current ? 0.62 : 0.34,
-          blending: darkRef.current ? THREE.AdditiveBlending : THREE.NormalBlending,
-          depthWrite: false,
-        });
-        const cm = new THREE.Mesh(causticGeo, caustic);
-        cm.position.y = i < FLAW_INDEX ? SLAB_THICK * 0.5 + 0.03 : -SLAB_THICK * 0.5 - 0.03;
-        cm.renderOrder = i * 4 + 3;
-        group.add(cm);
-      }
-
-      const startX = isFlaw ? 0.26 : 0;
-      const startZ = isFlaw ? 0.2 : 0;
-      group.position.x = startX;
-      group.position.z = startZ;
+      const startX = isFlaw ? 0.24 : 0;
+      const startZ = isFlaw ? 0.16 : 0;
+      group.position.set(startX, baseY, startZ);
 
       root.add(group);
       layers.push({
         group,
-        slab,
-        mat,
+        faceMat,
+        edgeMat,
         rimMat,
         etchMat,
         etchEm,
@@ -446,48 +450,35 @@ export function NeuralStack3D({
         curZ: startZ,
         curY: baseY,
         curScale: 1,
-        caustic,
       });
     }
 
-    // Smooth camera/stack theme swap
     applyThemeRef.current = (d: boolean) => {
-      syncColors(d);
-      const nextRT = createStudioEnv(renderer, d);
-      scene.environment = nextRT.texture;
-      envRT.dispose();
-      envRT = nextRT;
-      renderer.toneMappingExposure = d ? 1.18 : 1.08;
-      hemi.intensity = d ? 0.65 : 1.15;
-      key.intensity = d ? 1.9 : 2.1;
-      rimLeft.intensity = d ? 1.5 : 0.7;
+      pal = getPalette(d);
       for (let i = 0; i < LAYER_COUNT; i++) {
         const l = layers[i];
-        const useCopper = i === FLAW_INDEX && !alignedRef.current;
-        l.mat.color.copy(useCopper ? copperColor : emeraldColor);
-        l.mat.emissive.copy(useCopper ? copperEm : emeraldEm);
-        l.mat.opacity = useCopper ? (d ? 0.78 : 0.72) : d ? 0.58 : 0.52;
-        l.mat.envMapIntensity = useCopper ? (d ? 2.1 : 1.6) : d ? 1.85 : 1.45;
-        l.rimMat.color.copy(useCopper ? rimCuColor : rimEmColor);
-        l.etchMat.map = useCopper ? l.etchCu : l.etchEm;
+        l.faceMat.uniforms.uIsDark.value = d ? 1.0 : 0.0;
+        l.edgeMat.uniforms.uIsDark.value = d ? 1.0 : 0.0;
+        l.etchEm.dispose();
+        l.etchCu.dispose();
+        l.etchEm = createMatrixTexture("emerald", d, i === FLAW_INDEX);
+        l.etchCu = createMatrixTexture("terracotta", d, i === FLAW_INDEX);
+        const useCu = i === FLAW_INDEX && !alignedRef.current;
+        l.etchMat.map = useCu ? l.etchCu : l.etchEm;
         l.etchMat.needsUpdate = true;
-        if (l.caustic) {
-          l.caustic.blending = d ? THREE.AdditiveBlending : THREE.NormalBlending;
-          l.caustic.needsUpdate = true;
-        }
       }
     };
 
-    // Orbit + spring hover/click state
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2(-10, -10);
     let hoverIdx = -1;
-    let yaw = 0.785; // crisp 45° isometric
-    let targetYaw = 0.785;
-    let pitch = 0.44;
-    let targetPitch = 0.44;
+    const BASE_YAW = Math.PI / 4; // iconic 45° diamond angle!
+    let yaw = BASE_YAW;
+    let targetYaw = BASE_YAW;
+    let pitch = 0.42;
+    let targetPitch = 0.42;
     let drag: { id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | null = null;
-    let flawBlend = 1; // 1 = misaligned terracotta, 0 = aligned emerald
+    let flawBlend = 1.0;
 
     const updatePointer = (clientX: number, clientY: number) => {
       const r = canvas.getBoundingClientRect();
@@ -523,8 +514,8 @@ export function NeuralStack3D({
         const dx = e.clientX - drag.x;
         const dy = e.clientY - drag.y;
         if (Math.hypot(dx, dy) > 5) drag.moved = true;
-        targetYaw = drag.yaw + dx * 0.0085;
-        targetPitch = Math.max(0.14, Math.min(0.92, drag.pitch + dy * 0.006));
+        targetYaw = drag.yaw + dx * 0.008;
+        targetPitch = Math.max(0.18, Math.min(0.92, drag.pitch + dy * 0.006));
         return;
       }
       updatePointer(e.clientX, e.clientY);
@@ -538,11 +529,11 @@ export function NeuralStack3D({
       if (wasClick) {
         updatePointer(e.clientX, e.clientY);
         if (hoverIdx === FLAW_INDEX) {
-          const nextAligned = !alignedRef.current;
-          alignedRef.current = nextAligned;
-          setAligned(nextAligned);
-          pulseRef.current = nextAligned ? 1.0 : 0.4;
-          playSfx(nextAligned ? "correct" : "select", { muted: mutedRef.current });
+          const next = !alignedRef.current;
+          alignedRef.current = next;
+          setAligned(next);
+          pulseRef.current = next ? 1.0 : 0.4;
+          playSfx(next ? "correct" : "select", { muted: mutedRef.current });
         }
       }
     };
@@ -594,35 +585,37 @@ export function NeuralStack3D({
       last = now;
       elapsed += dt;
 
-      if (!drag && !reduceMotion) {
-        targetYaw += dt * 0.11; // calm museum turntable rotation
-      }
-      yaw += (targetYaw - yaw) * Math.min(1, dt * 8);
-      pitch += (targetPitch - pitch) * Math.min(1, dt * 8);
+      // Subtle museum sway around the iconic 45° diamond angle when idle (full 360° when dragged!)
+      const idleSway = !drag && !reduceMotion ? Math.sin(elapsed * 0.42) * 0.14 : 0;
+      yaw += (targetYaw + idleSway - yaw) * Math.min(1, dt * 7.5);
+      pitch += (targetPitch - pitch) * Math.min(1, dt * 7.5);
 
       root.rotation.y = yaw;
       root.rotation.x = pitch;
       if (!reduceMotion) {
-        root.position.y = Math.sin(elapsed * 0.85) * 0.06;
+        root.position.y = Math.sin(elapsed * 0.78) * 0.055;
       }
 
-      const targetFlaw = alignedRef.current ? 0 : 1;
-      flawBlend += (targetFlaw - flawBlend) * Math.min(1, dt * 6.5);
-      pulseRef.current = Math.max(0, pulseRef.current - dt * 1.45);
+      const targetFlaw = alignedRef.current ? 0.0 : 1.0;
+      flawBlend += (targetFlaw - flawBlend) * Math.min(1, dt * 6.8);
+      pulseRef.current = Math.max(0, pulseRef.current - dt * 1.4);
       const pulseT = pulseRef.current;
 
       const d = darkRef.current;
+      const flawX = 0.24 * flawBlend;
+      const flawZ = 0.16 * flawBlend;
+
       for (let i = 0; i < LAYER_COUNT; i++) {
         const l = layers[i];
         const isFlaw = i === FLAW_INDEX;
         const isHover = hoverIdx === i && !drag;
 
-        const targetX = (isFlaw ? 0.28 * flawBlend : 0) + (isHover ? 0.14 : 0);
-        const targetZ = (isFlaw ? 0.22 * flawBlend : 0) + (isHover ? 0.1 : 0);
-        const explode = hoverIdx >= 0 ? (i - hoverIdx) * 0.032 : 0;
-        const waveY = pulseT > 0 ? Math.sin(elapsed * 16 - i * 0.55) * 0.04 * pulseT : 0;
+        const targetX = (isFlaw ? flawX : 0) + (isHover ? 0.12 : 0);
+        const targetZ = (isFlaw ? flawZ : 0) + (isHover ? 0.08 : 0);
+        const explode = hoverIdx >= 0 ? (i - hoverIdx) * 0.036 : 0;
+        const waveY = pulseT > 0 ? Math.sin(elapsed * 15 - i * 0.52) * 0.036 * pulseT : 0;
         const targetY = l.baseY + explode + waveY;
-        const targetScale = isHover ? 1.032 : 1.0;
+        const targetScale = isHover ? 1.028 : 1.0;
 
         l.curX += (targetX - l.curX) * Math.min(1, dt * 9);
         l.curZ += (targetZ - l.curZ) * Math.min(1, dt * 9);
@@ -632,32 +625,44 @@ export function NeuralStack3D({
         l.group.position.set(l.curX, l.curY, l.curZ);
         l.group.scale.setScalar(l.curScale);
 
+        l.faceMat.uniforms.uHover.value +=
+          ((isHover ? 1 : 0) - l.faceMat.uniforms.uHover.value) * Math.min(1, dt * 10);
+        l.edgeMat.uniforms.uHover.value = l.faceMat.uniforms.uHover.value;
+        l.faceMat.uniforms.uGlow.value = pulseT;
+        l.edgeMat.uniforms.uGlow.value = pulseT;
+        l.faceMat.uniforms.uFlawBlend.value = flawBlend;
+        l.faceMat.uniforms.uFlawOffset.value.set(layers[FLAW_INDEX].curX, layers[FLAW_INDEX].curZ);
+
         if (isFlaw) {
-          l.mat.color.copy(emeraldColor).lerp(copperColor, flawBlend);
-          l.mat.emissive.copy(emeraldEm).lerp(copperEm, flawBlend);
-          l.mat.opacity =
-            (d ? 0.58 : 0.52) + ((d ? 0.78 : 0.72) - (d ? 0.58 : 0.52)) * flawBlend;
-          l.mat.emissiveIntensity =
-            (d ? 0.55 : 0.12) +
-            ((d ? 0.74 : 0.26) - (d ? 0.55 : 0.12)) * flawBlend +
-            (isHover ? 0.22 : 0);
-          l.rimMat.color.copy(rimEmColor).lerp(rimCuColor, flawBlend);
-          l.rimMat.opacity = 0.24 + 0.36 * flawBlend + (isHover ? 0.18 : 0);
-          const wantCopperEtch = flawBlend > 0.35;
-          const wantTex = wantCopperEtch ? l.etchCu : l.etchEm;
+          l.faceMat.uniforms.uBaseColor.value.copy(pal.emFaceBase).lerp(pal.cuFaceBase, flawBlend);
+          l.faceMat.uniforms.uEdgeColor.value.copy(pal.emFaceEdge).lerp(pal.cuFaceEdge, flawBlend);
+          l.faceMat.uniforms.uSheenColor.value.copy(pal.emSheen).lerp(pal.cuSheen, flawBlend);
+          l.faceMat.uniforms.uClearAlpha.value =
+            (d ? 0.14 : 0.22) + ((d ? 0.36 : 0.40) - (d ? 0.14 : 0.22)) * flawBlend;
+          l.faceMat.uniforms.uEdgeAlpha.value =
+            (d ? 0.46 : 0.50) + (0.72 - (d ? 0.46 : 0.50)) * flawBlend;
+
+          l.edgeMat.uniforms.uBaseColor.value.copy(pal.emSideBase).lerp(pal.cuSideBase, flawBlend);
+          l.edgeMat.uniforms.uRimColor.value.copy(pal.emSideRim).lerp(pal.cuSideRim, flawBlend);
+          l.edgeMat.uniforms.uAlpha.value = (d ? 0.78 : 0.82) + (0.88 - (d ? 0.78 : 0.82)) * flawBlend;
+
+          l.rimMat.color.copy(pal.emLine).lerp(pal.cuLine, flawBlend);
+          l.rimMat.opacity =
+            (d ? 0.34 : 0.28) + ((d ? 0.78 : 0.64) - (d ? 0.34 : 0.28)) * flawBlend + (isHover ? 0.18 : 0);
+
+          const wantTex = flawBlend > 0.35 ? l.etchCu : l.etchEm;
           if (l.etchMat.map !== wantTex) {
             l.etchMat.map = wantTex;
             l.etchMat.needsUpdate = true;
           }
-          copperLight.position.set(l.curX, l.curY, l.curZ);
-          copperLight.intensity = (d ? 2.8 : 1.1) * flawBlend;
         } else {
-          l.rimMat.opacity = isHover ? 0.56 : 0.24;
-          l.mat.emissiveIntensity = (d ? 0.55 : 0.12) + (isHover ? 0.18 : 0) + pulseT * 0.25;
-        }
-
-        if (l.caustic) {
-          l.caustic.opacity = (d ? 0.62 : 0.34) * flawBlend;
+          l.faceMat.uniforms.uBaseColor.value.copy(pal.emFaceBase);
+          l.faceMat.uniforms.uEdgeColor.value.copy(pal.emFaceEdge);
+          l.faceMat.uniforms.uSheenColor.value.copy(pal.emSheen);
+          l.edgeMat.uniforms.uBaseColor.value.copy(pal.emSideBase);
+          l.edgeMat.uniforms.uRimColor.value.copy(pal.emSideRim);
+          l.rimMat.color.copy(pal.emLine);
+          l.rimMat.opacity = isHover ? 0.65 : d ? 0.34 : 0.28;
         }
       }
 
@@ -676,19 +681,16 @@ export function NeuralStack3D({
       canvas.removeEventListener("pointercancel", onUp);
       canvas.removeEventListener("pointerleave", onLeave);
       canvas.removeEventListener("webglcontextlost", onLost);
-      envRT.dispose();
       slabGeo.dispose();
       rimGeo.dispose();
       etchGeo.dispose();
-      causticGeo.dispose();
-      causticTex.dispose();
       for (const l of layers) {
-        l.mat.dispose();
+        l.faceMat.dispose();
+        l.edgeMat.dispose();
         l.rimMat.dispose();
         l.etchMat.dispose();
         l.etchEm.dispose();
         l.etchCu.dispose();
-        l.caustic?.dispose();
       }
       renderer.dispose();
       if (canvas.parentElement === host) host.removeChild(canvas);
@@ -725,7 +727,7 @@ export function NeuralStack3D({
         className="ns3d-stage"
         role="img"
         aria-label={t3(
-          "Interactive 3D stack of seven glass neural layers with one misaligned terracotta layer. Drag to orbit or click the terracotta layer to align it.",
+          "Interactive 3D stack of seven beveled glass neural layers with one misaligned terracotta layer. Drag to orbit or click the terracotta layer to align it.",
           "सात काँच की न्यूरल परतों का इंटरैक्टिव 3D मॉडल। घुमाने के लिए खींचें या अलग परत पर क्लिक करें।",
           "7 glass neural layers ka interactive 3D model. Drag karke ghumao ya terracotta layer par click karo.",
         )}
