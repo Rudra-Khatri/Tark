@@ -22,7 +22,7 @@ const STEPS: TourStep[] = [
       "Ek live claim se shuru karo",
     ],
     body: [
-      "Read the claim, spot the flaw, and defend your reasoning — or jump into a broken pipeline.",
+      "Read the claim, identify the error, and explain your reasoning — or debug a pipeline step.",
       "दावा पढ़ें, गलती पकड़ें और कारण साबित करें — या टूटी पाइपलाइन सुधारें।",
       "Claim padho, galti pakdo aur reasoning explain karo — ya pipeline debug karo.",
     ],
@@ -97,7 +97,7 @@ const STEPS: TourStep[] = [
       "Notebook aur Memory",
     ],
     body: [
-      "Misses return on Days 1, 3, 7, and 14 with overconfident slips first. Fixes you teach Tark live in Memory.",
+      "Missed questions return on Days 1, 3, 7, and 14 with high-confidence misses first. Saved corrections appear in Memory.",
       "छूटे सवाल 1, 3, 7, 14 दिन बाद लौटते हैं। आपके सिखाए सुधार Memory में रहते हैं।",
       "Misses Day 1, 3, 7 aur 14 par wapas aate hain. Tumhare fixes Memory mein rehte hain.",
     ],
@@ -127,7 +127,7 @@ const STEPS: TourStep[] = [
       "Apni real mastery dekho",
     ],
     body: [
-      "Accuracy, explanation scores, and topic progress live here. Replay this tour anytime from Settings.",
+      "Accuracy, explanation scores, and topic progress appear here. Replay this tour anytime from Settings.",
       "सटीकता, तर्क स्कोर और प्रगति यहाँ दिखते हैं। Settings से यह टूर कभी भी दोबारा चलाएँ।",
       "Accuracy, explanation aur progress yahan milega. Settings se tour kabhi bhi replay karo.",
     ],

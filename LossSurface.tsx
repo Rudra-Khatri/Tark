@@ -388,7 +388,7 @@ export function LossSurface({
       <div className="plot-tools">
         <MoveHorizontal aria-hidden="true" />
         <span>
-          {t3("Drag to reshape", "बदलने के लिए खींचें", "Badalne ke liye drag karo")}
+          {t3("Drag to inspect loss surface", "लॉस सतह देखने के लिए खींचें", "Loss surface dekhne ke liye drag karo")}
         </span>
         <button
           type="button"

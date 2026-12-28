@@ -53,10 +53,10 @@ const root = createRoot(document.getElementById("root")!);
 const langs = ["English", "हिन्दी", "Hinglish"];
 const modeIcons = [ScanSearch, Layers, GraduationCap, ShieldQuestion];
 const modeSummaries = [
-  "Spot subtle hallucinations in ML claims and prove why.",
-  "Pinpoint the earliest broken step in a real pipeline.",
-  "Explain a concept back and handle a Socratic probe.",
-  "Rate confidence on five rapid claims to catch blind spots.",
+  "Evaluate whether an ML claim is accurate and explain why.",
+  "Find the first incorrect step in a training or data pipeline.",
+  "Explain a concept in your own words and answer a follow-up question.",
+  "Rate your confidence across five questions to measure calibration.",
 ];
 
 const THEME_VERSION = 5;
@@ -1232,9 +1232,9 @@ const modePreviews = [
   {
     name: ["Teach the AI", "तर्क को सिखाओ", "Tark ko sikhao"],
     summary: [
-      "Explain an ML concept in your own words, answer a targeted Socratic follow-up from Sarvam-105B, and save the lesson into Tark’s memory.",
-      "अपने शब्दों में ML अवधारणा समझाएँ, Sarvam-105B के सवाल का जवाब दें और वह सबक तर्क की मेमोरी में सहेजें।",
-      "Apne words mein ML concept samjhao, Sarvam-105B ke Socratic follow-up ka jawab do aur lesson Tark ki memory mein save karo.",
+      "Explain an ML concept in your own words, answer a follow-up question from Sarvam-105B, and save the correction for future reviews.",
+      "अपने शब्दों में ML अवधारणा समझाएँ, Sarvam-105B के अगले सवाल का जवाब दें और सुधार को आगे के लिए सहेजें।",
+      "Apne words mein ML concept samjhao, Sarvam-105B ke follow-up ka jawab do aur correction save karo.",
     ],
     turns: [
       {
@@ -1258,9 +1258,9 @@ const modePreviews = [
   {
     name: ["Trust or Doubt", "भरोसा या शक", "Bharosa ya shak"],
     summary: [
-      "Five rapid-fire claims with confidence tags. Surface where high certainty hides blind spots on real failure modes.",
-      "आत्मविश्वास टैग के साथ पाँच तेज़ दावे। देखें कि कहाँ ज़्यादा भरोसा असली गलतियाँ छिपा देता है।",
-      "Confidence tags ke saath paanch rapid-fire claims. Pakdo ki kahan zyada certainty blind spots chhupa deti hai.",
+      "Five short claims with confidence ratings to measure how well your certainty matches your accuracy.",
+      "आत्मविश्वास रेटिंग के साथ पाँच छोटे दावे—देखें आपका भरोसा वास्तविक सटीकता से कितना मेल खाता है।",
+      "Confidence rating ke saath paanch short claims—dekho certainty accuracy se kitni match karti hai.",
     ],
     calib: [
       { label: ["Unsure", "पक्का नहीं", "Unsure"], pct: 48 },
@@ -1399,11 +1399,11 @@ function landing() {
                   <span className="hero-line">
                     <span>
                       <ProofLoupe word="गलती" restX={0.5} restY={0.56} reduceMotion={p.motion} />{" "}
-                      लॉन्च से
+                      पकड़कर
                     </span>
                   </span>
                   <span className="hero-line is-second">
-                    <span>पहले पकड़ें।</span>
+                    <span>ML सीखें।</span>
                   </span>
                 </>
               ) : p.lang === 2 ? (
@@ -1411,32 +1411,32 @@ function landing() {
                   <span className="hero-line">
                     <span>
                       <ProofLoupe word="Galti" restX={0.52} restY={0.55} reduceMotion={p.motion} />{" "}
-                      ship hone
+                      pakad kar
                     </span>
                   </span>
                   <span className="hero-line is-second">
-                    <span>se pehle pakdo.</span>
+                    <span>ML seekho.</span>
                   </span>
                 </>
               ) : (
                 <>
                   <span className="hero-line">
                     <span>
-                      Catch the{" "}
-                      <ProofLoupe word="flaw" restX={0.56} restY={0.55} reduceMotion={p.motion} />
+                      Learn ML by{" "}
+                      <ProofLoupe word="finding" restX={0.52} restY={0.55} reduceMotion={p.motion} />
                     </span>
                   </span>
                   <span className="hero-line is-second">
-                    <span>before it ships.</span>
+                    <span>real errors.</span>
                   </span>
                 </>
               )}
             </h1>
             <p className="hero-lead">
               {L(
-                "Debug real ML pipelines and challenge flawed claims. Explain your reasoning in English, Hindi, or Hinglish.",
-                "गलत ML दावे जाँचें, असली PyTorch और LLM पाइपलाइन डिबग करें और अपना तर्क साबित करें।",
-                "Galat ML claims check karo, real PyTorch aur LLM pipelines debug karo aur reason prove karo.",
+                "Review ML claims and PyTorch pipelines, explain why they work or break, and practice in English, Hindi, or Hinglish.",
+                "ML दावे और PyTorch पाइपलाइन जाँचें, कारण समझाएँ और English, हिन्दी या Hinglish में अभ्यास करें।",
+                "ML claims aur PyTorch pipelines check karo, reason explain karo aur English, Hindi ya Hinglish mein practice karo.",
               )}
             </p>
             <div className="hero-actions">
@@ -1832,50 +1832,57 @@ function landing() {
             <div className="ledger-left">
               <h2>
                 {L(
-                  "High-confidence slips resurface first",
-                  "पूरे भरोसे वाली गलतियाँ पहले लौटती हैं",
-                  "High-confidence galtiyan pehle wapas aati hain",
+                  "Spaced review by confidence",
+                  "आत्मविश्वास के आधार पर दोहराव",
+                  "Confidence ke hisab se review",
                 )}
               </h2>
               <p>
                 {L(
-                  "Missed concepts return on a 1, 3, 7, and 14-day review schedule. Corrections you explain well feed Tark’s memory on later transfer tasks.",
-                  "छूटी अवधारणाएँ 1, 3, 7 और 14 दिन पर दोबारा आती हैं। आपके अच्छे सुधार आगे के सवालों में तर्क की मेमोरी बनते हैं।",
-                  "Miss hui concepts 1, 3, 7 aur 14 din baad wapas aati hain. Jo corrections aap acche se explain karte ho, woh Tark ki memory banti hain.",
+                  "Missed questions return after 1, 3, 7, and 14 days. Questions answered wrong with high confidence move to the front of the queue.",
+                  "छूटे सवाल 1, 3, 7 और 14 दिन बाद लौटते हैं। ज़्यादा भरोसे पर गलत हुए सवाल पहले दिखाए जाते हैं।",
+                  "Misses 1, 3, 7 aur 14 din baad wapas aate hain. High confidence par galat hue questions pehle aate hain.",
                 )}
               </p>
-              <div className="interval-rail" aria-hidden="true">
-                {[
-                  { d: ["1d", "1 दिन", "1d"], h: "28%" },
-                  { d: ["3d", "3 दिन", "3d"], h: "50%" },
-                  { d: ["7d", "7 दिन", "7d"], h: "74%" },
-                  { d: ["14d", "14 दिन", "14d"], h: "100%" },
-                ].map((x, i) => (
-                  <div
-                    className="interval-col"
-                    style={{ "--i": i } as React.CSSProperties}
-                    key={x.d[0]}
-                  >
-                    <div className="interval-bar" style={{ height: x.h }} />
-                    <span>{x.d[p.lang]}</span>
-                  </div>
-                ))}
-              </div>
+              <figure className="retention-figure" aria-hidden="true">
+                <svg className="retention-svg" viewBox="0 0 380 128" fill="none">
+                  <line x1="20" y1="98" x2="364" y2="98" className="ret-axis" />
+                  <line x1="20" y1="54" x2="364" y2="54" className="ret-threshold" />
+                  <path
+                    className="ret-decay"
+                    d="M20 22 Q70 76 180 91 T364 95"
+                  />
+                  <path
+                    className="ret-curve"
+                    d="M20 22 Q44 50 76 54 L76 22 Q112 46 154 54 L154 22 Q204 42 254 54 L254 22 Q310 38 364 46"
+                  />
+                  <circle cx="76" cy="22" r="4" className="ret-node" />
+                  <circle cx="154" cy="22" r="4" className="ret-node" />
+                  <circle cx="254" cy="22" r="4" className="ret-node" />
+                  <circle cx="364" cy="46" r="4" className="ret-node is-end" />
+                </svg>
+                <div className="retention-labels">
+                  <span>Day 1</span>
+                  <span>Day 3</span>
+                  <span>Day 7</span>
+                  <span>Day 14</span>
+                </div>
+              </figure>
             </div>
 
             <div className="ledger-right">
               <h2>
                 {L(
-                  "Powered by four Sarvam AI engines",
-                  "चार Sarvam AI इंजन द्वारा संचालित",
-                  "Chaar Sarvam AI engines se powered",
+                  "Built with Sarvam AI",
+                  "Sarvam AI के साथ निर्मित",
+                  "Sarvam AI ke saath built",
                 )}
               </h2>
               <p>
                 {L(
-                  "Bring your own key in Settings or run on the hosted daily quota with zero client-side key exposure.",
-                  "Settings में अपनी key लगाएँ या होस्टेड दैनिक कोटे का उपयोग करें—आपकी key कभी क्लाइंट पर उजागर नहीं होती।",
-                  "Settings mein apni key lagao ya hosted daily quota use karo—client side par koi key expose nahi hoti.",
+                  "Use the hosted daily quota with no client-side key exposure, or add your own key in Settings.",
+                  "होस्टेड दैनिक कोटा उपयोग करें या Settings में अपनी key जोड़ें—कोई key क्लाइंट पर उजागर नहीं होती।",
+                  "Hosted daily quota use karo ya Settings mein apni key lagao—client side par koi key expose nahi hoti.",
                 )}
               </p>
               <div className="engine-ledger">
@@ -1883,33 +1890,33 @@ function landing() {
                   {
                     n: "Sarvam-105B",
                     d: [
-                      "Grading, hints & Socratic follow-ups",
-                      "ग्रेडिंग, संकेत और सॉक्रेटिक सवाल",
-                      "Grading, hints aur Socratic follow-ups",
+                      "Grading, hints & follow-up questions",
+                      "ग्रेडिंग, संकेत और अगले सवाल",
+                      "Grading, hints aur follow-up questions",
                     ],
                   },
                   {
                     n: "Saaras v4",
                     d: [
-                      "Codemix voice transcription",
-                      "कोडमिक्स वॉइस ट्रांसक्रिप्शन",
-                      "Codemix voice transcription",
+                      "Multilingual speech-to-text",
+                      "बहुभाषी स्पीच-टू-टेक्स्ट",
+                      "Multilingual speech-to-text",
                     ],
                   },
                   {
                     n: "Bulbul v4",
                     d: [
-                      "Spoken prompts & feedback",
-                      "बोले जाने वाले सवाल और फ़ीडबैक",
-                      "Bolne wale prompts aur feedback",
+                      "Read-aloud prompts & feedback",
+                      "सवाल और फ़ीडबैक सुनने की सुविधा",
+                      "Read-aloud prompts aur feedback",
                     ],
                   },
                   {
                     n: "Document AI",
                     d: [
-                      "PDF & image notes extraction",
+                      "PDF & image notes parsing",
                       "PDF और इमेज नोट्स से पाठ निकालना",
-                      "PDF aur image notes extraction",
+                      "PDF aur image notes parsing",
                     ],
                   },
                 ].map((e, i) => (
@@ -1938,16 +1945,16 @@ function landing() {
           <div>
             <h2>
               {L(
-                "Sharpen your ML intuition.",
-                "अपनी समझ को परखें।",
-                "Apni intuition test karo.",
+                "Start practicing.",
+                "अभ्यास शुरू करें।",
+                "Practice shuru karo.",
               )}
             </h2>
             <p>
               {L(
-                "Start with two quick diagnostic claims or jump straight into any of the 16 topics.",
-                "दो तेज़ डायग्नोस्टिक दावों से शुरुआत करें या सीधे 16 में से किसी भी विषय पर जाएँ।",
-                "Do quick diagnostic claims se shuru karo ya seedha 16 mein se kisi bhi topic par jaao.",
+                "Try two short sample questions or go straight to any of the 16 topics.",
+                "दो छोटे उदाहरण देखें या सीधे 16 में से किसी विषय पर जाएँ।",
+                "Do short examples try karo ya seedha 16 mein se kisi topic par jaao.",
               )}
             </p>
           </div>
@@ -2305,7 +2312,7 @@ function demoExample(q: any, style: string) {
   return (
     {
       "Memory trick":
-        "High accuracy hides rare failures.\nAlways ask: what score would a dumb constant guesser get?",
+        "High accuracy hides rare failures.\nAlways ask: what score would a constant majority baseline get?",
       Simpler:
         "If only 1 in 100 emails is spam, a filter that never flags spam is still 99% accurate — and completely useless.",
       "Real-life example":
@@ -2313,7 +2320,7 @@ function demoExample(q: any, style: string) {
       "Visual diagram":
         "99 legit + 1 fraud\nPredict 'legit' for all → 99% acc\nFraud caught → 0/1 (0% recall)",
       "Step by step":
-        "1. Check the class split.\n2. Compute the dumb always-majority baseline.\n3. Read recall and PR-AUC before trusting accuracy.",
+        "1. Check the class split.\n2. Compute the majority-class baseline.\n3. Read recall and PR-AUC before trusting accuracy.",
     }[style] || ""
   );
 }
@@ -2333,7 +2340,7 @@ function friendly(x: any) {
       : L(
           "Ask what score a dummy model predicting only the majority class would get.",
           "सोचें कि हमेशा बड़ा वर्ग चुनने वाला साधारण मॉडल कितना स्कोर पाता।",
-          "Socho ki always-majority dumb model ka accuracy kitna hota.",
+          "Socho ki majority-class baseline ki accuracy kitni hoti.",
         );
   }
   if (
@@ -2609,7 +2616,7 @@ function report() {
               <button className="primary" onClick={() => go("Home")}>
                 Home <ArrowRight />
               </button>
-              <button onClick={() => go("Memory")}>Things You Taught Tark</button>
+              <button onClick={() => go("Memory")}>Saved corrections</button>
             </>
           )}
         </div>
@@ -2675,7 +2682,7 @@ function auth() {
             lang={p.lang}
             themeKey={p.light ? 1 : 0}
           />
-          <p>{L("Catch the flaw. Prove why.", "गलती पकड़ो। कारण साबित करो।", "Galti pakdo. Reason prove karo.")}</p>
+          <p>{L("Check claims. Explain why.", "दावे जाँचें। कारण बताएँ।", "Claims check karo. Reason batao.")}</p>
         </div>
         <div className="auth-left-credit">
           <span>Powered by</span>
@@ -3056,7 +3063,7 @@ function profile() {
   return (
     <div className="narrow">
       <div className="page-head">
-        <h2>{setup ? "Make Tark yours" : "Settings & accessibility"}</h2>
+        <h2>{setup ? "Set up your profile" : "Settings"}</h2>
         <p>Configure language, track focus, voice, and your Sarvam API key.</p>
       </div>
       {!setup && (
@@ -3420,10 +3427,10 @@ function home() {
   const byMap = new Map(by.map((x) => [x.t, x]));
   const caseId = String((nextQ.id ?? 0) + 1).padStart(2, "0");
   const modeHints = [
-    "Spot flaws, prove why",
-    "Find the first bad step",
-    "Defend under probes",
-    "Check your confidence",
+    "Check claims and explain why",
+    "Find the first broken step",
+    "Explain and answer follow-ups",
+    "Measure confidence calibration",
   ];
   const activeTab = h.length === 0 ? "topics" : homeTab;
 
@@ -3520,19 +3527,6 @@ function home() {
 
       <article className="home-stage" data-tour="home-stage">
         <span className="stage-wedge" aria-hidden="true" />
-        <svg
-          className="stage-reticle"
-          viewBox="0 0 240 240"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle cx="150" cy="130" r="84" />
-          <circle cx="150" cy="130" r="52" strokeDasharray="3 6" />
-          <line x1="150" y1="26" x2="150" y2="56" />
-          <line x1="150" y1="204" x2="150" y2="234" />
-          <line x1="46" y1="130" x2="76" y2="130" />
-          <line x1="224" y1="130" x2="240" y2="130" />
-        </svg>
         <div className="stage-inner">
           <div className="stage-meta">
             <span className="stage-topic">
@@ -3747,11 +3741,11 @@ function notebook() {
   return (
     <div className="narrow">
       <div className="page-head">
-        <h2>{mem ? "Things You Taught Tark" : "Mistake notebook"}</h2>
+        <h2>{mem ? "Saved corrections" : "Mistake notebook"}</h2>
         <p>
           {mem
-            ? "Tark retrieves these corrections on later transfer tasks. The underlying model is not retrained."
-            : "Review after 1, 3, 7, and 14 days. High-confidence slips appear first."}
+            ? "Corrections you explained well appear on later related questions. The base model is not retrained."
+            : "Review after 1, 3, 7, and 14 days. High-confidence misses appear first."}
         </p>
         <div className="home-tabs" data-tour="notebook-tabs" style={{ marginTop: 18 }}>
           <button
@@ -3894,12 +3888,12 @@ function analytics() {
           <h4 className="field-heading">Achievements</h4>
           <div className="row">
             {[
-              "First Catch",
-              "Calibrated Mind",
-              "Systems Debugger",
-              "Failure Hunter",
-              "Sharp Explainer",
-              "Tark’s Mentor",
+              "First review",
+              "Well calibrated",
+              "Pipeline debugger",
+              "Error analysis",
+              "Clear explanation",
+              "10 saved corrections",
             ].map(
               (v, i) =>
                 [
