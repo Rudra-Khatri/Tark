@@ -172,7 +172,7 @@ let authInfo = "";
 let authCooldown = 0;
 let authTimer: any = null;
 let showSignOut = false;
-let showTour = false;
+let tourMode: "invite" | "active" | null = null;
 let byokDraft = "";
 
 const L = (en: string, hi: string, mix = en) => [en, hi, mix][p.lang];
@@ -517,7 +517,7 @@ function go(s: string) {
     dashRevealPending = false;
     triggerDashSkeleton(420);
     if (!p.tourDone && !history().length) {
-      showTour = true;
+      tourMode = "invite";
     }
   }
   render();
@@ -3040,7 +3040,7 @@ function auth() {
 }
 
 function finishTour(returnHome = false) {
-  showTour = false;
+  tourMode = null;
   p.tourDone = true;
   save();
   if (returnHome) {
@@ -3070,7 +3070,7 @@ function profile() {
             </div>
             <button
               onClick={() => {
-                showTour = true;
+                tourMode = "active";
                 render();
               }}
             >
@@ -3595,8 +3595,8 @@ function home() {
         })}
       </nav>
 
-      <section className="home-index" data-tour="home-topics" aria-label="Curriculum and activity">
-        <div className="home-tabs" role="tablist">
+      <section className="home-index" aria-label="Curriculum and activity">
+        <div className="home-tabs" role="tablist" data-tour="home-topics">
           <button
             role="tab"
             aria-selected={activeTab === "topics"}
@@ -3627,7 +3627,7 @@ function home() {
             <button
               className="home-index-link"
               onClick={() => {
-                showTour = true;
+                tourMode = "active";
                 render();
               }}
             >
@@ -4568,11 +4568,16 @@ function render() {
           </div>
         </div>
       )}
-      {showTour && !dashHolding && !inDemo && !isAuth && !land && (
+      {tourMode && !dashHolding && !inDemo && !isAuth && !land && (
         <Tutorial
+          mode={tourMode}
           lang={p.lang}
           currentRoute={screenName}
           reduceMotion={!!p.motion}
+          onStartTour={() => {
+            tourMode = "active";
+            render();
+          }}
           onNavigate={(route) => go(route)}
           onFinish={(returnHome) => finishTour(returnHome)}
         />
