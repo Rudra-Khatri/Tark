@@ -104,6 +104,7 @@ import {
   DAILY_XP_GOAL,
   Lesson,
 } from "./curriculum";
+import { ChapterPosterArt, AtlasElevationMap } from "./PathChapterArt";
 import { playSfx, warmSfx } from "./sfx";
 import {
   buildAlignmentPlan,
@@ -4519,15 +4520,33 @@ function homeSkeleton() {
 
 function pathView() {
   const ps = pathState(history());
-  const ringR = 40;
-  const ringC = 2 * Math.PI * ringR;
-  const ringOffset = ringC * (1 - ps.overallPct);
   const byId = new Map(ps.statuses.map((s) => [s.lesson.id, s]));
-  const activeChapter = ps.current ? curriculum[ps.current.lesson.chapterIdx] : curriculum[0];
+  const activeChapter = ps.current
+    ? curriculum[ps.current.lesson.chapterIdx]
+    : curriculum[0];
+
+  const elevNodes = curriculum.map((ch) => ({
+    id: ch.id,
+    num: Number(ch.code),
+    label: L(...ch.title),
+    done: ch.lessons.filter((l) => byId.get(l.id)?.done).length,
+    total: ch.lessons.length,
+    isCurrent: activeChapter.id === ch.id,
+    track: ch.track,
+  }));
+
+  const jumpToChapter = (id: string) => {
+    const el = document.getElementById("atlas-" + id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const dialR = 26;
+  const dialC = 2 * Math.PI * dialR;
+  const dialOffset = dialC * (1 - ps.overallPct);
 
   return (
-    <div className="studio-wrap studio-reveal" key="path-view">
-      <header className="studio-head">
+    <div className="studio-wrap studio-reveal atlas-wrap" key="path-view">
+      <header className="studio-head atlas-head">
         <div>
           <span className="desk-eyebrow">
             {L("Guided curriculum", "क्रमबद्ध पाठ्यक्रम", "Guided curriculum")}
@@ -4536,35 +4555,44 @@ function pathView() {
             {L("Learning path", "सीखने का क्रम", "Learning path")}
           </h1>
         </div>
-      </header>
-
-      <section className="path-hero">
-        <div className="stats-hero-ring">
-          <svg className="desk-ring" viewBox="0 0 100 100" width="92" height="92" aria-hidden="true">
-            <circle cx="50" cy="50" r={ringR} className="desk-ring-track" />
+        <div className="atlas-dial-pill" aria-label={`${ps.completedCount} of ${ps.totalLessons} lessons done`}>
+          <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
+            <circle cx="32" cy="32" r={dialR} className="atlas-dial-track" />
             <circle
-              cx="50"
-              cy="50"
-              r={ringR}
-              className="desk-ring-fill"
-              strokeDasharray={ringC.toFixed(2)}
-              strokeDashoffset={ringOffset.toFixed(2)}
+              cx="32"
+              cy="32"
+              r={dialR}
+              className="atlas-dial-fill"
+              strokeDasharray={dialC.toFixed(2)}
+              strokeDashoffset={dialOffset.toFixed(2)}
             />
+            <text x="32" y="37" textAnchor="middle" className="atlas-dial-text">
+              {ps.completedCount}
+            </text>
           </svg>
-          <div className="stats-hero-meta">
-            <strong>{ps.completedCount}</strong>
-            <span>{L("Done", "पूर्ण", "Done")}</span>
+          <div>
+            <strong>
+              {ps.completedCount === 0
+                ? L("Begin at Chapter 1", "अध्याय 1 से शुरू", "Chapter 1 se shuru")
+                : `${ps.completedCount} of ${ps.totalLessons} done`}
+            </strong>
+            <span>
+              {ps.totalXp > 0
+                ? `${ps.totalXp} XP · ${L(...ps.xp.current.name)}`
+                : L("Intuition before math", "गणित से पहले समझ", "Math se pehle samajh")}
+            </span>
           </div>
         </div>
+      </header>
 
-        <div className="path-hero-copy">
-          <span className="path-hero-kicker">
+      <section className="atlas-hero">
+        <div className="atlas-hero-left">
+          <span className="atlas-hero-kicker">
             {L(
-              `Chapter ${activeChapter.code.replace(/^0/, "")} of ${curriculum.length}`,
-              `अध्याय ${activeChapter.code.replace(/^0/, "")}`,
-              `Chapter ${activeChapter.code.replace(/^0/, "")} of ${curriculum.length}`,
+              `Chapter ${Number(activeChapter.code)} of ${curriculum.length}`,
+              `अध्याय ${Number(activeChapter.code)} / ${curriculum.length}`,
+              `Chapter ${Number(activeChapter.code)} of ${curriculum.length}`,
             )}
-            {ps.totalXp > 0 ? ` · ${ps.totalXp} XP` : ""}
           </span>
           <h2>
             {ps.current
@@ -4574,17 +4602,31 @@ function pathView() {
           <p>
             {ps.completedCount === 0
               ? L(
-                  "Start with plain intuition first, no prior ML math needed.",
-                  "सीधी समझ से शुरुआत करें, पहले कठिन गणित की ज़रूरत नहीं।",
-                  "Simple intuition se shuru karo, pehle heavy math ki zaroorat nahi.",
+                  "Seven progressive chapters taking you from everyday ML intuition to real systems engineering.",
+                  "सात क्रमबद्ध अध्याय जो आसान समझ से वास्तविक सिस्टम इंजीनियरिंग तक ले जाते हैं।",
+                  "Saat ordered chapters: simple intuition se real systems engineering tak.",
                 )
               : ps.xp.next
                 ? `${L(...ps.xp.current.name)} · ${ps.xp.toNext} XP to ${L(...ps.xp.next.name)}`
                 : L(...ps.xp.current.name)}
           </p>
-          {ps.todayXp > 0 && (
-            <div className="path-hero-bars">
-              <div className="path-hero-bar">
+          <div className="atlas-hero-actions">
+            {ps.current && (
+              <button
+                type="button"
+                className="pill-pri atlas-hero-btn"
+                onClick={() => startLesson(ps.current!.lesson)}
+              >
+                <span>
+                  {ps.completedCount === 0
+                    ? L("Start lesson", "पाठ शुरू करें", "Start lesson")
+                    : L("Continue", "जारी रखें", "Continue")}
+                </span>
+                <ArrowRight />
+              </button>
+            )}
+            {ps.todayXp > 0 && (
+              <div className="atlas-today-meter">
                 <span>
                   {L("Today", "आज", "Aaj")} · {ps.todayXp} XP
                 </span>
@@ -4592,106 +4634,147 @@ function pathView() {
                   <i style={{ width: Math.round(ps.dailyPct * 100) + "%" }} />
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {ps.current && (
-          <button
-            type="button"
-            className="pill-pri path-hero-btn"
-            onClick={() => startLesson(ps.current!.lesson)}
-          >
-            <span>
-              {ps.completedCount === 0
-                ? L("Start lesson", "पाठ शुरू करें", "Start lesson")
-                : L("Continue", "जारी रखें", "Continue")}
-            </span>
-            <ArrowRight />
-          </button>
-        )}
+        <AtlasElevationMap nodes={elevNodes} onJump={jumpToChapter} />
       </section>
 
-      <div className="path-chapters">
+      <nav className="atlas-jump-rail" aria-label={L("Jump to chapter", "अध्याय चुनें", "Chapter chuno")}>
         {curriculum.map((ch) => {
+          const isNow = activeChapter.id === ch.id;
           const chDone = ch.lessons.filter((l) => byId.get(l.id)?.done).length;
+          return (
+            <button
+              key={ch.id}
+              type="button"
+              className={
+                `atlas-jump-chip is-c${ch.track}` +
+                (isNow ? " is-active" : chDone === ch.lessons.length ? " is-done" : "")
+              }
+              onClick={() => jumpToChapter(ch.id)}
+            >
+              <b>{Number(ch.code)}</b>
+              <span>{L(...ch.title)}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="atlas-chapters">
+        {curriculum.map((ch, chIdx) => {
+          const chDone = ch.lessons.filter((l) => byId.get(l.id)?.done).length;
+          const flipped = chIdx % 2 === 1;
           return (
             <section
               key={ch.id}
-              className={"path-chapter is-t" + ch.track}
+              id={"atlas-" + ch.id}
+              className={
+                `atlas-spread is-ch-${chIdx}` + (flipped ? " is-flipped" : "")
+              }
             >
-              <div className="path-chapter-head">
-                <div className="path-chapter-left">
-                  <span className="path-ch-code">{Number(ch.code)}</span>
-                  <div>
-                    <h3>{L(...ch.title)}</h3>
-                    <p>{L(...ch.desc)}</p>
-                  </div>
-                </div>
-                {chDone > 0 && (
-                  <span className="path-ch-stat">
-                    {chDone} of {ch.lessons.length}
+              <aside className="atlas-poster">
+                <div className="atlas-poster-top">
+                  <span className="atlas-ch-badge">
+                    {L("Chapter", "अध्याय", "Chapter")} {Number(ch.code)}
                   </span>
-                )}
-              </div>
+                  {chDone > 0 && (
+                    <span className="atlas-ch-count">
+                      {chDone} of {ch.lessons.length}
+                    </span>
+                  )}
+                </div>
+                <div className="atlas-poster-canvas">
+                  <ChapterPosterArt chapterIdx={chIdx} />
+                </div>
+                <div className="atlas-poster-copy">
+                  <h3>{L(...ch.title)}</h3>
+                  <p>{L(...ch.desc)}</p>
+                </div>
+              </aside>
 
-              <div className="path-nodes">
-                {ch.lessons.map((lesson) => {
+              <div className="atlas-trail">
+                {ch.lessons.map((lesson, idx) => {
                   const st = byId.get(lesson.id)!;
+                  const nextSt = ch.lessons[idx + 1]
+                    ? byId.get(ch.lessons[idx + 1].id)
+                    : null;
+                  const isPipe = lesson.mode === 1;
                   const stateCls = st.done
                     ? "is-done"
                     : st.isCurrent
                       ? "is-current"
-                      : !st.unlocked
-                        ? "is-locked"
-                        : "";
+                      : "";
                   const tagText = st.done
                     ? L("Done", "पूर्ण", "Done")
                     : st.isCurrent
                       ? ps.completedCount === 0
                         ? L("Start here", "यहाँ से शुरू", "Start here")
-                        : L("Next", "अगला", "Next")
-                      : lesson.mode === 1
+                        : L("Up next", "अगला", "Up next")
+                      : isPipe
                         ? "Pipeline"
                         : "";
                   return (
-                    <button
+                    <div
                       key={lesson.id}
-                      type="button"
-                      className={"path-node " + stateCls}
-                      onClick={() => startLesson(lesson)}
+                      className={
+                        "atlas-stop-row" +
+                        (idx % 2 === 1 ? " is-offset" : "")
+                      }
                     >
-                      <div className="path-node-top">
-                        <span className="path-node-badge">
-                          {st.done ? <Check /> : lesson.stepIdx + 1}
+                      <div className="atlas-rail-col" aria-hidden="true">
+                        <span className={"atlas-rail-node " + stateCls + (isPipe ? " is-pipe" : "")}>
+                          {st.done ? <Check /> : idx + 1}
                         </span>
-                        {tagText && <span className="path-node-tag">{tagText}</span>}
+                        {nextSt && (
+                          <span
+                            className={
+                              "atlas-rail-stem" + (st.done ? " is-done" : "")
+                            }
+                          />
+                        )}
                       </div>
-                      <div>
-                        <strong>{L(...lesson.title)}</strong>
-                        <small>{L(...lesson.sub)}</small>
-                      </div>
-                      <div className="path-node-foot">
-                        <span>
-                          {st.total}{" "}
-                          {lesson.mode === 1
-                            ? st.total === 1
-                              ? "pipeline"
-                              : "pipelines"
-                            : st.total === 1
-                              ? "question"
-                              : "questions"}
-                        </span>
-                        <span className="path-node-pips" aria-hidden="true">
-                          {Array.from({ length: Math.min(6, st.total) }, (_, k) => (
-                            <i
-                              key={k}
-                              className={k < st.passed ? "is-hit" : ""}
-                            />
-                          ))}
-                        </span>
-                      </div>
-                    </button>
+
+                      <button
+                        type="button"
+                        className={
+                          "atlas-stop-card " +
+                          stateCls +
+                          (isPipe ? " is-pipe" : "")
+                        }
+                        onClick={() => startLesson(lesson)}
+                      >
+                        <div className="atlas-stop-head">
+                          <strong>{L(...lesson.title)}</strong>
+                          {tagText && (
+                            <span className="atlas-stop-tag">{tagText}</span>
+                          )}
+                        </div>
+                        <p>{L(...lesson.sub)}</p>
+                        <div className="atlas-stop-foot">
+                          <span>
+                            {st.total}{" "}
+                            {isPipe
+                              ? st.total === 1
+                                ? "pipeline"
+                                : "pipelines"
+                              : st.total === 1
+                                ? "question"
+                                : "questions"}
+                          </span>
+                          <span className="path-node-pips" aria-hidden="true">
+                            {Array.from({ length: Math.min(6, st.total) }, (_, k) => (
+                              <i
+                                key={k}
+                                className={k < st.passed ? "is-hit" : ""}
+                              />
+                            ))}
+                          </span>
+                          <ArrowRight className="atlas-stop-arrow" />
+                        </div>
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -6625,7 +6708,7 @@ window.addEventListener(
     if (
       !btn.classList.contains("learn-hint-btn") &&
       btn.matches(
-        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec",
+        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .atlas-stop-card, .atlas-jump-chip, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec",
       )
     ) {
       playSfx("tap", { muted: p.mute });

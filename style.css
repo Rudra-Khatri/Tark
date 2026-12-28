@@ -9694,80 +9694,132 @@ html.dark[data-sw-reading] .learn-claim-box small.sw-cue-active {
   color: var(--ink);
 }
 
-/* Full Path Screen */
-.path-hero {
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 24px;
-  padding: 28px 32px;
-  border-radius: 24px;
-  color: #ffffff;
-  background: linear-gradient(135deg, #0b5a3f 0%, #118058 58%, #083d2a 100%);
-  margin-bottom: 24px;
+/* =========================================================
+   THE TARK ATLAS — Elevation Hero & Exhibition Chapter Spreads
+   ========================================================= */
+.atlas-wrap {
+  max-width: 1080px;
 }
 
-.path-hero-kicker {
-  display: block;
-  font-size: 13px;
-  font-weight: 550;
-  color: rgba(255, 255, 255, 0.8);
-  margin-bottom: 4px;
-}
-
-.path-hero-copy h2 {
-  margin: 0 0 6px;
-  font-family: var(--font-serif);
-  font-size: clamp(26px, 2.6vw, 32px);
-  font-weight: 420;
-  letter-spacing: -0.02em;
-  color: #ffffff;
-}
-
-.path-hero-copy p {
-  margin: 0;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.84);
-}
-
-.path-hero-bars {
+.atlas-head {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  margin-top: 14px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
   flex-wrap: wrap;
 }
 
-.path-hero-bar {
+.atlas-dial-pill {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 170px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 8px 10px;
+  border-radius: 9999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
-.path-hero-bar span {
-  font-size: 12.5px;
-  font-weight: 520;
+.atlas-dial-pill svg {
+  flex: none;
+  display: block;
+}
+
+.atlas-dial-track {
+  fill: none;
+  stroke: var(--stone-hover);
+  stroke-width: 5;
+}
+
+.atlas-dial-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 32px 32px;
+  transition: stroke-dashoffset 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.atlas-dial-text {
+  fill: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+}
+
+.atlas-dial-pill strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.atlas-dial-pill span {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.25;
+}
+
+/* Split Atlas Elevation Hero */
+.atlas-hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: 28px;
+  padding: 30px 32px;
+  border-radius: 26px;
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 86% 24%, rgba(255, 224, 158, 0.14), transparent 44%),
+    linear-gradient(132deg, #094f37 0%, #0f7651 54%, #103b4a 100%);
+  margin-bottom: 18px;
+}
+
+.atlas-hero-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.atlas-hero-kicker {
+  font-size: 13px;
+  font-weight: 560;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 6px;
+}
+
+.atlas-hero-left h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 420;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.atlas-hero-left p {
+  margin: 0 0 20px;
+  max-width: 38ch;
+  font-size: 14.5px;
+  line-height: 1.5;
   color: rgba(255, 255, 255, 0.84);
 }
 
-.path-hero-bar > div {
-  height: 6px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.22);
-  overflow: hidden;
+.atlas-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
 }
 
-.path-hero-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 9999px;
-  background: #ffffff;
-}
-
-.path-hero-btn {
+.atlas-hero-btn {
   background: #ffffff !important;
   border-color: #ffffff !important;
   color: #0b412e !important;
@@ -9775,218 +9827,524 @@ html.dark[data-sw-reading] .learn-claim-box small.sw-cue-active {
   white-space: nowrap;
 }
 
-.path-hero-btn:hover:enabled {
+.atlas-hero-btn:hover:enabled {
   background: #eaf7f1 !important;
   color: #083022 !important;
 }
 
-.path-chapters {
+.atlas-today-meter {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 5px;
+  min-width: 120px;
 }
 
-.path-chapter {
-  border-radius: 22px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+.atlas-today-meter span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.atlas-today-meter > div {
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.22);
   overflow: hidden;
 }
 
-.path-chapter-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px;
-  color: #ffffff;
-  background: linear-gradient(135deg, #0c6244 0%, #148b60 100%);
-}
-
-.path-chapter.is-t1 .path-chapter-head {
-  background: linear-gradient(135deg, #1d4a57 0%, #2d6f82 100%);
-}
-
-.path-chapter.is-t2 .path-chapter-head {
-  background: linear-gradient(135deg, #9d3e1a 0%, #c85c2e 100%);
-}
-
-.path-chapter-left {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-}
-
-.path-ch-code {
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 460;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  flex: none;
-}
-
-.path-chapter-left h3 {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 22px;
-  font-weight: 440;
-  color: #ffffff;
-  line-height: 1.15;
-}
-
-.path-chapter-left p {
-  margin: 3px 0 0;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.84);
-}
-
-.path-ch-stat {
-  font-size: 12.5px;
-  font-weight: 560;
-  padding: 5px 12px;
+.atlas-today-meter i {
+  display: block;
+  height: 100%;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  white-space: nowrap;
-  flex: none;
+  background: #ffe09e;
 }
 
-.path-nodes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 12px;
-  padding: 20px 22px 22px;
+.atlas-elev-wrap {
+  width: 100%;
+  padding: 6px 4px 0;
 }
 
-.path-node {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--stone);
-  text-align: left;
-  transition:
-    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 150ms ease,
-    background-color 150ms ease;
+.atlas-elev-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
 }
 
-.path-node:hover:enabled {
-  transform: translate3d(0, -1px, 0);
-  background: var(--surface);
-  border-color: var(--line-strong);
+.atlas-station {
+  cursor: pointer;
 }
 
-.path-node.is-current {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+.atlas-station circle {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
-.path-node.is-done {
-  border-color: color-mix(in srgb, var(--good) 32%, var(--line));
+.atlas-station:hover circle {
+  transform: scale(1.22);
 }
 
-.path-node.is-locked {
-  opacity: 0.78;
+.atlas-station-pulse {
+  animation: atlasPulse 2.4s ease-in-out infinite;
 }
 
-.path-node-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+@keyframes atlasPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.28;
+    transform: scale(1.24);
+  }
 }
 
-.path-node-badge {
-  width: 28px;
-  height: 28px;
-  border-radius: 9999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12.5px;
+.atlas-station-num {
+  fill: rgba(255, 255, 255, 0.9);
+  font-family: var(--font-sans);
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.atlas-station.is-now .atlas-station-num {
+  fill: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.atlas-elev-cap {
+  fill: rgba(255, 255, 255, 0.56);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+/* Quick Chapter Jump Strip */
+.atlas-jump-rail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  margin-bottom: 24px;
+  scrollbar-width: none;
+}
+
+.atlas-jump-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.atlas-jump-chip {
+  flex: none;
+  min-height: 36px;
+  padding: 0 13px 0 7px;
+  gap: 8px;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
   background: var(--surface);
-  border: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 520;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.atlas-jump-chip b {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 650;
+  background: var(--stone-hover);
   color: var(--ink-2);
 }
 
-.path-node.is-current .path-node-badge {
-  background: var(--accent);
+.atlas-jump-chip:hover:enabled {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.atlas-jump-chip.is-active {
   border-color: var(--accent);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.atlas-jump-chip.is-active b {
+  background: var(--accent);
   color: #ffffff;
 }
 
-.path-node.is-done .path-node-badge {
+.atlas-jump-chip.is-done b {
+  background: var(--good);
+  color: #ffffff;
+}
+
+/* 7 Alternating Exhibition Chapter Spreads */
+.atlas-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.atlas-spread {
+  --ch-accent: #118058;
+  --ch-bg: linear-gradient(158deg, #0b5a3f 0%, #148b60 100%);
+  display: grid;
+  grid-template-columns: minmax(270px, 0.84fr) minmax(0, 1.38fr);
+  gap: 0;
+  border-radius: 26px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+  scroll-margin-top: 24px;
+}
+
+.atlas-spread.is-flipped {
+  grid-template-columns: minmax(0, 1.38fr) minmax(270px, 0.84fr);
+}
+
+.atlas-spread.is-flipped .atlas-poster {
+  order: 2;
+}
+
+.atlas-spread.is-flipped .atlas-trail {
+  order: 1;
+}
+
+/* Unique rich architectural color field for every single chapter */
+.atlas-spread.is-ch-0 {
+  --ch-accent: #118058;
+  --ch-bg: linear-gradient(158deg, #094f37 0%, #148a5f 100%);
+}
+.atlas-spread.is-ch-1 {
+  --ch-accent: #1c7862;
+  --ch-bg: linear-gradient(158deg, #10493e 0%, #217a64 100%);
+}
+.atlas-spread.is-ch-2 {
+  --ch-accent: #1d6d77;
+  --ch-bg: linear-gradient(158deg, #103e45 0%, #1f6f79 100%);
+}
+.atlas-spread.is-ch-3 {
+  --ch-accent: #2d6f82;
+  --ch-bg: linear-gradient(158deg, #163b4c 0%, #296b80 100%);
+}
+.atlas-spread.is-ch-4 {
+  --ch-accent: #445a82;
+  --ch-bg: linear-gradient(158deg, #1e2a42 0%, #3d5278 100%);
+}
+.atlas-spread.is-ch-5 {
+  --ch-accent: #c85c2e;
+  --ch-bg: linear-gradient(158deg, #7d2e13 0%, #c6582a 100%);
+}
+.atlas-spread.is-ch-6 {
+  --ch-accent: #b5801e;
+  --ch-bg: linear-gradient(158deg, #5e3d0a 0%, #a87518 100%);
+}
+
+.atlas-poster {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 24px 26px;
+  color: #ffffff;
+  background: var(--ch-bg);
+}
+
+.atlas-poster-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.atlas-ch-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.atlas-ch-count {
+  font-size: 12px;
+  font-weight: 560;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.atlas-poster-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.atlas-art-svg {
+  width: 100%;
+  max-width: 268px;
+  height: auto;
+  display: block;
+}
+
+.atlas-poster-copy h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 420;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.atlas-poster-copy p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+/* Winding Constellation Trail of Lessons */
+.atlas-trail {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px 28px;
+  gap: 12px;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--ch-accent) 4%, transparent), transparent 72%),
+    var(--surface);
+}
+
+.atlas-stop-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  transition: padding 180ms ease;
+}
+
+.atlas-stop-row.is-offset {
+  padding-left: 26px;
+}
+
+.atlas-rail-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.atlas-rail-node {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  flex: none;
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  background: var(--stone);
+  border: 1.5px solid var(--line-strong);
+  color: var(--ink-2);
+}
+
+.atlas-rail-node.is-pipe {
+  border-radius: 9px;
+  border-color: color-mix(in srgb, #c85c2e 45%, var(--line-strong));
+}
+
+.atlas-rail-node.is-current {
+  background: var(--ch-accent);
+  border-color: var(--ch-accent);
+  color: #ffffff;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ch-accent) 20%, transparent);
+}
+
+.atlas-rail-node.is-done {
   background: var(--good);
   border-color: var(--good);
   color: #ffffff;
 }
 
-.path-node-badge svg {
+.atlas-rail-node svg {
   width: 14px;
   height: 14px;
 }
 
-.path-node-tag {
-  font-size: 11.5px;
-  font-weight: 560;
-  padding: 2px 9px;
-  border-radius: 9999px;
-  background: var(--surface);
+.atlas-rail-stem {
+  flex: 1;
+  width: 2px;
+  min-height: 20px;
+  margin-top: 4px;
+  margin-bottom: -24px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.atlas-rail-stem.is-done {
+  background: var(--good);
+}
+
+.atlas-stop-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 14px 18px;
+  border-radius: 16px;
   border: 1px solid var(--line);
-  color: var(--ink-2);
+  background: var(--stone);
+  text-align: left;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 
-.path-node.is-current .path-node-tag {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
+.atlas-stop-card:hover:enabled {
+  transform: translate3d(3px, -1px, 0);
+  background: var(--surface);
+  border-color: var(--line-strong);
 }
 
-.path-node.is-done .path-node-tag {
-  color: var(--good);
-  border-color: color-mix(in srgb, var(--good) 35%, var(--line));
+.atlas-stop-card.is-current {
+  border-color: var(--ch-accent);
+  background: color-mix(in srgb, var(--ch-accent) 8%, var(--surface));
 }
 
-.path-node strong {
-  display: block;
-  font-size: 15px;
-  font-weight: 580;
+.atlas-stop-card.is-done {
+  border-color: color-mix(in srgb, var(--good) 32%, var(--line));
+}
+
+.atlas-stop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.atlas-stop-head strong {
+  font-size: 15.5px;
+  font-weight: 590;
   color: var(--ink);
   line-height: 1.25;
 }
 
-.path-node small {
-  display: block;
-  margin-top: 3px;
+.atlas-stop-tag {
+  font-size: 11.5px;
+  font-weight: 580;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.atlas-stop-card.is-current .atlas-stop-tag {
+  background: var(--ch-accent);
+  border-color: var(--ch-accent);
+  color: #ffffff;
+}
+
+.atlas-stop-card.is-done .atlas-stop-tag {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 35%, var(--line));
+}
+
+.atlas-stop-card.is-pipe .atlas-stop-tag {
+  color: #d97647;
+  border-color: color-mix(in srgb, #c85c2e 38%, var(--line));
+}
+
+.atlas-stop-card p {
+  margin: 0;
   font-size: 13px;
   color: var(--ink-2);
   line-height: 1.38;
 }
 
-.path-node-foot {
+.atlas-stop-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
+  gap: 12px;
+  margin-top: 6px;
   font-size: 12px;
   color: var(--ink-3);
+}
+
+.atlas-stop-arrow {
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+  color: var(--ink-3);
+  transition: transform 150ms ease, color 150ms ease;
+}
+
+.atlas-stop-card:hover:enabled .atlas-stop-arrow,
+.atlas-stop-card.is-current .atlas-stop-arrow {
+  transform: translateX(3px);
+  color: var(--ch-accent);
+}
+
+@media (max-width: 960px) {
+  .atlas-hero {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
+
+  .atlas-spread,
+  .atlas-spread.is-flipped {
+    grid-template-columns: 1fr;
+  }
+
+  .atlas-spread.is-flipped .atlas-poster {
+    order: 1;
+  }
+
+  .atlas-spread.is-flipped .atlas-trail {
+    order: 2;
+  }
+
+  .atlas-poster-canvas {
+    padding: 0;
+  }
+
+  .atlas-art-svg {
+    max-width: 220px;
+  }
+
+  .atlas-stop-row.is-offset {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .atlas-trail {
+    padding: 18px 16px;
+  }
+
+  .atlas-stop-card {
+    padding: 12px 14px;
+  }
+
+  .atlas-head {
+    align-items: flex-start;
+  }
 }
 
 .path-node-pips {
