@@ -2132,19 +2132,47 @@ function game() {
             "Pehla galat step chuno.",
           )
         : claim();
+  const ti = q.t >= 0 ? (q.t < 8 ? 0 : q.t < 12 ? 1 : 2) : p.subject;
+  const segCount = Math.max(1, g.total);
+  const segDone = results.length;
+  const submitDisabled =
+    recording ||
+    conf < 0 ||
+    (!teaching && choice < 0) ||
+    (!trust && !g.input.trim());
+
   return (
-    <div className="narrow">
-      <div className="between">
-        <small>
-          {kind} · {modeLabel(m)}
-        </small>
-        <code>
-          {results.length + 1} / {g.total}
+    <div className={"studio-wrap studio-reveal is-mode-" + m} key={"game-" + results.length + "-" + q.id}>
+      <div className="learn-topbar">
+        <div className="learn-topbar-left">
+          <ModeEmblem mode={m} size={22} />
+          <span className="learn-kind">{kind}</span>
+          <span className="desk-fig-rule" aria-hidden="true" />
+          <span className="learn-mode-name">{modeLabel(m)}</span>
+        </div>
+        <div
+          className="learn-segments"
+          role="progressbar"
+          aria-valuenow={segDone + 1}
+          aria-valuemin={1}
+          aria-valuemax={segCount}
+        >
+          {Array.from({ length: segCount }, (_, i) => (
+            <i
+              key={i}
+              className={
+                i < segDone ? "is-done" : i === segDone ? "is-now" : ""
+              }
+            />
+          ))}
+        </div>
+        <code className="learn-counter">
+          {segDone + 1} / {segCount}
         </code>
       </div>
-      <progress value={results.length + 1} max={g.total} />
+
       {memory && !teaching && (
-        <div className="callout">
+        <div className="learn-memory-banner">
           <Brain />
           <span>
             <strong>{L("You taught Tark", "आपने सिखाया", "Tumne sikhaya")}:</strong>{" "}
@@ -2159,234 +2187,320 @@ function game() {
           </span>
         </div>
       )}
-      <div className="surface-panel">
-        <div className="between">
-          <small>
-            {topicOf(q)} · {levels[q.d]}
-          </small>
-          {listen(
-            q.steps
-              ? q.ask +
-                  ". " +
-                  q.steps
-                    .map((s: string, i: number) => `Step ${i + 1}: ${s}`)
-                    .join(". ")
-              : q.ask + ". " + prompt,
-          )}
-        </div>
-        {(q.page || kind === "AI variation") && (
-          <div className="callout">
-            <span>
-              AI-generated wording — verify against{" "}
-              {q.page || "the reference after answering"}.
-            </span>
-          </div>
-        )}
-        <div className="prompt-head">
-          <Tark
-            mood={
-              recording
-                ? "listening"
-                : playing
-                  ? "speaking"
-                  : busy
-                    ? "thinking"
-                    : "confused"
-            }
-          />
-          <div>
-            <h2>{formula(title)}</h2>
-            <h3>
-              {teaching && !first ? q.ask + " — " : ""}
-              {formula(prompt)}
-            </h3>
-          </div>
-        </div>
-        {m === 1
-          ? q.steps.map((s: string, i: number) => (
-              <button
-                key={s + i}
-                onClick={() => {
-                  g.choice = i;
-                  render();
-                }}
-                className={"step-btn" + (choice === i ? " active" : "")}
-              >
-                <code>0{i + 1}</code>
-                <span>{formula(s)}</span>
-              </button>
-            ))
-          : !teaching &&
-            chips(
-              [
-                <>
-                  <X />
-                  {L("Doubt", "गलत", "Galat")}
-                </>,
-                <>
-                  <Check />
-                  {L("Trust", "सही", "Sahi")}
-                </>,
-              ],
-              choice,
-              (i) => (g.choice = i),
-            )}
-        {hs.map((s: string, i: number) => (
-          <div className="callout" key={i}>
-            <Lightbulb />
-            <span>
-              Hint {i + 1}: {s}
-            </span>
-          </div>
-        ))}
-        {!trust && (
-          <>
-            <div className="between field-heading">
-              <h4>
-                {first
-                  ? "Follow-up"
-                  : L("Your reasoning", "आपका तर्क", "Apni reasoning")}
-              </h4>
-              <button
-                className="ghost-btn"
-                disabled={recording || hs.length === 3 || review}
-                onClick={hint}
-              >
-                <Lightbulb /> {L("Hint", "संकेत", "Hint")} {hs.length}/3
-              </button>
-            </div>
-            {first && <p>{first}</p>}
-            <textarea
-              aria-label="Your reasoning"
-              maxLength={1400}
-              value={g.input}
-              readOnly={review}
-              onChange={(e) => {
-                g.input = e.target.value;
-                render();
-              }}
-              placeholder={L(
-                "Explain in English, Hindi or Hinglish…",
-                "अपना जवाब समझाएँ…",
-                "Apna answer samjhao…",
-              )}
-            />
-            {live() ? (
-              <button disabled={review} onClick={record}>
-                {recording ? (
-                  <>
-                    <Square />
-                    Stop
-                    <span className="wave">
-                      {Array.from({ length: 12 }, (_, i) => (
-                        <i
-                          key={i}
-                          style={{ animationDelay: -i * 0.14 + "s" }}
-                        />
-                      ))}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Mic />
-                    {g.recorded
-                      ? "Record again"
-                      : L("Speak answer", "बोलें", "Bol kar batao")}
-                  </>
-                )}
-              </button>
-            ) : (
-              <small>Voice input is currently unavailable.</small>
-            )}
-          </>
-        )}
-        {review ? (
-          <div className="ruled-block" style={{ marginTop: 20 }}>
-            <div className="callout">
-              <span>
-                <strong>
-                  {L("Self-review", "खुद जाँचें", "Khud check karo")}
-                </strong>{" "}
-                · {q.right} — {q.why}
+
+      <div className={"learn-grid" + (trust ? " is-trust" : "")}>
+        <section className="learn-plate">
+          <div className="desk-plate-meta learn-plate-meta">
+            <div className="desk-fig-left">
+              <TrackEmblem track={ti} size={15} />
+              <span className="desk-fig-topic">{topicOf(q)}</span>
+              <span className="desk-fig-rule" aria-hidden="true" />
+              <span className={"desk-fig-rank is-lv" + q.d}>
+                <RankMark level={q.d} />
+                <span>{levels[q.d]}</span>
               </span>
             </div>
-            {[
-              "My reasoning explains why",
-              "My answer matches or is equivalent",
-              "I explained it clearly",
-            ].map((s, i) => (
-              <label className="check-row" key={s} htmlFor={"c" + i}>
-                <input
-                  type="checkbox"
-                  id={"c" + i}
-                  checked={g.checks[i]}
-                  onChange={() => {
-                    g.checks[i] = !g.checks[i];
-                    render();
-                  }}
+            <div className="learn-plate-tools">
+              {(recording || playing || busy) && (
+                <Tark
+                  mood={
+                    recording
+                      ? "listening"
+                      : playing
+                        ? "speaking"
+                        : "thinking"
+                  }
                 />
-                <span>{s}</span>
-              </label>
-            ))}
-            <div className="row" style={{ marginTop: 14 }}>
+              )}
+              {listen(
+                q.steps
+                  ? q.ask +
+                      ". " +
+                      q.steps
+                        .map((s: string, i: number) => `Step ${i + 1}: ${s}`)
+                        .join(". ")
+                  : q.ask + ". " + prompt,
+              )}
+            </div>
+          </div>
+
+          {(q.page || kind === "AI variation") && (
+            <div className="learn-notice">
+              AI-generated wording — verify against{" "}
+              {q.page || "the reference after answering"}.
+            </div>
+          )}
+
+          <h2 className="learn-ask">{formula(title)}</h2>
+
+          {teaching && !first ? (
+            <p className="learn-subprompt">{formula(prompt)}</p>
+          ) : m === 1 ? (
+            <>
+              <p className="learn-subprompt">{formula(prompt)}</p>
+              <div className="learn-steps" role="group" aria-label="Pipeline steps">
+                {q.steps.map((s: string, i: number) => (
+                  <button
+                    key={s + i}
+                    type="button"
+                    aria-pressed={choice === i}
+                    onClick={() => {
+                      g.choice = i;
+                      render();
+                    }}
+                    className={"learn-step-btn" + (choice === i ? " is-active" : "")}
+                  >
+                    <code>{String(i + 1).padStart(2, "0")}</code>
+                    <span>{formula(s)}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : first ? (
+            <div className="learn-claim-box is-followup">
+              <small>{L("Follow-up", "फॉलो-अप", "Follow-up")}</small>
+              <p>{formula(prompt)}</p>
+            </div>
+          ) : (
+            <div className="learn-claim-box">
+              <small>{L("Claim under review", "जाँचने वाला दावा", "Claim check karo")}</small>
+              <p>{formula(prompt)}</p>
+            </div>
+          )}
+
+          {m !== 1 && !teaching && (
+            <div className="learn-verdict-row" role="group" aria-label="Your verdict">
               <button
+                type="button"
+                aria-pressed={choice === 0}
+                className={"learn-verdict-card is-doubt" + (choice === 0 ? " is-active" : "")}
                 onClick={() => {
-                  g.review = false;
+                  g.choice = 0;
                   render();
                 }}
               >
-                Retry
+                <span className="learn-verdict-icon" aria-hidden="true">
+                  <X />
+                </span>
+                <span>
+                  <strong>{L("Doubt", "गलत", "Galat")}</strong>
+                  <small>{L("Spot a flaw", "गलती है", "Flaw hai")}</small>
+                </span>
               </button>
               <button
-                className="primary"
-                onClick={() =>
-                  finish(
-                    g.checks[0],
-                    g.checks[1],
-                    g.checks[2],
-                    "Self-reviewed • " + q.why,
-                  )
-                }
+                type="button"
+                aria-pressed={choice === 1}
+                className={"learn-verdict-card is-trust" + (choice === 1 ? " is-active" : "")}
+                onClick={() => {
+                  g.choice = 1;
+                  render();
+                }}
               >
-                {L("Save review", "सहेजें", "Save karo")}
+                <span className="learn-verdict-icon" aria-hidden="true">
+                  <Check />
+                </span>
+                <span>
+                  <strong>{L("Trust", "सही", "Sahi")}</strong>
+                  <small>{L("Reasoning holds", "तर्क सही है", "Logic sahi hai")}</small>
+                </span>
               </button>
             </div>
-          </div>
-        ) : (
-          <>
-            <h4 className="field-heading">
-              {L(
-                "How confident are you?",
-                "कितना भरोसा है?",
-                "Kitna confidence hai?",
-              )}
-            </h4>
-            {chips(
-              [
-                L("Unsure", "पक्का नहीं", "Pata nahi"),
-                L("Fairly confident", "कुछ भरोसा", "Kaafi sure"),
-                L("Very confident", "पूरा भरोसा", "Bilkul sure"),
-              ],
-              conf,
-              (i) => (g.conf = i),
-            )}
-            <button
-              className="primary wide"
-              disabled={
-                recording ||
-                conf < 0 ||
-                (!teaching && choice < 0) ||
-                (!trust && !g.input.trim())
-              }
-              onClick={submit}
-            >
-              {teaching && !first
-                ? "Ask Tark"
-                : L("Submit answer", "जवाब भेजें", "Submit karo")}
-              <ArrowRight />
-            </button>
-          </>
-        )}
+          )}
+
+          {hs.length > 0 && (
+            <div className="learn-hints">
+              {hs.map((s: string, i: number) => (
+                <div className="learn-hint-item" key={i}>
+                  <Lightbulb />
+                  <span>
+                    <strong>Hint {i + 1}:</strong> {s}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <aside className="learn-work">
+          {!trust && (
+            <div className="learn-card">
+              <div className="learn-card-head">
+                <span className="studio-kicker">
+                  {first
+                    ? L("Follow-up reply", "फॉलो-अप जवाब", "Follow-up reply")
+                    : L("Your reasoning", "आपका तर्क", "Apni reasoning")}
+                </span>
+                <button
+                  type="button"
+                  className="desk-ghost-btn learn-hint-btn"
+                  disabled={recording || hs.length === 3 || review}
+                  onClick={hint}
+                >
+                  <Lightbulb />
+                  <span>
+                    {L("Hint", "संकेत", "Hint")} {hs.length}/3
+                  </span>
+                </button>
+              </div>
+              {first && <p className="learn-prev-reply">{first}</p>}
+              <div className="learn-composer">
+                <textarea
+                  aria-label="Your reasoning"
+                  maxLength={1400}
+                  value={g.input}
+                  readOnly={review}
+                  onChange={(e) => {
+                    g.input = e.target.value;
+                    render();
+                  }}
+                  placeholder={L(
+                    "Explain why in English, Hindi, or Hinglish…",
+                    "कारण समझाएँ — हिन्दी, अंग्रेज़ी या Hinglish में…",
+                    "Reason samjhao — English, Hindi ya Hinglish mein…",
+                  )}
+                />
+                <div className="learn-composer-bar">
+                  {live() ? (
+                    <button
+                      type="button"
+                      className={"learn-mic-btn" + (recording ? " is-rec" : "")}
+                      disabled={review}
+                      onClick={record}
+                    >
+                      {recording ? (
+                        <>
+                          <Square />
+                          <span>Stop</span>
+                          <span className="wave">
+                            {Array.from({ length: 12 }, (_, i) => (
+                              <i
+                                key={i}
+                                style={{ animationDelay: -i * 0.14 + "s" }}
+                              />
+                            ))}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Mic />
+                          <span>
+                            {g.recorded
+                              ? L("Record again", "फिर बोलें", "Phir bolo")
+                              : L("Speak answer", "बोलें", "Bol kar batao")}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <small className="learn-mic-off">Voice unavailable</small>
+                  )}
+                  <span className="learn-char-count">{g.input.length}/1400</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {review ? (
+            <div className="learn-card">
+              <div className="learn-ref-note">
+                <strong>{L("Self-review", "खुद जाँचें", "Khud check karo")}</strong>
+                <p>
+                  {q.right} — {q.why}
+                </p>
+              </div>
+              <div className="learn-check-list">
+                {[
+                  "My reasoning explains why",
+                  "My answer matches or is equivalent",
+                  "I explained it clearly",
+                ].map((s, i) => (
+                  <label className="learn-check-item" key={s} htmlFor={"c" + i}>
+                    <input
+                      type="checkbox"
+                      id={"c" + i}
+                      checked={g.checks[i]}
+                      onChange={() => {
+                        g.checks[i] = !g.checks[i];
+                        render();
+                      }}
+                    />
+                    <span>{s}</span>
+                  </label>
+                ))}
+              </div>
+              <div className="learn-review-actions">
+                <button
+                  type="button"
+                  className="pill-sec"
+                  onClick={() => {
+                    g.review = false;
+                    render();
+                  }}
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  className="pill-pri"
+                  onClick={() =>
+                    finish(
+                      g.checks[0],
+                      g.checks[1],
+                      g.checks[2],
+                      "Self-reviewed • " + q.why,
+                    )
+                  }
+                >
+                  {L("Save review", "सहेजें", "Save karo")}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="learn-card">
+              <span className="studio-kicker">
+                {L("How confident are you?", "कितना भरोसा है?", "Kitna confidence hai?")}
+              </span>
+              <div className="learn-conf-row" role="group" aria-label="Confidence">
+                {[
+                  L("Unsure", "पक्का नहीं", "Pata nahi"),
+                  L("Fairly sure", "कुछ भरोसा", "Kaafi sure"),
+                  L("Very sure", "पूरा भरोसा", "Bilkul sure"),
+                ].map((label, i) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={conf === i}
+                    className={"learn-conf-btn" + (conf === i ? " is-active" : "")}
+                    onClick={() => {
+                      g.conf = i;
+                      render();
+                    }}
+                  >
+                    <span className={"conf-bars lv-" + i} aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="learn-submit"
+                disabled={submitDisabled}
+                onClick={submit}
+              >
+                <span>
+                  {teaching && !first
+                    ? "Ask Tark"
+                    : L("Submit answer", "जवाब भेजें", "Submit karo")}
+                </span>
+                <ArrowRight />
+              </button>
+            </div>
+          )}
+        </aside>
       </div>
     </div>
   );
@@ -2456,168 +2570,229 @@ function friendly(x: any) {
 function result() {
   const { q, m, results: rs, correct } = g;
   const x = rs.at(-1);
+  const segCount = Math.max(1, g.total);
+  const scoreMax = (i: number) => (m === 3 ? 100 : [30, 35, 25, 10][i]);
+  const scoreLabel = (i: number) =>
+    [
+      m === 2 ? "Concept" : m === 3 ? "Verdict" : "Detection",
+      "Reasoning",
+      "Answer",
+      "Clarity",
+    ][i];
+
   return (
-    <div className="narrow">
-      <div className="surface-panel">
-        <div className="prompt-head">
-          <Tark mood={x.ok ? "celebrating" : "learning"} />
-          <div>
-            <small>
-              +{x.score} XP · {q.kind}
-            </small>
-            <h2>
-              {x.ok
-                ? correct
-                  ? L("Well reasoned", "सही तर्क", "Sahi logic")
-                  : L("You taught Tark", "तर्क ने सीख लिया", "Tark seekh gaya")
-                : L("Revisit this one", "फिर से समझें", "Dobara dekho")}
-            </h2>
-          </div>
+    <div className={"studio-wrap studio-reveal is-mode-" + m} key={"res-" + rs.length}>
+      <div className="learn-topbar">
+        <div className="learn-topbar-left">
+          <ModeEmblem mode={m} size={22} />
+          <span className="learn-kind">{g.kind}</span>
+          <span className="desk-fig-rule" aria-hidden="true" />
+          <span className="learn-mode-name">{modeLabel(m)}</span>
         </div>
-        {m !== 2 && !correct && (
-          <div className="bad">
-            <X />
-            <span>
-              {q.steps ? "Step " + (q.bad + 1) + " — " : ""}
-              {q.wrong}
-            </span>
-          </div>
-        )}
-        {(q.fix || [q.right]).map((s: string, i: number) => (
-          <div className="good" key={i}>
-            <Check />
-            <span>{formula(s)}</span>
-          </div>
-        ))}
-        <div className="takeaway">
-          <small>
-            {x.text.startsWith("Sarvam • ")
-              ? "Tark · Sarvam AI"
-              : x.text.split(" • ")[0]}
-          </small>
-          {friendly(x) && <h3>{friendly(x)}</h3>}
-          <p>{q.why}</p>
-          {listen([q.right, q.why, friendly(x)].filter(Boolean).join(". "))}
-        </div>
-        {q.alternatives?.length > 1 && !q.page && (
-          <details>
-            <summary>Equivalent answers</summary>
-            <p>{q.alternatives.join(" · ")}</p>
-          </details>
-        )}
-        {q.page && (
-          <div className="callout">
-            <span>
-              Check against {q.page} — AI-generated, verify with your notes.
-            </span>
-          </div>
-        )}
-        {x.response && (
-          <details>
-            <summary>
-              {L("Your explanation", "आपका जवाब", "Tumhara answer")}
-            </summary>
-            <p>{x.response}</p>
-          </details>
-        )}
-        <div className="metrics">
-          {x.parts.map((n: number, i: number) => (
-            <div key={i}>
-              <b>
-                {n}/{m === 3 ? 100 : [30, 35, 25, 10][i]}
-              </b>
-              <label>
-                {
-                  [
-                    m === 2 ? "Concept" : m === 3 ? "Verdict" : "Detection",
-                    "Reasoning",
-                    "Answer",
-                    "Clarity",
-                  ][i]
-                }
-              </label>
-            </div>
+        <div
+          className="learn-segments"
+          role="progressbar"
+          aria-valuenow={rs.length}
+          aria-valuemin={1}
+          aria-valuemax={segCount}
+        >
+          {Array.from({ length: segCount }, (_, i) => (
+            <i key={i} className={i < rs.length ? "is-done" : ""} />
           ))}
         </div>
-        {live() && (
-          <details>
-            <summary>
-              {L(
-                "Explain differently",
-                "दूसरे तरीके से समझाएँ",
-                "Alag tarah se samjhao",
+        <code className="learn-counter">
+          {rs.length} / {segCount}
+        </code>
+      </div>
+
+      <div className="learn-grid">
+        <section className="res-verdict-card">
+          <div className={"res-hero-band" + (x.ok ? " is-good" : " is-bad")}>
+            <div className="res-hero-left">
+              <Tark mood={x.ok ? "celebrating" : "learning"} />
+              <div>
+                <span className="res-xp-line">
+                  +{x.score} XP · {q.kind}
+                </span>
+                <h2>
+                  {x.ok
+                    ? correct
+                      ? L("Well reasoned", "सही तर्क", "Sahi logic")
+                      : L("You taught Tark", "तर्क ने सीख लिया", "Tark seekh gaya")
+                    : L("Revisit this one", "फिर से समझें", "Dobara dekho")}
+                </h2>
+              </div>
+            </div>
+          </div>
+
+          <div className="res-verdict-body">
+            <div className="nb-compare">
+              {m !== 2 && !correct && (
+                <div className="nb-comp-row is-bad">
+                  <small>
+                    <X /> {q.steps ? "Faulty step " + (q.bad + 1) : L("Flawed claim", "गलत दावा", "Galat claim")}
+                  </small>
+                  <p className="res-strike">{q.wrong}</p>
+                </div>
               )}
-            </summary>
-            <div className="row">
-              {[
-                "Simpler",
-                "Memory trick",
-                "Real-life example",
-                "Hindi",
-                "Visual diagram",
-                "Step by step",
-              ].map((style) => (
-                <button
-                  key={style}
-                  aria-pressed={style === g.extraStyle}
-                  className={style === g.extraStyle ? "active" : ""}
-                  onClick={() => {
-                    stop();
-                    wait("Explaining…", async () => {
-                      const lang = style === "Hindi" ? "हिन्दी" : langs[p.lang];
-                      const key = style + lang;
-                      g.versions[key] ??=
-                        demoExample(q, style) ||
-                        (
-                          await ai(
-                            "explain",
-                            {
-                              style,
-                              q,
-                              task: "Give ONLY the selected style. Use a maximum of three short lines. Skip every other style.",
-                            },
-                            lang,
-                          )
-                        ).text;
-                      g.extraStyle = style;
-                      g.extra = g.versions[key];
-                    });
-                  }}
-                >
-                  {style}
-                </button>
+              {(q.fix || [q.right]).map((s: string, i: number) => (
+                <div className="nb-comp-row is-ref" key={i}>
+                  <small>
+                    <Check /> {L("Reference", "सही संदर्भ", "Reference")}
+                  </small>
+                  <p>{formula(s)}</p>
+                </div>
               ))}
             </div>
-            {g.extra && (
-              <div className="takeaway" aria-live="polite">
-                <small>{g.extraStyle}</small>
-                <p
-                  className={g.extraStyle === "Visual diagram" ? "diagram" : ""}
-                >
-                  {g.extra}
-                </p>
-                {listen(
-                  g.extra,
-                  "alternative",
-                  g.extraStyle === "Hindi" || !!p.lang,
-                )}
+
+            <div className="res-takeaway">
+              <div className="res-takeaway-head">
+                <span className="studio-kicker">
+                  {x.text.startsWith("Sarvam • ")
+                    ? "Tark · Sarvam AI"
+                    : x.text.split(" • ")[0]}
+                </span>
+                {listen([q.right, q.why, friendly(x)].filter(Boolean).join(". "))}
+              </div>
+              {friendly(x) && <h3>{friendly(x)}</h3>}
+              <p>{q.why}</p>
+            </div>
+
+            {q.alternatives?.length > 1 && !q.page && (
+              <details className="res-details">
+                <summary>Equivalent answers</summary>
+                <p>{q.alternatives.join(" · ")}</p>
+              </details>
+            )}
+            {q.page && (
+              <div className="learn-notice" style={{ marginTop: 14 }}>
+                Check against {q.page} — AI-generated, verify with your notes.
               </div>
             )}
-          </details>
-        )}
-        <div className="between" style={{ marginTop: 22 }}>
-          {m !== 3 && (
-            <button onClick={dispute}>
-              {L("Challenge evaluation", "फिर से जाँचें", "Dobara check karo")}
-            </button>
+            {x.response && (
+              <details className="res-details">
+                <summary>
+                  {L("Your explanation", "आपका जवाब", "Tumhara answer")}
+                </summary>
+                <p>{x.response}</p>
+              </details>
+            )}
+          </div>
+        </section>
+
+        <aside className="learn-work">
+          <div className="learn-card">
+            <span className="studio-kicker">
+              {L("Score breakdown", "स्कोर विवरण", "Score breakdown")}
+            </span>
+            <div className="res-bars">
+              {x.parts.map((n: number, i: number) => {
+                const max = scoreMax(i);
+                const pct = Math.max(0, Math.min(100, Math.round((n / max) * 100)));
+                return (
+                  <div className="res-bar-item" key={i}>
+                    <div className="res-bar-top">
+                      <span>{scoreLabel(i)}</span>
+                      <b>
+                        {n}/{max}
+                      </b>
+                    </div>
+                    <div className="res-bar-track">
+                      <i
+                        className={pct >= 75 ? "is-good" : pct >= 40 ? "is-mid" : "is-bad"}
+                        style={{ width: pct + "%" }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {live() && (
+            <div className="learn-card">
+              <span className="studio-kicker">
+                {L("Explain differently", "दूसरे तरीके से समझाएँ", "Alag tarah se samjhao")}
+              </span>
+              <div className="res-style-grid">
+                {[
+                  "Simpler",
+                  "Memory trick",
+                  "Real-life example",
+                  "Hindi",
+                  "Visual diagram",
+                  "Step by step",
+                ].map((style) => (
+                  <button
+                    key={style}
+                    type="button"
+                    aria-pressed={style === g.extraStyle}
+                    className={"res-style-btn" + (style === g.extraStyle ? " is-active" : "")}
+                    onClick={() => {
+                      stop();
+                      wait("Explaining…", async () => {
+                        const lang = style === "Hindi" ? "हिन्दी" : langs[p.lang];
+                        const key = style + lang;
+                        g.versions[key] ??=
+                          demoExample(q, style) ||
+                          (
+                            await ai(
+                              "explain",
+                              {
+                                style,
+                                q,
+                                task: "Give ONLY the selected style. Use a maximum of three short lines. Skip every other style.",
+                              },
+                              lang,
+                            )
+                          ).text;
+                        g.extraStyle = style;
+                        g.extra = g.versions[key];
+                      });
+                    }}
+                  >
+                    {style}
+                  </button>
+                ))}
+              </div>
+              {g.extra && (
+                <div className="res-extra-box" aria-live="polite">
+                  <div className="res-takeaway-head">
+                    <span className="studio-kicker">{g.extraStyle}</span>
+                    {listen(
+                      g.extra,
+                      "alternative",
+                      g.extraStyle === "Hindi" || !!p.lang,
+                    )}
+                  </div>
+                  <p className={g.extraStyle === "Visual diagram" ? "diagram" : ""}>
+                    {g.extra}
+                  </p>
+                </div>
+              )}
+            </div>
           )}
-          <button className="primary" onClick={next}>
-            {rs.length === g.total
-              ? L("See report", "रिपोर्ट देखें", "Report dekho")
-              : L("Next challenge", "अगला सवाल", "Agla question")}
-            <ArrowRight />
-          </button>
-        </div>
+
+          <div className="res-actions">
+            <button type="button" className="pill-pri res-next-btn" onClick={next}>
+              <span>
+                {rs.length === g.total
+                  ? L("See report", "रिपोर्ट देखें", "Report dekho")
+                  : L("Next challenge", "अगला सवाल", "Agla question")}
+              </span>
+              <ArrowRight />
+            </button>
+            {m !== 3 && (
+              <button
+                type="button"
+                className="desk-ghost-btn res-dispute-btn"
+                onClick={dispute}
+              >
+                {L("Challenge evaluation", "फिर से जाँचें", "Dobara check karo")}
+              </button>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   );
@@ -2627,93 +2802,151 @@ function report() {
   const a = g.results;
   const score = mean(a.map((x: any) => x.score));
   const ok = a.filter((x: any) => x.ok).length;
+  const xpSum = a.reduce((n: number, x: any) => n + x.score, 0);
+  const ringR = 44;
+  const ringC = 2 * Math.PI * ringR;
+  const ringOffset = ringC * (1 - (a.length ? ok / a.length : 0));
   return (
-    <div className="narrow">
-      <div className="page-head">
-        <small>{g.kind} complete</small>
-        <h2>
-          {g.m === 3
-            ? "Confidence calibration"
-            : g.m === 2
-              ? "Teaching report"
-              : "Session report"}
-        </h2>
-      </div>
-      <div className="surface-panel">
-        <div className="metrics">
-          <div>
-            <b>
-              {ok}/{a.length}
-            </b>
-            <label>Correct</label>
-          </div>
-          <div>
-            <b>{score}%</b>
-            <label>Average score</label>
-          </div>
-          <div>
-            <b>{a.reduce((n: number, x: any) => n + x.score, 0)}</b>
-            <label>XP earned</label>
-          </div>
+    <div className="studio-wrap studio-reveal" key="session-report">
+      <header className="studio-head">
+        <div>
+          <span className="desk-eyebrow">{g.kind} complete</span>
+          <h1 className="desk-title">
+            {g.m === 3
+              ? "Confidence calibration"
+              : g.m === 2
+                ? "Teaching report"
+                : "Session report"}
+          </h1>
         </div>
-        <p style={{ marginBottom: 16 }}>
-          {a.filter((x: any) => !x.ok && x.conf === 2).length} high-confidence
-          misses · {a.filter((x: any) => x.ok && !x.conf).length} unsure but
-          correct
-        </p>
-        {g.m === 3 &&
-          ["Unsure", "Fairly confident", "Very confident"].map((s, i) => {
-            const b = a.filter((x: any) => x.conf === i);
-            return (
-              <p key={s}>
-                {s} · {b.filter((x: any) => x.ok).length} correct of {b.length}
-              </p>
-            );
-          })}
-        {a.map((x: any, i: number) => (
-          <div className="list-item" key={i}>
-            <small>
-              {x.ok ? "Understood" : "Revise"} · {topicOf(x.q)}
-            </small>
-            <h3>
-              {x.shown.ask} → {x.shown.right}
-            </h3>
-            <p>{x.shown.why}</p>
-            {g.m === 2 && (
-              <small>
-                {friendly(x)} · Clarity {x.parts[3]}/10
-              </small>
+      </header>
+
+      <div className="stats-layout">
+        <section className="stats-hero-card">
+          <svg className="stats-contour-svg" viewBox="0 0 560 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path d="M-20 170 Q130 92, 290 132 T600 44" stroke="rgba(255,255,255,0.14)" strokeWidth="1.4" fill="none" />
+            <path d="M-20 198 Q145 124, 305 162 T600 78" stroke="rgba(255,255,255,0.11)" strokeWidth="1.2" fill="none" />
+          </svg>
+          <div className="stats-hero-ring">
+            <svg className="desk-ring" viewBox="0 0 108 108" width="98" height="98" aria-hidden="true">
+              <circle cx="54" cy="54" r={ringR} className="desk-ring-track" />
+              <circle
+                cx="54"
+                cy="54"
+                r={ringR}
+                className="desk-ring-fill"
+                strokeDasharray={ringC.toFixed(2)}
+                strokeDashoffset={ringOffset.toFixed(2)}
+              />
+            </svg>
+            <div className="stats-hero-meta">
+              <strong>
+                {ok}
+                <small>/{a.length}</small>
+              </strong>
+              <span>{L("Correct", "सही", "Correct")}</span>
+            </div>
+          </div>
+          <div className="stats-hero-tiles">
+            <div>
+              <b>{score}%</b>
+              <span>{L("Avg score", "औसत स्कोर", "Avg score")}</span>
+            </div>
+            <div>
+              <b>+{xpSum}</b>
+              <span>XP</span>
+            </div>
+            <div>
+              <b>{a.filter((x: any) => !x.ok && x.conf === 2).length}</b>
+              <span>{L("Overconfident", "ज़्यादा भरोसा", "Overconfident")}</span>
+            </div>
+          </div>
+        </section>
+
+        {g.m === 3 && (
+          <section className="stats-topics-card">
+            <span className="studio-kicker">Calibration by confidence</span>
+            <div className="rep-calib-grid">
+              {["Unsure", "Fairly confident", "Very confident"].map((s, i) => {
+                const b = a.filter((x: any) => x.conf === i);
+                return (
+                  <div className="rep-calib-tile" key={s}>
+                    <strong>
+                      {b.filter((x: any) => x.ok).length}/{b.length}
+                    </strong>
+                    <span>{s}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <section className="stats-topics-card">
+          <div className="stats-card-head">
+            <div>
+              <span className="studio-kicker">Summary</span>
+              <h3>{L("Question breakdown", "प्रश्नों का सारांश", "Question breakdown")}</h3>
+            </div>
+          </div>
+          <div className="rep-list">
+            {a.map((x: any, i: number) => {
+              const ti = x.q.t >= 0 ? (x.q.t < 8 ? 0 : x.q.t < 12 ? 1 : 2) : 0;
+              return (
+                <div className="rep-row" key={i}>
+                  <TopicDeckBadge topic={Math.max(0, x.q.t)} track={ti} />
+                  <div className="rep-row-body">
+                    <div className="rep-row-top">
+                      <strong>{topicOf(x.q)}</strong>
+                      <span className={"rep-status" + (x.ok ? " is-good" : " is-bad")}>
+                        {x.ok ? "Understood" : "Revise"}
+                      </span>
+                    </div>
+                    <p className="rep-row-ask">
+                      {x.shown.ask} → <span>{x.shown.right}</span>
+                    </p>
+                    <p className="rep-row-why">{x.shown.why}</p>
+                    {g.m === 2 && (
+                      <small>
+                        {friendly(x)} · Clarity {x.parts[3]}/10
+                      </small>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="row" style={{ marginTop: 22 }}>
+            {g.kind === "Demo" ? (
+              <>
+                {userEmail ? (
+                  <button className="pill-pri" onClick={() => exitDemo("Home")}>
+                    Go to dashboard <ArrowRight />
+                  </button>
+                ) : (
+                  <button className="pill-pri" onClick={() => exitDemo("Auth")}>
+                    Create free account <ArrowRight />
+                  </button>
+                )}
+                <button className="pill-sec" onClick={() => start(0, "Demo", bank.slice(0, 2))}>
+                  Replay demo
+                </button>
+                <button className="desk-ghost-btn" onClick={() => exitDemo("landing")}>
+                  Back to Tark
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="pill-pri" onClick={() => go("Home")}>
+                  Home <ArrowRight />
+                </button>
+                <button className="pill-sec" onClick={() => go("Memory")}>
+                  Saved corrections
+                </button>
+              </>
             )}
           </div>
-        ))}
-        <div className="row" style={{ marginTop: 22 }}>
-          {g.kind === "Demo" ? (
-            <>
-              {userEmail ? (
-                <button className="primary" onClick={() => exitDemo("Home")}>
-                  Go to dashboard <ArrowRight />
-                </button>
-              ) : (
-                <button className="primary" onClick={() => exitDemo("Auth")}>
-                  Create free account <ArrowRight />
-                </button>
-              )}
-              <button onClick={() => start(0, "Demo", bank.slice(0, 2))}>
-                Replay demo
-              </button>
-              <button className="ghost-btn" onClick={() => exitDemo("landing")}>
-                Back to Tark
-              </button>
-            </>
-          ) : (
-            <>
-              <button className="primary" onClick={() => go("Home")}>
-                Home <ArrowRight />
-              </button>
-              <button onClick={() => go("Memory")}>Saved corrections</button>
-            </>
-          )}
-        </div>
+        </section>
       </div>
     </div>
   );
