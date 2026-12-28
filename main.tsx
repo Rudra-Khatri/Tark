@@ -4707,17 +4707,6 @@ function render() {
             >
               <TarkLogo size={20} />
             </button>
-            <button
-              type="button"
-              className="rail-expand"
-              title="Open sidebar (Ctrl+B)"
-              aria-label="Open sidebar"
-              tabIndex={sbCollapsed ? 0 : -1}
-              aria-hidden={!sbCollapsed}
-              onClick={toggleSidebar}
-            >
-              <IconPanel collapsed />
-            </button>
             <div className="rail-nav">
               {navItems.map(({ key, label, Icon }) => {
                 const active = key === screenName;
