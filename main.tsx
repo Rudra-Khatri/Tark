@@ -4436,15 +4436,14 @@ function pathView() {
   const ringC = 2 * Math.PI * ringR;
   const ringOffset = ringC * (1 - ps.overallPct);
   const byId = new Map(ps.statuses.map((s) => [s.lesson.id, s]));
+  const activeChapter = ps.current ? curriculum[ps.current.lesson.chapterIdx] : curriculum[0];
 
   return (
     <div className="studio-wrap studio-reveal" key="path-view">
       <header className="studio-head">
         <div>
           <span className="desk-eyebrow">
-            {L("Guided curriculum", "क्रमबद्ध पाठ्यक्रम", "Guided path")} ·{" "}
-            {ps.completedCount}/{ps.totalLessons}{" "}
-            {L("lessons", "पाठ", "lessons")}
+            {L("Guided curriculum", "क्रमबद्ध पाठ्यक्रम", "Guided curriculum")}
           </span>
           <h1 className="desk-title">
             {L("Learning path", "सीखने का क्रम", "Learning path")}
@@ -4466,14 +4465,19 @@ function pathView() {
             />
           </svg>
           <div className="stats-hero-meta">
-            <strong>{Math.round(ps.overallPct * 100)}%</strong>
+            <strong>{ps.completedCount}</strong>
             <span>{L("Done", "पूर्ण", "Done")}</span>
           </div>
         </div>
 
         <div className="path-hero-copy">
-          <span className="res-xp-line">
-            LV.{ps.xp.current.level} · {L(...ps.xp.current.name)} · {ps.totalXp} XP
+          <span className="path-hero-kicker">
+            {L(
+              `Chapter ${activeChapter.code.replace(/^0/, "")} of ${curriculum.length}`,
+              `अध्याय ${activeChapter.code.replace(/^0/, "")}`,
+              `Chapter ${activeChapter.code.replace(/^0/, "")} of ${curriculum.length}`,
+            )}
+            {ps.totalXp > 0 ? ` · ${ps.totalXp} XP` : ""}
           </span>
           <h2>
             {ps.current
@@ -4483,33 +4487,26 @@ function pathView() {
           <p>
             {ps.completedCount === 0
               ? L(
-                  "Start at Lesson 1.1. Plain intuition first, no prior ML math required.",
-                  "पाठ 1.1 से शुरू करें। बिना कठिन गणित के सीधी समझ।",
-                  "Lesson 1.1 se shuru karo. Pehle simple intuition, bina heavy math ke.",
+                  "Start with plain intuition first — no prior ML math needed.",
+                  "सीधी समझ से शुरुआत करें — पहले कठिन गणित की ज़रूरत नहीं।",
+                  "Simple intuition se shuru karo — pehle heavy math ki zaroorat nahi.",
                 )
               : ps.xp.next
-                ? `${ps.xp.toNext} XP ${L("to reach", "बाकी", "baaki")} ${L(...ps.xp.next.name)}`
-                : L("Top rank reached.", "सर्वोच्च स्तर।", "Top rank complete.")}
+                ? `${L(...ps.xp.current.name)} · ${ps.xp.toNext} XP to ${L(...ps.xp.next.name)}`
+                : L(...ps.xp.current.name)}
           </p>
-          <div className="path-hero-bars">
-            <div className="path-hero-bar">
-              <span>
-                {L("Daily goal", "आज का लक्ष्य", "Daily goal")} · {ps.todayXp}/{DAILY_XP_GOAL} XP
-              </span>
-              <div>
-                <i style={{ width: Math.round(ps.dailyPct * 100) + "%" }} />
+          {ps.todayXp > 0 && (
+            <div className="path-hero-bars">
+              <div className="path-hero-bar">
+                <span>
+                  {L("Today", "आज", "Aaj")} · {ps.todayXp} XP
+                </span>
+                <div>
+                  <i style={{ width: Math.round(ps.dailyPct * 100) + "%" }} />
+                </div>
               </div>
             </div>
-            <div className="path-hero-bar">
-              <span>
-                {L("Rank progress", "रैंक प्रगति", "Rank progress")} ·{" "}
-                {Math.round(ps.xp.pct * 100)}%
-              </span>
-              <div>
-                <i style={{ width: Math.round(ps.xp.pct * 100) + "%" }} />
-              </div>
-            </div>
-          </div>
+          )}
         </div>
 
         {ps.current && (
@@ -4520,12 +4517,8 @@ function pathView() {
           >
             <span>
               {ps.completedCount === 0
-                ? L("Start 1.1", "1.1 शुरू करें", "Start 1.1")
-                : L(
-                    `Resume ${ps.current.lesson.code}`,
-                    `${ps.current.lesson.code} जारी रखें`,
-                    `Resume ${ps.current.lesson.code}`,
-                  )}
+                ? L("Start lesson", "पाठ शुरू करें", "Start lesson")
+                : L("Continue", "जारी रखें", "Continue")}
             </span>
             <ArrowRight />
           </button>
@@ -4542,15 +4535,17 @@ function pathView() {
             >
               <div className="path-chapter-head">
                 <div className="path-chapter-left">
-                  <span className="path-ch-code">CH.{ch.code}</span>
+                  <span className="path-ch-code">{Number(ch.code)}</span>
                   <div>
                     <h3>{L(...ch.title)}</h3>
                     <p>{L(...ch.desc)}</p>
                   </div>
                 </div>
-                <span className="path-ch-stat">
-                  {chDone} / {ch.lessons.length}
-                </span>
+                {chDone > 0 && (
+                  <span className="path-ch-stat">
+                    {chDone} of {ch.lessons.length}
+                  </span>
+                )}
               </div>
 
               <div className="path-nodes">
@@ -4568,10 +4563,10 @@ function pathView() {
                     : st.isCurrent
                       ? ps.completedCount === 0
                         ? L("Start here", "यहाँ से शुरू", "Start here")
-                        : L("Up next", "अगला", "Up next")
+                        : L("Next", "अगला", "Next")
                       : lesson.mode === 1
                         ? "Pipeline"
-                        : L("Jump in", "खोलें", "Practice");
+                        : "";
                   return (
                     <button
                       key={lesson.id}
@@ -4581,15 +4576,9 @@ function pathView() {
                     >
                       <div className="path-node-top">
                         <span className="path-node-badge">
-                          {st.done ? (
-                            <Check />
-                          ) : st.unlocked ? (
-                            lesson.code
-                          ) : (
-                            <Lock />
-                          )}
+                          {st.done ? <Check /> : lesson.stepIdx + 1}
                         </span>
-                        <span className="path-node-tag">{tagText}</span>
+                        {tagText && <span className="path-node-tag">{tagText}</span>}
                       </div>
                       <div>
                         <strong>{L(...lesson.title)}</strong>
@@ -4597,12 +4586,14 @@ function pathView() {
                       </div>
                       <div className="path-node-foot">
                         <span>
-                          {st.passed}/{st.total}{" "}
+                          {st.total}{" "}
                           {lesson.mode === 1
                             ? st.total === 1
-                              ? "bug"
-                              : "bugs"
-                            : "checks"}
+                              ? "pipeline"
+                              : "pipelines"
+                            : st.total === 1
+                              ? "question"
+                              : "questions"}
                         </span>
                         <span className="path-node-pips" aria-hidden="true">
                           {Array.from({ length: Math.min(6, st.total) }, (_, k) => (
@@ -4643,14 +4634,11 @@ function home() {
   const byMap = new Map(by.map((x) => [x.t, x]));
   const activeTab = h.length === 0 ? "topics" : homeTab;
   const ps = pathState(h);
-  const currentIdx = ps.current
-    ? ps.statuses.findIndex((s) => s.lesson.id === ps.current!.lesson.id)
-    : 0;
-  const windowStart = Math.max(
-    0,
-    Math.min(Math.max(0, ps.statuses.length - 4), currentIdx - 1),
+  const activeChIdx = ps.current ? ps.current.lesson.chapterIdx : 0;
+  const activeChapter = curriculum[activeChIdx];
+  const chapterSlice = ps.statuses.filter(
+    (s) => s.lesson.chapterIdx === activeChIdx,
   );
-  const miniSlice = ps.statuses.slice(windowStart, windowStart + 4);
   const ringR = 38;
   const ringC = 2 * Math.PI * ringR;
   const ringPct = Math.max(0, Math.min(1, master / topics.length));
@@ -4740,49 +4728,56 @@ function home() {
 
       {ps.current && (
         <section className="path-home-card" aria-label={L("Guided learning path", "क्रमबद्ध पाठ्यक्रम", "Guided learning path")}>
-          <div className="path-home-meta">
-            <span className="path-home-kicker">
-              <Compass size={13} />
-              LV.{ps.xp.current.level} {L(...ps.xp.current.name)} · {ps.completedCount}/{ps.totalLessons}
+          <div className="path-home-lead">
+            <span className={"path-home-emblem is-t" + activeChapter.track} aria-hidden="true">
+              {Number(activeChapter.code)}
             </span>
-            <h2 className="path-home-title">
-              {ps.current.lesson.code} · {L(...ps.current.lesson.title)}
-            </h2>
-            <p className="path-home-sub">
-              {ps.completedCount === 0
-                ? L(
-                    "New to ML? Start with 3 plain-sense checks.",
-                    "ML में नए हैं? 3 आसान सवालों से शुरू करें।",
-                    "ML mein naye ho? 3 simple intuition checks se shuru karo.",
-                  )
-                : L(...ps.current.lesson.sub)}
-            </p>
-            <div className="path-home-xp">
-              <div className="path-xp-track">
-                <i style={{ width: Math.round(ps.dailyPct * 100) + "%" }} />
-              </div>
-              <span>
-                {ps.todayXp}/{DAILY_XP_GOAL} XP {L("today", "आज", "aaj")}
-              </span>
+            <div className="path-home-meta">
+              <span className="path-home-chapter">{L(...activeChapter.title)}</span>
+              <h2 className="path-home-title">{L(...ps.current.lesson.title)}</h2>
+              <p className="path-home-sub">
+                {ps.completedCount === 0
+                  ? L(
+                      "Three quick intuition checks — no math required.",
+                      "तीन आसान सवाल — बिना गणित की शुरुआत।",
+                      "Teen simple intuition checks — bina math ke.",
+                    )
+                  : L(...ps.current.lesson.sub)}
+              </p>
+              {ps.todayXp > 0 && (
+                <div className="path-home-xp">
+                  <div className="path-xp-track">
+                    <i style={{ width: Math.round(ps.dailyPct * 100) + "%" }} />
+                  </div>
+                  <span>{ps.todayXp} XP {L("today", "आज", "aaj")}</span>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="path-mini-rail">
-            {miniSlice.map((st) => (
-              <button
-                key={st.lesson.id}
-                type="button"
-                className={
-                  "path-mini-node" +
-                  (st.done ? " is-done" : st.isCurrent ? " is-current" : !st.unlocked ? " is-locked" : "")
-                }
-                onClick={() => startLesson(st.lesson)}
-              >
-                <span className="path-mini-dot">
-                  {st.done ? <Check /> : st.unlocked ? st.lesson.code : <Lock />}
-                </span>
-                <small>{L(...st.lesson.title)}</small>
-              </button>
+          <div className="path-step-trail" role="list" aria-label={L("Lessons in this chapter", "इस अध्याय के पाठ", "Chapter lessons")}>
+            {chapterSlice.map((st, idx) => (
+              <React.Fragment key={st.lesson.id}>
+                {idx > 0 && (
+                  <span
+                    className={"path-step-line" + (chapterSlice[idx - 1].done ? " is-done" : "")}
+                    aria-hidden="true"
+                  />
+                )}
+                <button
+                  type="button"
+                  role="listitem"
+                  title={L(...st.lesson.title)}
+                  aria-label={`${L(...st.lesson.title)}${st.done ? " (done)" : st.isCurrent ? " (up next)" : ""}`}
+                  className={
+                    "path-step-dot" +
+                    (st.done ? " is-done" : st.isCurrent ? " is-current" : "")
+                  }
+                  onClick={() => startLesson(st.lesson)}
+                >
+                  {st.done ? <Check /> : idx + 1}
+                </button>
+              </React.Fragment>
             ))}
           </div>
 
@@ -4794,17 +4789,17 @@ function home() {
             >
               <span>
                 {ps.completedCount === 0
-                  ? L("Start path", "पाठ शुरू करें", "Start path")
+                  ? L("Start lesson", "शुरू करें", "Start lesson")
                   : L("Continue", "जारी रखें", "Continue")}
               </span>
               <ArrowRight />
             </button>
             <button
               type="button"
-              className="desk-ghost-btn"
+              className="path-browse-link"
               onClick={() => go("Path")}
             >
-              {L("All 7 chapters", "सभी 7 अध्याय", "All 7 chapters")}
+              {L("Curriculum", "पाठ्यक्रम", "Curriculum")}
               <ChevronRight size={14} />
             </button>
           </div>
