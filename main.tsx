@@ -1960,33 +1960,13 @@ function landing() {
             </div>
           </div>
 
-          <figure className="hero-plate" aria-label={L("Interactive loss landscape", "इंटरैक्टिव लॉस सतह", "Interactive loss surface")}>
-            <div className="hero-plate-canvas">
-              <LossSurface
-                reduceMotion={p.motion}
-                lang={p.lang}
-                themeKey={p.light ? 1 : 0}
-              />
-            </div>
-            <figcaption className="hero-plate-rail">
-              <div>
-                <strong>112</strong>
-                <span>{L("ML traps", "सवाल", "ML traps")}</span>
-              </div>
-              <div>
-                <strong>12</strong>
-                <span>{L("Broken pipelines", "टूटी पाइपलाइन", "Broken pipelines")}</span>
-              </div>
-              <div>
-                <strong>7</strong>
-                <span>{L("Ordered chapters", "क्रमबद्ध अध्याय", "Ordered chapters")}</span>
-              </div>
-              <div>
-                <strong>4</strong>
-                <span>{L("Practice modes", "अभ्यास के तरीके", "Practice modes")}</span>
-              </div>
-            </figcaption>
-          </figure>
+          <div className="hero-open-surface" aria-label={L("Interactive loss landscape", "इंटरैक्टिव लॉस सतह", "Interactive loss surface")}>
+            <LossSurface
+              reduceMotion={p.motion}
+              lang={p.lang}
+              themeKey={p.light ? 1 : 0}
+            />
+          </div>
         </section>
 
         <section className="example-section" id="examples" aria-labelledby="example-title">
