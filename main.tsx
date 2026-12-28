@@ -6758,13 +6758,15 @@ function notes() {
           <h1 className="notes-title">
             {L("Study materials", "अध्ययन सामग्री", "Study materials")}
           </h1>
-          <p className="notes-sub">
-            {L(
-              `PDF, PNG, or JPG (${maxMb} MB max). Up to 20 pages parsed; extract from the whole file or a single page.`,
-              `PDF, PNG या JPG (${maxMb} MB तक)। अधिकतम 20 पन्ने; पूरी फ़ाइल या एक पन्ने से विषय निकालें।`,
-              `PDF, PNG ya JPG (${maxMb} MB tak). 20 pages tak parsed; poori file ya ek page se topics nikalo.`,
-            )}
-          </p>
+          {!page && (
+            <p className="notes-sub">
+              {L(
+                `PDF, PNG, or JPG (${maxMb} MB max). Up to 20 pages parsed; extract from the whole file or a single page.`,
+                `PDF, PNG या JPG (${maxMb} MB तक)। अधिकतम 20 पन्ने; पूरी फ़ाइल या एक पन्ने से विषय निकालें।`,
+                `PDF, PNG ya JPG (${maxMb} MB tak). 20 pages tak parsed; poori file ya ek page se topics nikalo.`,
+              )}
+            </p>
+          )}
         </div>
         {page && (
           <div className="notes-head-actions">
@@ -7052,7 +7054,7 @@ function notes() {
                 }}
               >
                 {L("Topics", "विषय", "Topics")}
-                <span>{extractedTopics.length}</span>
+                {extractedTopics.length > 0 && <span>{extractedTopics.length}</span>}
               </button>
               <button
                 type="button"
@@ -7065,7 +7067,7 @@ function notes() {
                 }}
               >
                 {L("Saved", "सहेजे", "Saved")}
-                <span>{noteQs.length}</span>
+                {noteQs.length > 0 && <span>{noteQs.length}</span>}
               </button>
             </div>
 
@@ -7120,33 +7122,14 @@ function notes() {
                   <span className="notes-side-empty-icon" aria-hidden="true">
                     <Sparkles />
                   </span>
-                  <h3>
-                    {effectiveScope === "all"
-                      ? L(`Scan all ${totalPages} pages`, `सभी ${totalPages} पन्ने जाँचें`, `Sabhi ${totalPages} pages scan karo`)
-                      : L("Extract page topics", "इस पन्ने के विषय निकालें", "Page topics nikalo")}
-                  </h3>
+                  <h3>{L("Practice from your notes", "अपने नोट्स से अभ्यास करें", "Apne notes se practice karo")}</h3>
                   <p>
-                    {effectiveScope === "all"
-                      ? L(
-                          "Skips cover pages and samples content across the full parsed PDF to suggest key study topics.",
-                          "कवर पेज छोड़कर पूरी फ़ाइल से ज़रूरी विषय निकालता है।",
-                          "Cover page chhod kar poori PDF se key topics nikalta hai.",
-                        )
-                      : L(
-                          "Pull key concepts from this single page to build a targeted reasoning question.",
-                          "इस पन्ने से मुख्य विषय निकालकर सवाल बनाएँ।",
-                          "Is page se key topics nikal kar question banao.",
-                        )}
+                    {L(
+                      "Extract topics, then choose one to generate a practice question.",
+                      "विषय निकालें और अभ्यास के लिए किसी एक विषय पर सवाल बनाएँ।",
+                      "Topics nikalo, phir practice question banane ke liye ek chuno.",
+                    )}
                   </p>
-                  <button
-                    type="button"
-                    className="notes-inline-extract"
-                    disabled={!live() || (effectiveScope === "page" && !page.text.trim())}
-                    onClick={runExtract}
-                  >
-                    <span>{L("Extract topics", "विषय निकालें", "Extract topics")}</span>
-                    <ArrowRight aria-hidden="true" />
-                  </button>
                 </div>
               ) : (
                 <div className="notes-topic-list">
@@ -7199,36 +7182,43 @@ function notes() {
               )}
             </div>
 
-            <div className="notes-side-foot">
-              <div className="notes-foot-row">
-                <span className="notes-diff-label">
-                  {L("Level", "स्तर", "Level")}
-                </span>
-                {noteQs.length > 0 && (
-                  <button type="button" className="notes-link-btn" onClick={openSavedTab}>
-                    <span>{L("In Notebook", "नोटबुक में", "In Notebook")}</span>
-                    <ArrowRight aria-hidden="true" />
-                  </button>
-                )}
+            {notesSideTab === "topics" && extractedTopics.length > 0 ? (
+              <div className="notes-side-foot">
+                <div className="notes-foot-row">
+                  <span className="notes-diff-label">
+                    {L("Level", "स्तर", "Level")}
+                  </span>
+                  {noteQs.length > 0 && (
+                    <button type="button" className="notes-link-btn" onClick={openSavedTab}>
+                      <span>{L("In Notebook", "नोटबुक में", "In Notebook")}</span>
+                      <ArrowRight aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                <div className="notes-diff-seg" role="group" aria-label={L("Question level", "सवाल स्तर", "Question level")}>
+                  {levels.map((lv, i) => (
+                    <button
+                      key={lv}
+                      type="button"
+                      aria-pressed={p.d === i}
+                      className={"notes-diff-btn" + (p.d === i ? " is-active" : "")}
+                      onClick={() => {
+                        p.d = i;
+                        save();
+                        render();
+                      }}
+                    >
+                      {lv}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="notes-diff-seg" role="group" aria-label={L("Question level", "सवाल स्तर", "Question level")}>
-                {levels.map((lv, i) => (
-                  <button
-                    key={lv}
-                    type="button"
-                    aria-pressed={p.d === i}
-                    className={"notes-diff-btn" + (p.d === i ? " is-active" : "")}
-                    onClick={() => {
-                      p.d = i;
-                      save();
-                      render();
-                    }}
-                  >
-                    {lv}
-                  </button>
-                ))}
-              </div>
-            </div>
+            ) : noteQs.length > 0 ? (
+              <button type="button" className="notes-link-btn" onClick={openSavedTab}>
+                <span>{L("In Notebook", "नोटबुक में", "In Notebook")}</span>
+                <ArrowRight aria-hidden="true" />
+              </button>
+            ) : null}
           </aside>
         </div>
       )}

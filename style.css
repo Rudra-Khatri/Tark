@@ -11541,8 +11541,8 @@ html.dark .onboard-poster .studio-start-btn:hover:enabled {
 /* Loaded document workbench — single crisp editorial sheet, zero nested boxes */
 .notes-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.62fr) minmax(288px, 1fr);
-  gap: 18px;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 28px;
   height: clamp(390px, calc(100vh - 166px), 548px);
   align-items: stretch;
   border-radius: 18px;
@@ -11753,6 +11753,7 @@ html.dark .onboard-poster .studio-start-btn:hover:enabled {
 }
 
 .notes-foot-actions {
+  flex-wrap: wrap;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -11816,41 +11817,27 @@ html.dark .notes-scope-btn.is-active:hover:enabled {
 /* Right panel: tabbed Topics & Saved ledger */
 .notes-side {
   min-height: 0;
-  height: 100%;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 14px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  overflow: hidden;
+  gap: 12px;
 }
 
 .notes-side-tabs {
-  flex: none;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--line);
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
 }
 
 .notes-side-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
-  height: 29px;
-  min-height: 0;
-  padding: 0 8px;
+  height: 49px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink-2);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 560;
 }
 
@@ -11868,15 +11855,8 @@ html.dark .notes-scope-btn.is-active:hover:enabled {
 
 .notes-side-tab.is-active,
 .notes-side-tab.is-active:hover:enabled {
-  background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 1px 3px rgba(24, 24, 22, 0.14);
-}
-
-html.dark .notes-side-tab.is-active,
-html.dark .notes-side-tab.is-active:hover:enabled {
-  background: var(--surface-hover);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 -2px var(--accent);
 }
 
 .notes-side-scroll {
@@ -11889,29 +11869,23 @@ html.dark .notes-side-tab.is-active:hover:enabled {
 .notes-side-empty {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  padding: 16px;
-  border-radius: 13px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--line);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: 32ch;
+  margin: auto;
+  min-height: 100%;
+  padding: 32px 8px;
 }
 
 .notes-side-empty-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface);
-  border: 1px solid var(--line);
   color: var(--accent);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .notes-side-empty-icon svg {
-  width: 15px;
-  height: 15px;
+  width: 24px;
+  height: 24px;
 }
 
 .notes-side-empty h3 {
@@ -11926,18 +11900,6 @@ html.dark .notes-side-tab.is-active:hover:enabled {
   font-size: 12.5px;
   line-height: 1.45;
   color: var(--ink-2);
-}
-
-.notes-inline-extract {
-  min-height: 30px;
-  padding: 0 12px;
-  border-radius: 9999px;
-  font-size: 12px;
-}
-
-.notes-inline-extract svg {
-  width: 13px;
-  height: 13px;
 }
 
 .notes-topic-list,
@@ -12192,8 +12154,16 @@ html.dark .notes-diff-btn.is-active:hover:enabled {
     height: auto;
   }
 
+  .notes-reader {
+    max-height: 50vh;
+  }
+
   .notes-editor {
     min-height: 240px;
+  }
+
+  .notes-side-scroll {
+    flex: 1 1 auto;
   }
 
   .notes-side {
