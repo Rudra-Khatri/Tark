@@ -813,7 +813,7 @@ main.is-auth > fieldset {
 .loss-plot {
   display: block;
   width: 100%;
-  aspect-ratio: 610 / 468;
+  aspect-ratio: 680 / 500;
   font-family: var(--font-mono);
   cursor: grab;
   touch-action: pan-y pinch-zoom;
@@ -10485,8 +10485,45 @@ html.dark[data-sw-reading] .learn-claim-box small.sw-cue-active {
 }
 
 .hero-open-surface .plot-tools {
-  margin-top: 2px;
-  opacity: 0.72;
+  margin-top: 6px;
+  opacity: 0.85;
+}
+
+.plot-tools-rich {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.plot-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.plot-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plot-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex: none;
+}
+
+.plot-drag-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-3);
 }
 
 @media (max-width: 900px) {
