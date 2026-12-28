@@ -1,8 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="7" fill="#161918"/>
-  <g transform="translate(3 3) scale(0.8125)">
-    <polygon fill="#f1f1ec" points="2,2 28,2 11.5,18.5 11.5,11 2,11"/>
-    <polygon fill="#45c28e" points="30,4 30,11 23,11"/>
-    <polygon fill="#45c28e" points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 1 30 30" fill="none">
+  <style>
+    .t-a { fill: #181816; }
+    .t-b { fill: #0d6e4c; }
+    @media (prefers-color-scheme: dark) {
+      .t-a { fill: #f1f1ec; }
+      .t-b { fill: #45c28e; }
+    }
+  </style>
+  <polygon class="t-a" points="2,2 28,2 11.5,18.5 11.5,11 2,11"/>
+  <polygon class="t-b" points="30,4 30,11 23,11"/>
+  <polygon class="t-b" points="20.5,13.5 20.5,30 11.5,30 11.5,22.5"/>
 </svg>
