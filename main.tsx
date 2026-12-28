@@ -743,7 +743,9 @@ function stop() {
   playing = false;
 }
 
-function speak(text: string, source = "main", hindi = !!p.lang) {
+type SpeechInput = string | { text: string; pauseMs?: number }[];
+
+function speak(text: SpeechInput, source = "main", hindi = !!p.lang) {
   if (playing && source === channel) {
     stop();
     render();
@@ -760,16 +762,35 @@ function speak(text: string, source = "main", hindi = !!p.lang) {
   const token = ++serial;
   playing = true;
   render();
-  const cleaned = truncateForSpeech(toSpokenText(text, hindi), 1180);
-  if (!cleaned) {
-    playing = false;
-    render();
-    return;
+
+  let payload: Record<string, any>;
+  if (Array.isArray(text)) {
+    const segs: { text: string; pauseMs: number }[] = [];
+    let budget = 1180;
+    for (const seg of text) {
+      if (budget <= 0) break;
+      const cleaned = truncateForSpeech(toSpokenText(seg.text, hindi), budget);
+      if (!cleaned) continue;
+      budget -= cleaned.length;
+      segs.push({ text: cleaned, pauseMs: seg.pauseMs ?? 0 });
+    }
+    if (!segs.length) {
+      playing = false;
+      render();
+      return;
+    }
+    payload = { segments: segs, lang: hindi ? "hi-IN" : "en-IN" };
+  } else {
+    const cleaned = truncateForSpeech(toSpokenText(text, hindi), 1180);
+    if (!cleaned) {
+      playing = false;
+      render();
+      return;
+    }
+    payload = { text: cleaned, lang: hindi ? "hi-IN" : "en-IN" };
   }
-  api("speak", {
-    text: cleaned,
-    lang: hindi ? "hi-IN" : "en-IN",
-  })
+
+  api("speak", payload)
     .then(async (r) => {
       if (token !== serial) return;
       if (!r?.audio) throw Error("Empty audio");
@@ -1279,7 +1300,7 @@ function chips(items: any[], v: number, fn: (i: number) => void) {
   );
 }
 
-function listen(s: string, source = "main", hindi = !!p.lang) {
+function listen(s: SpeechInput, source = "main", hindi = !!p.lang) {
   return (
     live() &&
     !p.mute && (
@@ -2355,23 +2376,31 @@ function game() {
               )}
               {listen(
                 q.steps
-                  ? q.ask +
-                      " … " +
-                      q.steps
-                        .map(
-                          (s: string, i: number) =>
-                            `${L("Step", "चरण", "Step")} ${i + 1}: ${s}`,
-                        )
-                        .join(" … ")
+                  ? [
+                      { text: q.ask, pauseMs: 650 },
+                      ...q.steps.map((s: string, i: number) => ({
+                        text: `${L("Step", "चरण", "Step")} ${i + 1}: ${s}`,
+                        pauseMs: i < q.steps.length - 1 ? 520 : 0,
+                      })),
+                    ]
                   : teaching
                     ? first
-                      ? L("Follow up", "फॉलो अप", "Follow up") + ". … " + prompt
-                      : q.ask + " … " + prompt
-                    : q.ask +
-                      " … " +
-                      L("Claim", "दावा", "Claim") +
-                      ". " +
-                      prompt,
+                      ? [
+                          {
+                            text: L("Follow up", "फॉलो अप", "Follow up"),
+                            pauseMs: 400,
+                          },
+                          { text: prompt },
+                        ]
+                      : [
+                          { text: q.ask, pauseMs: 650 },
+                          { text: prompt },
+                        ]
+                    : [
+                        { text: q.ask, pauseMs: 750 },
+                        { text: L("Claim", "दावा", "Claim"), pauseMs: 450 },
+                        { text: prompt },
+                      ],
               )}
             </div>
           </div>

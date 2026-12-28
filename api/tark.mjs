@@ -62,6 +62,89 @@ function setCachedTts(lang, text, audio) {
   });
 }
 
+function parsePcmWav(b64) {
+  try {
+    const buf = Buffer.from(b64, "base64");
+    if (buf.length < 44) return null;
+    if (buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WAVE") {
+      return null;
+    }
+    let audioFormat = 0;
+    let numChannels = 0;
+    let sampleRate = 0;
+    let bitsPerSample = 0;
+    let blockAlign = 0;
+    let data = null;
+    let off = 12;
+    while (off + 8 <= buf.length) {
+      const id = buf.toString("ascii", off, off + 4);
+      const size = buf.readUInt32LE(off + 4);
+      if (id === "fmt " && size >= 16 && off + 8 + size <= buf.length) {
+        audioFormat = buf.readUInt16LE(off + 8);
+        numChannels = buf.readUInt16LE(off + 10);
+        sampleRate = buf.readUInt32LE(off + 12);
+        blockAlign = buf.readUInt16LE(off + 20);
+        bitsPerSample = buf.readUInt16LE(off + 22);
+      } else if (id === "data") {
+        const start = off + 8;
+        const end = Math.min(buf.length, start + size);
+        data = buf.subarray(start, end);
+        break;
+      }
+      off += 8 + size + (size & 1);
+    }
+    if (audioFormat !== 1 || !numChannels || !sampleRate || !blockAlign || !data?.length) {
+      return null;
+    }
+    return { numChannels, sampleRate, bitsPerSample, blockAlign, data };
+  } catch {
+    return null;
+  }
+}
+
+function stitchPcmWavs(clips, pausesMs) {
+  const parsed = clips.map(parsePcmWav);
+  if (parsed.some((p) => !p)) return null;
+  const ref = parsed[0];
+  if (
+    parsed.some(
+      (p) =>
+        p.numChannels !== ref.numChannels ||
+        p.sampleRate !== ref.sampleRate ||
+        p.bitsPerSample !== ref.bitsPerSample,
+    )
+  ) {
+    return null;
+  }
+  const chunks = [];
+  let totalData = 0;
+  for (let i = 0; i < parsed.length; i++) {
+    chunks.push(parsed[i].data);
+    totalData += parsed[i].data.length;
+    const ms = i < parsed.length - 1 ? Math.max(0, Math.min(1500, Number(pausesMs[i]) || 0)) : 0;
+    if (ms > 0) {
+      const gapBytes = Math.round((ref.sampleRate * ms) / 1000) * ref.blockAlign;
+      const gap = Buffer.alloc(gapBytes, ref.bitsPerSample === 8 ? 0x80 : 0x00);
+      chunks.push(gap);
+      totalData += gapBytes;
+    }
+  }
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0, "ascii");
+  header.writeUInt32LE(36 + totalData, 4);
+  header.write("WAVEfmt ", 8, "ascii");
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(ref.numChannels, 22);
+  header.writeUInt32LE(ref.sampleRate, 24);
+  header.writeUInt32LE(ref.sampleRate * ref.blockAlign, 28);
+  header.writeUInt16LE(ref.blockAlign, 32);
+  header.writeUInt16LE(ref.bitsPerSample, 34);
+  header.write("data", 36, "ascii");
+  header.writeUInt32LE(totalData, 40);
+  return Buffer.concat([header, ...chunks]).toString("base64");
+}
+
 function getDailyLimit() {
   const raw = Number(process.env.TARK_DAILY_LIMIT);
   return Number.isInteger(raw) && raw > 0 && raw <= 5000 ? raw : 40;
@@ -579,32 +662,77 @@ export default {
       if (!t || typeof t !== "object") return fail(422, quotaHeaders);
 
       if (route === "speak") {
+        if (!["hi-IN", "en-IN"].includes(t.lang)) {
+          return fail(422, quotaHeaders);
+        }
+        const synthOne = async (text) => {
+          const trimmed = text.trim();
+          if (!byokKey) {
+            const cached = getCachedTts(t.lang, trimmed);
+            if (cached) return cached;
+          }
+          const tts = await call("text-to-speech", {
+            model: "bulbul:v4-flash",
+            speaker:
+              t.lang === "hi-IN"
+                ? "ishita_hi_devotional"
+                : "simran_en_customer",
+            target_language_code: t.lang,
+            enable_preprocessing: true,
+            text: trimmed,
+          });
+          const audio = tts?.audios?.[0];
+          if (typeof audio !== "string" || !audio) return "";
+          if (!byokKey) setCachedTts(t.lang, trimmed, audio);
+          return audio;
+        };
+
+        if (Array.isArray(t.segments)) {
+          if (t.segments.length < 1 || t.segments.length > 8) {
+            return fail(422, quotaHeaders);
+          }
+          const segs = [];
+          let totalChars = 0;
+          for (const rawSeg of t.segments) {
+            if (!rawSeg || typeof rawSeg.text !== "string") {
+              return fail(422, quotaHeaders);
+            }
+            const segText = rawSeg.text.trim();
+            if (!segText) return fail(422, quotaHeaders);
+            totalChars += segText.length;
+            if (totalChars > 1200) return fail(422, quotaHeaders);
+            const pauseMs = Number.isFinite(Number(rawSeg.pauseMs))
+              ? Math.max(0, Math.min(1500, Math.round(Number(rawSeg.pauseMs))))
+              : 0;
+            segs.push({ text: segText, pauseMs });
+          }
+          if (segs.length === 1) {
+            const single = await synthOne(segs[0].text);
+            if (!single) return fail(502, quotaHeaders);
+            return reply({ audio: single }, 200, quotaHeaders);
+          }
+          const clips = await Promise.all(segs.map((seg) => synthOne(seg.text)));
+          if (clips.some((c) => !c)) return fail(502, quotaHeaders);
+          const stitched = stitchPcmWavs(
+            clips,
+            segs.map((seg) => seg.pauseMs),
+          );
+          if (stitched) return reply({ audio: stitched }, 200, quotaHeaders);
+          // Safe fallback if upstream returns a non-PCM codec
+          const fallback = await synthOne(segs.map((s) => s.text).join(". "));
+          if (!fallback) return fail(502, quotaHeaders);
+          return reply({ audio: fallback }, 200, quotaHeaders);
+        }
+
         if (
-          !["hi-IN", "en-IN"].includes(t.lang) ||
           typeof t.text !== "string" ||
           !t.text.trim() ||
           t.text.length > 1200
         ) {
           return fail(422, quotaHeaders);
         }
-        const trimmed = t.text.trim();
-        if (!byokKey) {
-          const cached = getCachedTts(t.lang, trimmed);
-          if (cached) return reply({ audio: cached }, 200, quotaHeaders);
-        }
-        const tts = await call("text-to-speech", {
-          model: "bulbul:v4-flash",
-          speaker:
-            t.lang === "hi-IN"
-              ? "ishita_hi_devotional"
-              : "simran_en_customer",
-          target_language_code: t.lang,
-          enable_preprocessing: true,
-          text: trimmed,
-        });
-        const audio = tts?.audios?.[0];
-        if (typeof audio !== "string" || !audio) return fail(502, quotaHeaders);
-        if (!byokKey) setCachedTts(t.lang, trimmed, audio);
+        const audio = await synthOne(t.text);
+        if (!audio) return fail(502, quotaHeaders);
         return reply({ audio }, 200, quotaHeaders);
       }
 

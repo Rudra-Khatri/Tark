@@ -457,6 +457,66 @@ assert.equal((await acctRes.json()).quotaScope, "account");
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_ANON_KEY;
 
+// Multi-segment TTS stitches real PCM WAV silence pauses & caches repeated cue words
+function makeToneWav(frames, sampleRate = 16000) {
+  const dataBytes = frames * 2;
+  const b = Buffer.alloc(44 + dataBytes);
+  b.write("RIFF", 0, "ascii");
+  b.writeUInt32LE(36 + dataBytes, 4);
+  b.write("WAVEfmt ", 8, "ascii");
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(sampleRate, 24);
+  b.writeUInt32LE(sampleRate * 2, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write("data", 36, "ascii");
+  b.writeUInt32LE(dataBytes, 40);
+  for (let i = 0; i < frames; i++) b.writeInt16LE(1000, 44 + i * 2);
+  return b.toString("base64");
+}
+const tinyWav = makeToneWav(1600); // 100ms @ 16kHz
+let segTtsCalls = 0;
+global.fetch = async () => {
+  segTtsCalls++;
+  return Response.json({ audios: [tinyWav] });
+};
+const segRes1 = await req(
+  "speak",
+  {
+    lang: "en-IN",
+    segments: [
+      { text: "Ready to ship?", pauseMs: 750 },
+      { text: "Claim", pauseMs: 450 },
+      { text: "99 percent accuracy is enough", pauseMs: 0 },
+    ],
+  },
+  { "x-vercel-forwarded-for": "203.0.113.65" },
+);
+assert.equal(segRes1.status, 200);
+assert.equal(segTtsCalls, 3);
+const stitchedBuf = Buffer.from((await segRes1.json()).audio, "base64");
+// 3 * 100ms + 750ms + 450ms = 1500ms = 24000 frames @ 16kHz -> 48000 bytes + 44 header
+assert.equal(stitchedBuf.length, 44 + 48000);
+// Silence inside the 750ms gap must be exact digital zero
+assert.equal(stitchedBuf.readInt16LE(44 + 1600 * 2 + 4000), 0);
+// Second request with a new question reuses cached "Claim" cue
+const segRes2 = await req(
+  "speak",
+  {
+    lang: "en-IN",
+    segments: [
+      { text: "Different question?", pauseMs: 750 },
+      { text: "Claim", pauseMs: 450 },
+      { text: "Another claim text", pauseMs: 0 },
+    ],
+  },
+  { "x-vercel-forwarded-for": "203.0.113.66" },
+);
+assert.equal(segRes2.status, 200);
+assert.equal(segTtsCalls, 5); // only 2 new segments synthesized, "Claim" hit cache
+
 console.log(
   "Security, distributed limiter, IPv6 /64, weighted costs, global cap, BYOK cache, fail-closed, Redis EVAL, auth email caps, bounded memory, TTS cache, audio parity, and timeout guards verified",
 );

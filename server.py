@@ -155,22 +155,63 @@ def ai(t:Task, req:Request):
     if not isinstance(obj["text"],str):raise HTTPException(422)
     return {"text":obj["text"][:1800]}
 
-class Speech(BaseModel):
+class SpeechSegment(BaseModel):
     text:str=Field(min_length=1,max_length=1200)
+    pauseMs:int=Field(default=0,ge=0,le=1500)
+
+class Speech(BaseModel):
+    text:str|None=Field(default=None,max_length=1200)
+    segments:list[SpeechSegment]|None=None
     lang:Literal["en-IN","hi-IN"]
 
-@lru_cache(40)
+@lru_cache(48)
 def voice(text,lang):
     return send("text-to-speech",json={"model":"bulbul:v4-flash","speaker":"simran_en_customer" if lang=="en-IN" else "ishita_hi_devotional","target_language_code":lang,"enable_preprocessing":True,"text":text})["audios"][0]
 
+def stitch_wavs(clips, pauses):
+    import base64, io, wave
+    try:
+        frames=[]
+        params=None
+        for i, b64 in enumerate(clips):
+            raw=base64.b64decode(b64)
+            with wave.open(io.BytesIO(raw),"rb") as w:
+                p=(w.getnchannels(),w.getsampwidth(),w.getframerate())
+                if params is None: params=p
+                elif p!=params: return None
+                frames.append(w.readframes(w.getnframes()))
+                if i<len(clips)-1 and pauses[i]>0:
+                    gap_frames=round(params[2]*pauses[i]/1000)
+                    fill=b"\x80" if params[1]==1 else b"\x00"
+                    frames.append(fill*(gap_frames*params[0]*params[1]))
+        out=io.BytesIO()
+        with wave.open(out,"wb") as w:
+            w.setnchannels(params[0]); w.setsampwidth(params[1]); w.setframerate(params[2])
+            w.writeframes(b"".join(frames))
+        return base64.b64encode(out.getvalue()).decode("ascii")
+    except Exception:
+        return None
+
 @app.post("/api/speak")
 def speak(s:Speech, req:Request):
-    trimmed=s.text.strip()
-    if not trimmed:raise HTTPException(422)
     active=req_key(req)
-    if active!=key:
-        return {"audio":send("text-to-speech",api_key=active,json={"model":"bulbul:v4-flash","speaker":"simran_en_customer" if s.lang=="en-IN" else "ishita_hi_devotional","target_language_code":s.lang,"enable_preprocessing":True,"text":trimmed})["audios"][0]}
-    return {"audio":voice(trimmed,s.lang)}
+    def synth(txt):
+        if active!=key:
+            return send("text-to-speech",api_key=active,json={"model":"bulbul:v4-flash","speaker":"simran_en_customer" if s.lang=="en-IN" else "ishita_hi_devotional","target_language_code":s.lang,"enable_preprocessing":True,"text":txt})["audios"][0]
+        return voice(txt,s.lang)
+    if s.segments is not None:
+        if not (1<=len(s.segments)<=8): raise HTTPException(422)
+        cleaned=[(seg.text.strip(), seg.pauseMs) for seg in s.segments]
+        if any(not txt for txt,_ in cleaned) or sum(len(txt) for txt,_ in cleaned)>1200:
+            raise HTTPException(422)
+        if len(cleaned)==1: return {"audio":synth(cleaned[0][0])}
+        clips=[synth(txt) for txt,_ in cleaned]
+        stitched=stitch_wavs(clips,[ms for _,ms in cleaned])
+        if stitched: return {"audio":stitched}
+        return {"audio":synth(". ".join(txt for txt,_ in cleaned))}
+    trimmed=(s.text or "").strip()
+    if not trimmed: raise HTTPException(422)
+    return {"audio":synth(trimmed)}
 
 @app.post("/api/listen")
 def listen(file:UploadFile, req:Request):
