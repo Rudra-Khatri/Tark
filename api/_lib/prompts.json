@@ -122,7 +122,7 @@
     }
   },
   "hint": {
-    "prompt": "Give the requested hint level in at most two sentences for a machine learning learner. Level 1 names the core concept. Level 2 narrows down the flaw or bug. Level 3 walks through part of the reasoning without revealing the final answer. JSON text.",
+    "prompt": "Give ONE crisp, scannable hint under 16 words — no filler like 'The core concept is'. Never reveal the final answer on Level 1 or 2. Level 1: name the single concept or metric to check (5-10 words). Level 2: point to the exact tension or suspicious step (8-14 words). Level 3: give a tiny worked nudge or contrast (10-16 words). No markdown, no labels, plain direct phrasing. JSON text.",
     "schema": {
       "properties": {
         "text": {

@@ -8176,30 +8176,62 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 .learn-hints {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 18px;
-  padding-top: 16px;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 18px;
   border-top: 1px solid var(--line);
 }
 
 .learn-hint-item {
   display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 15px;
+  border-radius: 13px;
   background: var(--stone);
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ink-2);
+  border: 1px solid var(--line);
+  animation: deskSettle 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.learn-hint-item svg {
-  width: 15px;
-  height: 15px;
-  flex: none;
-  margin-top: 2px;
+.learn-hint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.learn-hint-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--mode-accent);
+}
+
+.learn-hint-badge svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.learn-hint-num {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.learn-hint-item p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 460;
+  line-height: 1.5;
+  color: var(--ink);
+  max-width: 48ch;
 }
 
 /* Right Reasoning & Confidence Workbench */

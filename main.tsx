@@ -952,9 +952,17 @@ function hint() {
   }
   wait("Thinking…", async () => {
     try {
-      g.hint.push(
-        (await ai("hint", { q, level: n + 1, attempt: g.input })).text,
-      );
+      const raw = String(
+        (await ai("hint", { q, level: n + 1, attempt: g.input })).text || "",
+      )
+        .replace(/^(?:the core concept is(?:\s+that)?|hint\s*\d*\s*:)\s*/i, "")
+        .trim();
+      const sents = raw.split(/(?<=[.!?।])\s+/).filter(Boolean);
+      const crisp =
+        n === 0 && sents[0] && sents[0].split(/\s+/).length >= 4
+          ? sents[0]
+          : sents.slice(0, 2).join(" ");
+      g.hint.push(crisp || local);
     } catch (e: any) {
       g.hint.push(local);
       error = e.message;
@@ -2311,10 +2319,14 @@ function game() {
             <div className="learn-hints">
               {hs.map((s: string, i: number) => (
                 <div className="learn-hint-item" key={i}>
-                  <Lightbulb />
-                  <span>
-                    <strong>Hint {i + 1}:</strong> {s}
-                  </span>
+                  <div className="learn-hint-head">
+                    <span className="learn-hint-badge">
+                      <Lightbulb />
+                      {["Concept", "Focus", "Nudge"][i] || `Clue ${i + 1}`}
+                    </span>
+                    <span className="learn-hint-num">0{i + 1}</span>
+                  </div>
+                  <p>{s}</p>
                 </div>
               ))}
             </div>
