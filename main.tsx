@@ -30,7 +30,11 @@ import {
   Lock,
   Compass,
   ChevronRight,
+  ChevronDown,
   ArrowLeft,
+  KeyRound,
+  Target,
+  Cpu,
 } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -302,6 +306,7 @@ let homeMode = 0;
 let homeOffset = 0;
 let nbSelected = 0;
 let byokDraft = "";
+let showByokDrawer = false;
 
 const L = (en: string, hi: string, mix = en) => [en, hi, mix][p.lang];
 const modeLabel = (i: number) =>
@@ -4015,213 +4020,553 @@ function finishTour(returnHome = false) {
 function profile() {
   const setup = screenName === "Welcome";
   const hasByok = !!getByok();
+  const byokOpen = showByokDrawer || hasByok || !live();
+  const activeTrack = Math.min(2, Math.max(0, p.subject));
+  const activeLevel = Math.min(2, Math.max(0, p.grade));
+  const goals = [
+    {
+      id: "Core intuition",
+      label: L("Core intuition", "मूल समझ", "Core intuition"),
+      sub: L("Spot hidden assumptions", "छिपी मान्यताएँ पकड़ें", "Chhupi ghaltiyan pakdo"),
+      icon: Compass,
+    },
+    {
+      id: "ML interviews",
+      label: L("ML interviews", "ML इंटरव्यू", "ML interviews"),
+      sub: L("Defend your reasoning", "तर्क मज़बूत रखें", "Reasoning clear rakho"),
+      icon: Target,
+    },
+    {
+      id: "Shipping systems",
+      label: L("Shipping systems", "सिस्टम बिल्डिंग", "Shipping systems"),
+      sub: L("Catch silent prod bugs", "असली बग पकड़ें", "Real prod bugs pakdo"),
+      icon: Cpu,
+    },
+  ];
+  const activeGoalIdx = Math.max(
+    0,
+    goals.findIndex((x) => x.id === p.goal),
+  );
+  const langMeta = [
+    { glyph: "Aa", sub: "Questions & feedback" },
+    { glyph: "अ", sub: "सवाल और फ़ीडबैक" },
+    { glyph: "Hi", sub: "Mixed, simple tone" },
+  ];
+  const levelSubs = [
+    L("Start with plain intuition", "आसान भाषा से शुरुआत", "Simple intuition se start"),
+    L("Debug real training runs", "असली ट्रेनिंग बग सुधारें", "Real training runs debug karo"),
+    L("Jump to harder edge cases", "कठिन सवालों से शुरुआत", "Harder edge cases direct"),
+  ];
+  const trackMeta = [
+    {
+      kind: "foundations" as const,
+      sub: L(
+        "Splits, metrics, loss, regularization, debugging.",
+        "डेटा स्प्लिट, मेट्रिक्स, लॉस और डिबगिंग।",
+        "Splits, metrics, loss aur debugging.",
+      ),
+      short: L("Splits, metrics, loss", "स्प्लिट, मेट्रिक्स, लॉस", "Splits, metrics, loss"),
+      topics: topics.filter((_, i) => subject(i) === subjects[0]).length,
+    },
+    {
+      kind: "llms" as const,
+      sub: L(
+        "Attention, scaling, alignment, and RAG systems.",
+        "अटेंशन, स्केलिंग, अलाइनमेंट और RAG।",
+        "Attention, scaling, alignment aur RAG.",
+      ),
+      short: L("Attention, scaling, RAG", "अटेंशन, स्केलिंग, RAG", "Attention, scaling, RAG"),
+      topics: topics.filter((_, i) => subject(i) === subjects[1]).length,
+    },
+    {
+      kind: "frontier" as const,
+      sub: L(
+        "LoRA, multimodal models, agents, and safety.",
+        "LoRA, मल्टीमॉडल, एजेंट और सेफ्टी।",
+        "LoRA, multimodal, agents aur safety.",
+      ),
+      short: L("LoRA, agents, safety", "LoRA, एजेंट, सेफ्टी", "LoRA, agents, safety"),
+      topics: topics.filter((_, i) => subject(i) === subjects[2]).length,
+    },
+  ];
+  const chosenTrack = trackMeta[activeTrack];
+  const quotaStatusShort = hasByok
+    ? L("Your API key is active in this tab", "इस टैब में आपकी की सक्रिय है", "Is tab mein aapki key active hai")
+    : configured && hosted && dailyLimit && (!userEmail || quotaScope === "account")
+      ? L(
+          `Hosted AI ready (${dailyRemaining} of ${dailyLimit} left today)`,
+          `होस्टेड AI तैयार (${dailyRemaining}/${dailyLimit} शेष)`,
+          `Hosted AI ready (${dailyRemaining}/${dailyLimit} bache hain)`,
+        )
+      : configured && hosted && userEmail && quotaScope !== "account"
+        ? L("Syncing your account daily quota", "अकाउंट कोटा सिंक हो रहा है", "Account quota sync ho raha hai")
+        : configured
+          ? L("Hosted Sarvam AI active", "Sarvam AI सक्रिय है", "Sarvam AI active hai")
+          : L("Add a Sarvam key to enable AI", "AI के लिए Sarvam की जोड़ें", "AI ke liye Sarvam key add karo");
+  const prefItems: {
+    key: "light" | "motion" | "mute";
+    label: string;
+    sub: string;
+    on: boolean;
+  }[] = [
+    {
+      key: "light",
+      label: L("Light mode", "लाइट मोड", "Light mode"),
+      sub: L("Warm alabaster paper canvas", "हल्का पेपर थीम", "Light paper theme"),
+      on: !!p.light,
+    },
+    {
+      key: "motion",
+      label: L("Reduce motion", "कम एनीमेशन", "Reduce motion"),
+      sub: L("Keep transitions quiet", "एनीमेशन शांत रखें", "Transitions minimal rakho"),
+      on: !!p.motion,
+    },
+    {
+      key: "mute",
+      label: L("Mute Tark", "साउंड बंद", "Mute Tark"),
+      sub: L("Silence clicks and voice playback", "आवाज़ और इफ़ेक्ट बंद रखें", "Clicks aur voice band rakho"),
+      on: !!p.mute,
+    },
+  ];
+  const speeds = [0.75, 1, 1.25, 1.5];
+
   return (
-    <div className="narrow">
-      <div className="page-head">
-        <h2>{setup ? "Set up your profile" : "Settings"}</h2>
-        <p>Configure language, track focus, voice, and your Sarvam API key.</p>
-      </div>
-      {!setup && (
-        <div className="surface-panel">
-          <div className="between">
-            <div>
-              <h4>Interactive tutorial</h4>
-              <p className="profile-line">
-                Walk through Tark's critique loop, rubric, confidence tracking, and modes.
-              </p>
-            </div>
-            <button
-              onClick={() => {
-                tourMode = "active";
-                render();
-              }}
-            >
-              <Play /> Replay tour
-            </button>
-          </div>
+    <div className="studio-wrap studio-reveal onboard-wrap" key={setup ? "onboard" : "settings"}>
+      <header className="studio-head onboard-head">
+        <div>
+          <span className="desk-eyebrow">
+            {setup
+              ? L("First-time setup", "पहली बार सेटअप", "Pehli baar setup")
+              : L("Preferences", "प्राथमिकताएँ", "Preferences")}
+          </span>
+          <h1 className="desk-title">
+            {setup
+              ? L("Make Tark fit how you learn", "तर्क को अपने अनुसार सेट करें", "Tark ko apne hisab se set karo")
+              : L("Settings", "सेटिंग्स", "Settings")}
+          </h1>
+          <p className="onboard-sub">
+            {setup
+              ? L(
+                  "Takes under 30 seconds. You can change any choice later in Settings.",
+                  "30 सेकंड से भी कम। बाद में सेटिंग्स में कुछ भी बदल सकते हैं।",
+                  "30 second se kam. Baad mein Settings mein kuch bhi badal sakte ho.",
+                )
+              : L(
+                  "Language, starting track, playback, account, and your Sarvam key.",
+                  "भाषा, ट्रैक, प्लेबैक, अकाउंट और आपकी Sarvam की।",
+                  "Language, track, playback, account aur aapki Sarvam key.",
+                )}
+          </p>
         </div>
-      )}
-      {!setup && (
-        <div className="surface-panel">
-          <div className="between">
-            <div>
-              <h4>Account</h4>
-              <p className="profile-line">
-                {userEmail || "Guest profile (not signed in)"}
-              </p>
+      </header>
+
+      <div className="onboard-grid">
+        <div className="onboard-tray">
+          <section className="onboard-card" aria-label={L("Language and level", "भाषा और स्तर", "Language aur level")}>
+            <div className="onboard-section">
+              <div className="onboard-sec-head">
+                <span className="onboard-step-num" aria-hidden="true">01</span>
+                <span className="studio-kicker">{L("Language", "भाषा", "Language")}</span>
+              </div>
+              <div className="onboard-lang-grid" role="group" aria-label={L("Language", "भाषा", "Language")}>
+                {langs.map((name, i) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={p.lang === i}
+                    className={"onboard-opt onboard-lang-card" + (p.lang === i ? " is-active" : "")}
+                    onClick={() => {
+                      p.lang = i;
+                      save();
+                      render();
+                    }}
+                  >
+                    <span className="onboard-lang-glyph" aria-hidden="true">
+                      {langMeta[i].glyph}
+                    </span>
+                    <span className="onboard-opt-copy">
+                      <strong>{name}</strong>
+                      <span>{langMeta[i].sub}</span>
+                    </span>
+                    {p.lang === i && <Check className="onboard-opt-check" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
             </div>
-            {userEmail ? (
-              <button
-                onClick={() => {
-                  showSignOut = true;
-                  render();
-                }}
-              >
-                Sign out
-              </button>
-            ) : (
-              <button onClick={() => openAuth("signin")}>
-                Sign in with email <ArrowRight />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-      <div className="surface-panel">
-        <h4>Sarvam API key (BYOK)</h4>
-        <p style={{ marginTop: 6 }}>
-          {hasByok
-            ? "Active in this tab. Requests use your key and bypass the shared daily limit."
-            : configured && hosted && dailyLimit && (!userEmail || quotaScope === "account")
-              ? `Using hosted Tark AI (${dailyRemaining} of ${dailyLimit} units left today for this ${quotaScope === "account" ? "account" : "guest session"}, resets 00:00 IST).${quotaScope === "guest" ? " Sign in for a higher daily limit or paste your own key for unlimited runs." : " Paste your own key for unlimited runs."}`
-              : configured && hosted && userEmail && quotaScope !== "account"
-                ? "Signed in, syncing your account daily quota. Paste your own key for unlimited runs."
-                : configured
-                ? "Using server SARVAM_API_KEY. Paste a key here to override for this tab."
-                : "No server key configured. Paste your own Sarvam API key to enable live AI."}
-        </p>
-        <form
-          className="byok-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const val = byokDraft.trim();
-            if (val.length < 16 || !/^[\x21-\x7e]+$/.test(val)) {
-              error = "Enter a valid Sarvam API key.";
-              render();
-              return;
-            }
-            setByok(val);
-            byokDraft = "";
-            error = "";
-            render();
-          }}
-        >
-          <input
-            type="password"
-            aria-label="Sarvam API key"
-            autoComplete="off"
-            placeholder={
-              hasByok ? "Key saved in this tab" : "Paste SARVAM_API_KEY"
-            }
-            value={byokDraft}
-            onChange={(e) => {
-              byokDraft = e.target.value;
-              render();
-            }}
-          />
-          <button type="submit" className="primary">
-            Save key
-          </button>
-          {hasByok && (
+
+            <div className="onboard-divider" aria-hidden="true" />
+
+            <div className="onboard-section">
+              <div className="onboard-sec-head">
+                <span className="onboard-step-num" aria-hidden="true">02</span>
+                <span className="studio-kicker">{L("Experience level", "अनुभव स्तर", "Experience level")}</span>
+              </div>
+              <div className="onboard-opt-grid" role="group" aria-label={L("Experience level", "अनुभव स्तर", "Experience level")}>
+                {learnerLevels.map((name, i) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={activeLevel === i}
+                    className={"onboard-opt onboard-level-card is-lv" + i + (activeLevel === i ? " is-active" : "")}
+                    onClick={() => {
+                      p.grade = i;
+                      p.d = i;
+                      save();
+                      render();
+                    }}
+                  >
+                    <span className="onboard-opt-top">
+                      <RankMark level={i} />
+                      {activeLevel === i && <Check className="onboard-opt-check" aria-hidden="true" />}
+                    </span>
+                    <span className="onboard-opt-copy">
+                      <strong>{name}</strong>
+                      <span>{levelSubs[i]}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="onboard-card" aria-label={L("Focus track and goal", "फोकस ट्रैक और लक्ष्य", "Track aur goal")}>
+            <div className="onboard-section">
+              <div className="onboard-sec-head">
+                <span className="onboard-step-num" aria-hidden="true">03</span>
+                <span className="studio-kicker">{L("Focus track", "फोकस ट्रैक", "Focus track")}</span>
+              </div>
+              <div className="onboard-opt-grid" role="group" aria-label={L("Focus track", "फोकस ट्रैक", "Focus track")}>
+                {subjects.map((sub, i) => (
+                  <button
+                    key={sub}
+                    type="button"
+                    aria-pressed={activeTrack === i}
+                    className={"onboard-opt onboard-track-card is-t" + i + (activeTrack === i ? " is-active" : "")}
+                    onClick={() => {
+                      p.subject = i;
+                      p.t = [0, 8, 12][i];
+                      save();
+                      render();
+                    }}
+                  >
+                    <span className="onboard-opt-top">
+                      <span className="onboard-emblem-wrap" aria-hidden="true">
+                        <TrackEmblem track={i} size={17} />
+                      </span>
+                      <span className="onboard-topic-count">{trackMeta[i].topics} topics</span>
+                    </span>
+                    <span className="onboard-opt-copy">
+                      <strong>{sub}</strong>
+                      <span>{trackMeta[i].short}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="onboard-divider" aria-hidden="true" />
+
+            <div className="onboard-section">
+              <div className="onboard-sec-head">
+                <span className="onboard-step-num" aria-hidden="true">04</span>
+                <span className="studio-kicker">{L("Learning goal", "सीखने का लक्ष्य", "Learning goal")}</span>
+              </div>
+              <div className="onboard-opt-grid" role="group" aria-label={L("Learning goal", "सीखने का लक्ष्य", "Learning goal")}>
+                {goals.map((goal, i) => {
+                  const Icon = goal.icon;
+                  const on = activeGoalIdx === i;
+                  return (
+                    <button
+                      key={goal.id}
+                      type="button"
+                      aria-pressed={on}
+                      className={"onboard-opt onboard-goal-card" + (on ? " is-active" : "")}
+                      onClick={() => {
+                        p.goal = goal.id;
+                        save();
+                        render();
+                      }}
+                    >
+                      <span className="onboard-opt-top">
+                        <Icon className="onboard-goal-icon" aria-hidden="true" />
+                        {on && <Check className="onboard-opt-check" aria-hidden="true" />}
+                      </span>
+                      <span className="onboard-opt-copy">
+                        <strong>{goal.label}</strong>
+                        <span>{goal.sub}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          <section className="onboard-card onboard-prefs-card" aria-label={L("Preferences", "प्राथमिकताएँ", "Preferences")}>
+            <div className="onboard-prefs-list">
+              {prefItems.map((item) => (
+                <div className="onboard-pref-row" key={item.key}>
+                  <div className="onboard-pref-copy">
+                    <strong>{item.label}</strong>
+                    <span>{item.sub}</span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={item.on}
+                    aria-label={item.label}
+                    className={"onboard-switch" + (item.on ? " is-on" : "")}
+                    onClick={() => {
+                      stop();
+                      p[item.key] = !p[item.key];
+                      save();
+                      render();
+                    }}
+                  >
+                    <span className="onboard-switch-thumb" aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+
+              <div className="onboard-pref-row onboard-speed-row">
+                <div className="onboard-pref-copy">
+                  <strong>{L("Playback speed", "प्लेबैक गति", "Playback speed")}</strong>
+                  <span>{L("Voice narration pace", "आवाज़ पढ़ने की रफ़्तार", "Voice narration speed")}</span>
+                </div>
+                <div className="onboard-seg" role="group" aria-label={L("Playback speed", "प्लेबैक गति", "Playback speed")}>
+                  {speeds.map((sp) => (
+                    <button
+                      key={sp}
+                      type="button"
+                      aria-pressed={p.speed === sp}
+                      className={"onboard-seg-btn" + (p.speed === sp ? " is-active" : "")}
+                      onClick={() => {
+                        p.speed = sp;
+                        save();
+                        render();
+                      }}
+                    >
+                      {sp}×
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {!setup && (
+            <section className="onboard-card onboard-utility-card">
+              <div className="onboard-util-row">
+                <div className="onboard-pref-copy">
+                  <strong>{L("Account", "अकाउंट", "Account")}</strong>
+                  <span>{userEmail || L("Guest session (not signed in)", "गेस्ट सत्र (साइन इन नहीं)", "Guest session (signed in nahi)")}</span>
+                </div>
+                {userEmail ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      showSignOut = true;
+                      render();
+                    }}
+                  >
+                    {L("Sign out", "साइन आउट", "Sign out")}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => openAuth("signin")}>
+                    {L("Sign in", "साइन इन", "Sign in")} <ArrowRight />
+                  </button>
+                )}
+              </div>
+              <div className="onboard-util-row">
+                <div className="onboard-pref-copy">
+                  <strong>{L("Interactive tour", "गाइड टूर", "Interactive tour")}</strong>
+                  <span>{L("Revisit Tark's workspace and practice loop.", "वर्कस्पेस और अभ्यास लूप फिर से देखें।", "Workspace aur practice loop phir se dekho.")}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    tourMode = "active";
+                    render();
+                  }}
+                >
+                  <Play /> {L("Replay tour", "टूर दोहराएँ", "Replay tour")}
+                </button>
+              </div>
+            </section>
+          )}
+
+          <section className={"onboard-card onboard-byok-card" + (byokOpen ? " is-open" : "")}>
             <button
               type="button"
+              className="onboard-byok-toggle"
+              aria-expanded={byokOpen}
               onClick={() => {
-                setByok("");
-                byokDraft = "";
+                if (hasByok || !live()) return;
+                showByokDrawer = !showByokDrawer;
                 render();
               }}
             >
-              Clear
+              <span className="onboard-byok-icon" aria-hidden="true">
+                <KeyRound />
+              </span>
+              <span className="onboard-pref-copy">
+                <strong>{L("Sarvam API key", "Sarvam API की", "Sarvam API key")}</strong>
+                <span>{quotaStatusShort}</span>
+              </span>
+              {!(hasByok || !live()) && (
+                <span className="onboard-byok-action">
+                  <span>{byokOpen ? L("Hide", "छुपाएँ", "Hide") : L("Use own key", "अपनी की लगाएँ", "Own key")}</span>
+                  <ChevronDown aria-hidden="true" />
+                </span>
+              )}
             </button>
-          )}
-        </form>
-        <span className="byok-note">
-          Stored only in sessionStorage for this browser tab. Never saved on our
-          server.
-        </span>
-      </div>
-      <div className="surface-panel">
-        <h4>Language</h4>
-        <div style={{ marginTop: 10 }}>
-          {chips(langs, p.lang, (i) => {
-            p.lang = i;
-            save();
-          })}
+
+            {byokOpen && (
+              <div className="onboard-byok-body">
+                <p className="onboard-byok-desc">
+                  {hasByok
+                    ? "Active in this browser tab. Requests use your key and bypass the shared daily limit."
+                    : configured && hosted && dailyLimit && (!userEmail || quotaScope === "account")
+                      ? `Using hosted Tark AI (${dailyRemaining} of ${dailyLimit} units left today for this ${quotaScope === "account" ? "account" : "guest session"}, resets 00:00 IST).${quotaScope === "guest" ? " Sign in for a higher daily limit or paste your own key for unlimited runs." : " Paste your own key for unlimited runs."}`
+                      : configured && hosted && userEmail && quotaScope !== "account"
+                        ? "Signed in, syncing your account daily quota. Paste your own key for unlimited runs."
+                        : configured
+                          ? "Using server SARVAM_API_KEY. Paste a key here to override for this tab."
+                          : "No server key configured. Paste your own Sarvam API key to enable live AI."}
+                </p>
+                <form
+                  className="byok-row onboard-byok-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const val = byokDraft.trim();
+                    if (val.length < 16 || !/^[\x21-\x7e]+$/.test(val)) {
+                      error = "Enter a valid Sarvam API key.";
+                      render();
+                      return;
+                    }
+                    setByok(val);
+                    byokDraft = "";
+                    error = "";
+                    render();
+                  }}
+                >
+                  <input
+                    type="password"
+                    aria-label="Sarvam API key"
+                    autoComplete="off"
+                    placeholder={hasByok ? "Key saved in this tab" : "Paste SARVAM_API_KEY"}
+                    value={byokDraft}
+                    onChange={(e) => {
+                      byokDraft = e.target.value;
+                      render();
+                    }}
+                  />
+                  <button type="submit" className="primary">
+                    {L("Save key", "सेव करें", "Save key")}
+                  </button>
+                  {hasByok && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setByok("");
+                        byokDraft = "";
+                        render();
+                      }}
+                    >
+                      {L("Clear", "हटाएँ", "Clear")}
+                    </button>
+                  )}
+                </form>
+                <span className="byok-note">
+                  Stored only in sessionStorage for this browser tab. Never saved on our server.
+                </span>
+              </div>
+            )}
+          </section>
         </div>
-        <h4 className="field-heading">Experience level</h4>
-        {chips(learnerLevels, Math.min(2, Math.max(0, p.grade)), (i) => {
-          p.grade = i;
-          p.d = i;
-          save();
-        })}
-        <h4 className="field-heading">Focus track</h4>
-        {chips(subjects, p.subject, (i) => {
-          p.subject = i;
-          p.t = [0, 8, 12][i];
-          save();
-        })}
-        <h4 className="field-heading">Learning goal</h4>
-        {chips(
-          ["Core intuition", "ML interviews", "Shipping systems"],
-          Math.max(
-            0,
-            ["Core intuition", "ML interviews", "Shipping systems"].indexOf(
-              p.goal,
-            ),
-          ),
-          (i) => {
-            p.goal = ["Core intuition", "ML interviews", "Shipping systems"][i];
-            save();
-          },
-        )}
-        <h4 className="field-heading">Preferences</h4>
-        {Object.entries({
-          light: "Light mode",
-          motion: "Reduce motion",
-          mute: "Mute Tark",
-        }).map(([k, v]) => (
-          <label className="check-row" key={k}>
-            <input
-              type="checkbox"
-              checked={!!p[k]}
-              onChange={() => {
-                stop();
-                p[k] = !p[k];
-                save();
-                render();
-              }}
-            />
-            <span>{v}</span>
-          </label>
-        ))}
-        <div className="row" style={{ marginTop: 14 }}>
-          <label>Playback speed</label>
-          {select(
-            [0.75, 1, 1.25, 1.5].indexOf(p.speed),
-            ["0.75×", "1×", "1.25×", "1.5×"],
-            (i) => (p.speed = [0.75, 1, 1.25, 1.5][i]),
-          )}
-        </div>
-        <p style={{ marginTop: 16, fontSize: 13.5 }}>
-          {live()
-            ? hasByok
-              ? "Sarvam AI active using your BYOK key for this tab."
-              : "Sarvam AI active. Answers, recordings and selected notes are sent to Sarvam."
-            : "Sarvam AI is unavailable. Add your own key above or try again later."}
-        </p>
-        <div className="row" style={{ marginTop: 22 }}>
-          <button
-            className="primary"
-            onClick={() => {
-              p.setup = true;
-              save();
-              go("Home");
-            }}
-          >
-            Save & continue
-          </button>
-          {setup && (
-            <button
-              onClick={() => {
-                p.setup = true;
-                save();
-                start(0, "Diagnostic", [choose(p.t, 0)]);
-              }}
-            >
-              Try diagnostic
-            </button>
-          )}
-        </div>
+
+        <aside
+          className={"onboard-poster is-track-" + activeTrack}
+          aria-label={L("Your setup summary", "आपका सेटअप सारांश", "Setup summary")}
+        >
+          <div className="onboard-poster-stage" aria-hidden="true">
+            <StudioPosterArt key={chosenTrack.kind} kind={chosenTrack.kind} />
+          </div>
+
+          <div className="onboard-poster-body">
+            <div className="desk-plate-meta">
+              <div className="desk-fig-left">
+                <TrackEmblem track={activeTrack} size={14} />
+                <span className="desk-fig-code">{chosenTrack.topics} TOPICS</span>
+              </div>
+              <div className={"desk-fig-rank is-lv" + activeLevel}>
+                <RankMark level={activeLevel} />
+              </div>
+            </div>
+
+            <h2 className="onboard-poster-title">{subjects[activeTrack]}</h2>
+            <p className="onboard-poster-desc">{chosenTrack.sub}</p>
+
+            <dl className="onboard-ledger">
+              <div>
+                <dt>{L("Language", "भाषा", "Language")}</dt>
+                <dd>{langs[p.lang]}</dd>
+              </div>
+              <div>
+                <dt>{L("Level", "स्तर", "Level")}</dt>
+                <dd>{learnerLevels[activeLevel]}</dd>
+              </div>
+              <div>
+                <dt>{L("Goal", "लक्ष्य", "Goal")}</dt>
+                <dd>{goals[activeGoalIdx].label}</dd>
+              </div>
+              <div>
+                <dt>{L("First topic", "पहला अध्याय", "First topic")}</dt>
+                <dd>{topics[p.t]}</dd>
+              </div>
+            </dl>
+
+            <div className="onboard-poster-actions">
+              <button
+                type="button"
+                className="pill-pri studio-start-btn"
+                onClick={() => {
+                  p.setup = true;
+                  save();
+                  go("Home");
+                }}
+              >
+                <span>
+                  {setup
+                    ? L("Start practicing", "अभ्यास शुरू करें", "Practice shuru karo")
+                    : L("Save & continue", "सेव करें और आगे बढ़ें", "Save & continue")}
+                </span>
+                <ArrowRight />
+              </button>
+              {setup && (
+                <button
+                  type="button"
+                  className="desk-ghost-btn studio-var-btn"
+                  onClick={() => {
+                    p.setup = true;
+                    save();
+                    start(0, "Diagnostic", [choose(p.t, 0)]);
+                  }}
+                >
+                  {L("Try quick diagnostic", "डायग्नोस्टिक आज़माएँ", "Quick diagnostic try karo")}
+                </button>
+              )}
+            </div>
+
+            <p className="onboard-ai-note">
+              {live()
+                ? hasByok
+                  ? L("Powered by your Sarvam key", "आपकी Sarvam की सक्रिय", "Aapki Sarvam key active")
+                  : L("Powered by Sarvam AI", "Sarvam AI द्वारा संचालित", "Powered by Sarvam AI")
+                : L("Add a Sarvam key to enable live AI", "लाइव AI के लिए Sarvam की जोड़ें", "Live AI ke liye Sarvam key add karo")}
+            </p>
+          </div>
+        </aside>
       </div>
     </div>
   );
@@ -6754,7 +7099,7 @@ window.addEventListener(
     if (
       !btn.classList.contains("learn-hint-btn") &&
       btn.matches(
-        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .atlas-stop-card, .atlas-jump-chip, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec",
+        ".sb-link, .desk-mode-tab, .studio-mode-card, .studio-track-btn, .studio-topic-btn, .path-mini-node, .path-node, .atlas-stop-card, .atlas-jump-chip, .res-style-btn, .home-tab, .desk-ghost-btn, .pill-sec, .onboard-opt, .onboard-switch, .onboard-seg-btn",
       )
     ) {
       playSfx("tap", { muted: p.mute });
