@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Compass, X } from "lucide-react";
 import { TarkLogo } from "./TarkLogo";
 
@@ -142,7 +142,7 @@ interface Rect {
 }
 
 const PAD = 8;
-const LERP = 0.18;
+
 
 function getTargetRect(step: TourStep): { el: Element | null; rect: Rect } {
   const candidates = [step.target, step.fallback || "", ".app-main", "body"].filter(
@@ -193,7 +193,7 @@ export function Tutorial({
   onFinish: (returnHome: boolean) => void;
 }) {
   const [stepIdx, setStepIdx] = useState(0);
-  const [dockTop, setDockTop] = useState(false);
+  const dockRef = useRef<HTMLDivElement>(null);
   const [tagInside, setTagInside] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const stepRef = useRef(0);
@@ -203,146 +203,103 @@ export function Tutorial({
   finishRef.current = onFinish;
   stepRef.current = stepIdx;
 
-  const animRef = useRef({
-    cur: { x: 0, y: 0, w: 0, h: 0 },
-    tgt: { x: 0, y: 0, w: 0, h: 0 },
-    init: false,
-    raf: 0,
-    alive: true,
-    stepTimer: 0,
-  });
-
-  const isStill = () =>
-    reduceMotion ||
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    document.documentElement.classList.contains("still");
+  const lastFrame = useRef<Rect | null>(null);
 
   const applyDOM = (s: Rect) => {
     const f = frameRef.current;
     if (!f) return;
+    lastFrame.current = s;
     f.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0)`;
     f.style.width = `${Math.max(0, s.w).toFixed(1)}px`;
     f.style.height = `${Math.max(0, s.h).toFixed(1)}px`;
   };
 
-  const kick = (snap = false) => {
-    const a = animRef.current;
-    if (!a.alive) return;
-    if (snap || isStill() || !a.init) {
-      a.cur = { ...a.tgt };
-      a.init = true;
-      applyDOM(a.cur);
+  useLayoutEffect(() => {
+    if (mode !== "active") {
+      lastFrame.current = null;
+      setStepIdx(0);
       return;
     }
-    if (a.raf) return;
-    const tick = () => {
-      a.raf = 0;
-      if (!a.alive) return;
-      const dx = a.tgt.x - a.cur.x;
-      const dy = a.tgt.y - a.cur.y;
-      const dw = a.tgt.w - a.cur.w;
-      const dh = a.tgt.h - a.cur.h;
-      if (
-        Math.abs(dx) < 0.35 &&
-        Math.abs(dy) < 0.35 &&
-        Math.abs(dw) < 0.35 &&
-        Math.abs(dh) < 0.35
-      ) {
-        a.cur = { ...a.tgt };
-        applyDOM(a.cur);
-        return;
-      }
-      a.cur.x += dx * LERP;
-      a.cur.y += dy * LERP;
-      a.cur.w += dw * LERP;
-      a.cur.h += dh * LERP;
-      applyDOM(a.cur);
-      a.raf = requestAnimationFrame(tick);
+    const step = STEPS[stepIdx];
+    if (currentRoute !== step.route) {
+      navRef.current(step.route);
+      return;
+    }
+
+    const dock = dockRef.current!;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const root = document.documentElement;
+    let raf = 0;
+    let moving = false;
+    const follow = () => {
+      if (moving) return;
+      const { rect } = getTargetRect(step);
+      applyDOM(rect);
+      setTagInside(rect.y < 34);
     };
-    a.raf = requestAnimationFrame(tick);
-  };
 
-  const measureAndAim = (snap = false, scrollIntoView = false) => {
-    if (mode !== "active") return;
-    const st = STEPS[stepRef.current];
-    const { el, rect } = getTargetRect(st);
-    const vh = window.innerHeight;
-    const dockReserve = window.innerWidth <= 820 ? 196 : 126;
+    const aim = () => {
+      cancelAnimationFrame(raf);
+      const reserve = dock.offsetHeight + parseFloat(getComputedStyle(dock).bottom);
+      root.style.setProperty("--tour-reserve", reserve + "px");
+      const { rect } = getTargetRect(step);
+      const startY = window.scrollY;
+      const available = window.innerHeight - reserve - 16;
+      const top = Math.max(36, (available - rect.h) / 2);
+      const fits = rect.y >= 34 && rect.y + rect.h <= available;
+      const limit = Math.max(0, root.scrollHeight - window.innerHeight);
+      const endY = fits ? startY : Math.min(limit, Math.max(0, startY + rect.y - top));
+      const dest = { ...rect, y: rect.y + startY - endY };
+      const from = lastFrame.current ?? rect;
+      setTagInside(dest.y < 34);
 
-    if (scrollIntoView && el) {
-      const r = el.getBoundingClientRect();
-      const targetCenter = r.top + r.height / 2;
-      const desiredTop = 52;
-      const desiredBot = vh - dockReserve - 16;
-      if (r.top < desiredTop || r.bottom > desiredBot || targetCenter < 0) {
-        el.scrollIntoView({
-          behavior: isStill() ? "auto" : "smooth",
-          block: r.height > vh * 0.45 ? "start" : "center",
+      // Use one clock for scrolling and framing, including interrupted steps.
+      const instant = reduceMotion || motion.matches || root.classList.contains("still");
+      const duration = instant ? 0 : 360 + Math.min(220, Math.abs(endY - startY) / 4);
+      const start = performance.now();
+      moving = true;
+      const tick = (now: number) => {
+        const t = duration ? Math.min(1, Math.max(0, (now - start) / duration)) : 1;
+        const k = t * t * (3 - 2 * t);
+        window.scrollTo(0, startY + (endY - startY) * k);
+        if (t === 1) {
+          moving = false;
+          follow();
+          return;
+        }
+        applyDOM({
+          x: from.x + (dest.x - from.x) * k,
+          y: from.y + (dest.y - from.y) * k,
+          w: from.w + (dest.w - from.w) * k,
+          h: from.h + (dest.h - from.h) * k,
         });
-      }
-    }
-
-    // Tuck coordinate tag inside the reticle when too close to top viewport edge
-    setTagInside(rect.y < 34);
-
-    // Move HUD dock to top ONLY when the highlighted element occupies the bottom HUD zone
-    const bottomOverlap = rect.y + rect.h > vh - dockReserve && rect.y > 140;
-    setDockTop(bottomOverlap);
-
-    const a = animRef.current;
-    a.tgt = rect;
-    kick(snap);
-  };
-
-  useEffect(() => {
-    if (mode !== "active") return;
-    const a = animRef.current;
-    a.alive = true;
-    a.init = false;
-    setStepIdx(0);
-  }, [mode]);
-
-  useEffect(() => {
-    if (mode !== "active") return;
-    const a = animRef.current;
-    a.alive = true;
-    const st = STEPS[stepIdx];
-    if (currentRoute !== st.route) {
-      navRef.current(st.route);
-    }
-    window.clearTimeout(a.stepTimer);
-    let r1 = 0;
-    let r2 = 0;
-    r1 = requestAnimationFrame(() => {
-      r2 = requestAnimationFrame(() => {
-        measureAndAim(!a.init, true);
-        a.stepTimer = window.setTimeout(() => {
-          if (a.alive) measureAndAim(false, false);
-        }, 420);
-      });
-    });
-    return () => {
-      cancelAnimationFrame(r1);
-      cancelAnimationFrame(r2);
-      window.clearTimeout(a.stepTimer);
+        raf = requestAnimationFrame(tick);
+      };
+      tick(start);
     };
-  }, [mode, stepIdx]);
 
-  useEffect(() => {
-    if (mode !== "active") return;
-    const a = animRef.current;
-    a.alive = true;
-    const onMove = () => measureAndAim(true, false);
-    window.addEventListener("scroll", onMove, { passive: true });
-    window.addEventListener("resize", onMove, { passive: true });
-    return () => {
-      a.alive = false;
-      if (a.raf) cancelAnimationFrame(a.raf);
-      window.clearTimeout(a.stepTimer);
-      window.removeEventListener("scroll", onMove);
-      window.removeEventListener("resize", onMove);
+    const interrupt = () => {
+      if (!moving) return;
+      cancelAnimationFrame(raf);
+      moving = false;
+      follow();
     };
-  }, [mode]);
+    aim();
+    window.addEventListener("scroll", follow, { passive: true });
+    window.addEventListener("wheel", interrupt, { passive: true });
+    window.addEventListener("touchmove", interrupt, { passive: true });
+    window.addEventListener("resize", aim);
+    motion.addEventListener("change", aim);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", follow);
+      window.removeEventListener("wheel", interrupt);
+      window.removeEventListener("touchmove", interrupt);
+      window.removeEventListener("resize", aim);
+      motion.removeEventListener("change", aim);
+      root.style.removeProperty("--tour-reserve");
+    };
+  }, [mode, stepIdx, currentRoute, reduceMotion, lang]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -350,13 +307,14 @@ export function Tutorial({
         if (e.key === "Escape") finishRef.current(false);
         return;
       }
+      if (e.key === "Enter" && e.target instanceof HTMLButtonElement && dockRef.current?.contains(e.target)) return;
       if (e.key === "Escape") {
         finishRef.current(false);
       } else if (e.key === "ArrowRight" || e.key === "Enter") {
-        if (stepRef.current < STEPS.length - 1) setStepIdx((i) => i + 1);
+        if (stepRef.current < STEPS.length - 1) setStepIdx(stepRef.current + 1);
         else finishRef.current(true);
       } else if (e.key === "ArrowLeft") {
-        if (stepRef.current > 0) setStepIdx((i) => i - 1);
+        if (stepRef.current > 0) setStepIdx(stepRef.current - 1);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -434,12 +392,12 @@ export function Tutorial({
         <span className="spot-corner is-br" />
       </div>
 
-      <div className={"tour-hud" + (dockTop ? " is-top" : "")}>
+      <div className="tour-hud" ref={dockRef}>
         <div className="hud-rail" aria-hidden="true">
           <i style={{ transform: `scaleX(${pct / 100})` }} />
         </div>
 
-        <div className="hud-content">
+        <div className="hud-content" aria-live="polite" aria-atomic="true">
           <div className="hud-index">
             <b>{String(stepIdx + 1).padStart(2, "0")}</b>
             <span>/{String(STEPS.length).padStart(2, "0")}</span>
