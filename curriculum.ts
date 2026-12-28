@@ -1,4 +1,4 @@
-// Ordered beginner-to-frontier curriculum built solely from the existing 112 bank items
+// Keep the original 112 Path items stable. Additional practice rotates separately.
 // and 12 broken pipelines. Every ID 0..111 appears exactly once in ascending conceptual order.
 import { bank } from "./bank";
 import { Q, broken } from "./engine";

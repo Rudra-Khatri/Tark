@@ -100,7 +100,7 @@ function BrandArt({
   );
 }
 import { SarvamLogo } from "./SarvamLogo";
-import { bank, subjects, subject, topics, levels, learnerLevels } from "./bank";
+import { bank, practicePool, verdicts, subjects, subject, topics, levels, learnerLevels } from "./bank";
 import { Q, api, broken, mean, modes, pipelineCount, getByok, setByok, onQuota } from "./engine";
 import { toSpokenText, truncateForSpeech } from "./speech";
 import {
@@ -1091,16 +1091,12 @@ function stats() {
   };
 }
 
+function practiceQuestions(t: number, d: number) {
+  return practicePool(t, d, history().map((x) => x.q.id));
+}
+
 function choose(t: number, d: number, skip = -1) {
-  const seen = history().map((x) => x.q.id);
-  return bank
-    .filter((x) => x.t === t && x.id !== skip)
-    .sort(
-      (a, b) =>
-        (+seen.includes(a.id) - +seen.includes(b.id)) * 4 +
-        Math.abs(a.d - d) -
-        Math.abs(b.d - d),
-    )[0];
+  return practiceQuestions(t, d).find((q) => q.id !== skip) ?? bank.find(q => q.t === t) ?? bank[0];
 }
 
 function exitDemo(dest?: string) {
@@ -1130,10 +1126,7 @@ function start(
 ) {
   mode = m;
   if (m === 3 && !qs.length) {
-    qs = bank.filter((q) => q.t === p.t);
-    qs.push(
-      bank.find((q) => q.t !== p.t && subject(q.t) === subjects[p.subject])!,
-    );
+    qs = practiceQuestions(p.t, p.d).slice(0, 5);
   }
   const demoFrom = screenName === "Home" && userEmail ? "Home" : "landing";
   g = {
@@ -1155,12 +1148,10 @@ function next() {
   stop();
   const { results: rs, m, qs, kind, d } = g;
   const i = rs.length;
-  if (m === 3 && !i) {
-    g.truth = [true, true, false, false, false];
-    for (let j = 4; j > 0; j--) {
-      const k = Math.floor(Math.random() * (j + 1));
-      [g.truth[j], g.truth[k]] = [g.truth[k], g.truth[j]];
-    }
+  if (m === 3 && !i) g.truth = verdicts(g.total);
+  if (m === 3 && i < g.total && typeof g.truth?.[i] !== "boolean") {
+    // Sessions saved before the five-claim limit could outlast their flags.
+    g.truth = [...(g.truth ?? []).slice(0, i), ...verdicts(g.total - i)];
   }
   if (i >= g.total) {
     clearSession();
@@ -1171,7 +1162,7 @@ function next() {
   const q =
     qs[i] ||
     (m === 1
-      ? broken(history().length % 40, d)
+      ? broken(history().filter((x) => x.q.steps).length % pipelineCount, d)
       : choose(p.t, d, rs.at(-1)?.q.id));
   const memory = history().findLast(
     (x) =>
@@ -1222,7 +1213,7 @@ function next() {
       ),
     );
   if (p.lang && live() && !q.steps && !q.page && !q.localized) {
-    const key = q.id + "-" + p.lang;
+    const key = "review2-" + q.id + "-" + p.lang;
     if (p.translations[key]) {
       g.q = { ...q, ...p.translations[key] };
       render();
@@ -1243,7 +1234,7 @@ function daily() {
     .map((x) => x.q);
   const ix = Math.floor(Date.now() / day);
   for (let i = 0; a.length < 5; i++) {
-    const q = bank[(ix + i * 13) % 64];
+    const q = bank[(ix + i * 13) % bank.length];
     if (!a.some((x) => x.id === q.id)) a.push(q);
   }
   start(0, "Daily challenge", a);
@@ -3091,7 +3082,7 @@ function game() {
 }
 
 function demoExample(q: any, style: string) {
-  if (![0, 1].includes(q.id) || q.localized) return "";
+  if (q.id !== 0 || q.localized) return "";
   const hi =
     "जब असली केस कम हों, तो एक्यूरेसी धोखा देती है।\n" +
     "हर बार 'सुरक्षित' कहने पर भी स्कोर 96–99% आ सकता है।\n" +
@@ -3120,7 +3111,7 @@ function demoExample(q: any, style: string) {
 function friendly(x: any) {
   const msg = x.text.replace(/^Sarvam • /, "");
   if (!x.text.startsWith("Sarvam • ")) return "";
-  if (x.q.id <= 1 && !x.q.localized && x.m === 0) {
+  if (x.q.id === 0 && !x.q.localized && x.m === 0) {
     return x.ok
       ? L(
           x.correct
@@ -3139,7 +3130,7 @@ function friendly(x: any) {
     !/\b(strengths?|misconceptions?|clarity|revision|feedback)\s*:/i.test(msg)
   )
     return msg;
-  if (x.q.id <= 1)
+  if (x.q.id === 0)
     return L(
       "High accuracy hides rare failures. Check recall and PR-AUC first.",
       "ज्यादा एक्यूरेसी कम केस वाली गलतियाँ छिपाती है। पहले रिकॉल देखें।",
@@ -5194,7 +5185,7 @@ function home() {
   const { due, by, acc, master } = stats();
   const h = history();
   const baseT = by.at(-1)?.t ?? p.t;
-  const topicPool = bank.filter((x) => x.t === baseT);
+  const topicPool = practiceQuestions(baseT, p.d);
   const pickedQ =
     topicPool.length > 0
       ? topicPool[homeOffset % topicPool.length]
@@ -5221,7 +5212,7 @@ function home() {
     if (homeMode === 0) {
       start(0, "Practice", [
         pickedQ,
-        ...bank.filter((x) => x.t === t && x.id !== pickedQ.id).slice(0, 2),
+        ...topicPool.filter((x) => x.id !== pickedQ.id).slice(0, 2),
       ]);
     } else if (homeMode === 1) {
       start(1, "Broken Solution", [samplePipe]);

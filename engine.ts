@@ -32,7 +32,7 @@ const pipelines = [
     bad: 1,
     why: "Fitting the scaler before splitting leaks test mean and variance into training.",
     hint: "Check what data the scaler sees before the split.",
-    correction: "Split into 80% train and 20% test",
+    correction: "Split first, then fit on training data and transform both splits.",
   },
   {
     t: 6,

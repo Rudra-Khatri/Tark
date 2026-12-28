@@ -16,7 +16,7 @@ Tark teaches modern machine learning through critique rather than passive readin
 
 ## Positioning
 
-Instead of flashcards or passive lectures, Tark pairs 112 authored ML failure cases and 12 multi-step broken pipelines with live Sarvam AI evaluation across four dimensions (Detection/Concept 30, Reasoning 35, Answer 25, Clarity 10), multilingual voice/text input (English, Hindi, Hinglish), spaced review that prioritizes high-confidence mistakes, and retrieval-backed memory of past corrections.
+Instead of flashcards or passive lectures, Tark pairs 304 authored ML failure cases and 12 multi-step broken pipelines with live Sarvam AI evaluation across four dimensions (Detection/Concept 30, Reasoning 35, Answer 25, Clarity 10), multilingual voice/text input (English, Hindi, Hinglish), spaced review that prioritizes high-confidence mistakes, and retrieval-backed memory of past corrections.
 
 ## Operating Context
 
@@ -25,7 +25,7 @@ Browser-based single-page app deployed on Vercel (`api/tark.mjs`, `api/auth.mjs`
 ## Capabilities and Constraints
 
 - Four modes: `Catch the Glitch`, `Broken Solution`, `Teach the AI`, `Trust or Doubt`.
-- 112 authored challenges across 16 topics and 3 tracks (`Foundations`, `LLMs & Transformers`, `Modern Frontier`).
+- 304 authored challenges across 16 topics and 3 tracks (`Foundations`, `LLMs & Transformers`, `Modern Frontier`).
 - Live Sarvam AI integration: `Sarvam-105B` (grading, hints, follow-ups, alternate explanations, translation, topic extraction, variations), `Saaras v4` (codemix STT), `Bulbul v4` (TTS), `Document AI` (PDF/PNG/JPG notes parsing).
 - No offline practice toggles, local grading fallbacks, or offline labels.
 - Strict CSP in `vercel.json` (`default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'`). All fonts and imagery must be self-hosted.
@@ -39,7 +39,7 @@ Browser-based single-page app deployed on Vercel (`api/tark.mjs`, `api/auth.mjs`
 
 ## Evidence on Hand
 
-- `bank.ts`: 112 authored ML challenges across 16 topics.
+- `bank.ts`: 304 authored ML challenges across 16 topics.
 - `engine.ts`: 12 real broken ML pipeline exercises.
 - `SarvamLogo.tsx`: official Sarvam AI wordmark and emblem.
 - `TarkLogo.tsx`: geometric sliced-T brand mark (eligible for refinement or restyling in the new visual system).

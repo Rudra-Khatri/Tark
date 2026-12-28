@@ -9,7 +9,7 @@
     <img src="assets/badges/badge-live.svg" alt="Live App — tark-weld-rho.vercel.app" height="34" />
   </a>
   <img src="assets/badges/badge-sarvam.svg" alt="Sarvam AI — 4 Models Integrated" height="34" />
-  <img src="assets/badges/badge-challenges.svg" alt="112 ML Challenges across 16 topics" height="34" />
+  <img src="assets/badges/badge-challenges.svg" alt="304 ML Challenges across 16 topics" height="34" />
   <img src="assets/badges/badge-pipelines.svg" alt="12 Broken Pipelines" height="34" />
   <img src="assets/badges/badge-languages.svg" alt="English, Hindi, and Hinglish" height="34" />
   <img src="assets/badges/badge-modes.svg" alt="4 Practice Modes" height="34" />
@@ -37,7 +37,7 @@ Tark uses 4 Sarvam AI products across the hosted Vercel backend (`api/tark.mjs`)
   - **Broken Solution:** real PyTorch, causal attention, DPO, and data-pipeline bugs. Find the earliest broken step.
   - **Teach the AI:** explain an ML concept and answer a Socratic follow-up.
   - **Trust or Doubt:** five rapid claims tracking confidence against accuracy.
-- **112 ML challenges across 16 topics and 3 tracks:**
+- **304 ML challenges across 16 topics and 3 tracks:**
   - **Foundations:** Data & splits, Metrics & evals, Loss & optimization, Regularization & generalization, Classical ML, Neural net mechanics, Training & debugging, Embeddings & similarity.
   - **LLMs & Transformers:** Attention & transformers, Scaling & efficiency, Post-training & alignment, Inference & RAG.
   - **Modern Frontier:** Fine-tuning & adapters, Multimodal & generative, Reasoning & agents, Safety & production.
