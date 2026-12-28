@@ -952,9 +952,18 @@ function hint() {
   }
   wait("Thinking…", async () => {
     try {
-      const raw = String(
-        (await ai("hint", { q, level: n + 1, attempt: g.input })).text || "",
-      )
+      const payload: Record<string, any> = {
+        ask: q.ask,
+        topic: topicOf(q),
+        kind: q.kind,
+        level: n + 1,
+        attempt: g.input,
+        ...(q.steps && { steps: q.steps }),
+        ...(n >= 1 && g.hint.length > 0 && { previousHints: g.hint }),
+        // Only share the author's subtle clue on level 3; never pass q.right/q.why/claim().
+        ...(n >= 2 && q.hint && { clue: q.hint }),
+      };
+      const raw = String((await ai("hint", payload)).text || "")
         .replace(/^(?:the core concept is(?:\s+that)?|hint\s*\d*\s*:)\s*/i, "")
         .trim();
       const sents = raw.split(/(?<=[.!?।])\s+/).filter(Boolean);
