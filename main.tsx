@@ -3587,8 +3587,8 @@ function home() {
               className="desk-due-pill"
               onClick={() => go("Notebook")}
             >
-              <i aria-hidden="true" />
-              <span>{due.length} due</span>
+              <span>Review</span>
+              <b>{due.length}</b>
             </button>
           )}
           <button
