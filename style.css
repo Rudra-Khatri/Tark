@@ -10501,7 +10501,7 @@ html.dark .hero-sculpture-dark {
 .hero-sculpture {
   position: relative;
   z-index: 1;
-  width: min(100%, 490px);
+  width: min(100%, 500px);
   height: auto;
   filter: none;
   animation: sculptureFloat 7s ease-in-out infinite;
@@ -10509,7 +10509,6 @@ html.dark .hero-sculpture-dark {
 }
 
 html.dark .hero-sculpture {
-  width: min(100%, 500px);
   filter: none;
 }
 

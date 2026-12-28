@@ -1969,8 +1969,8 @@ function landing() {
                 "7 emerald glass neural layers jisme ek terracotta layer alag hai",
               )}
               className={"hero-sculpture hero-sculpture-light" + (p.motion ? " is-still" : "")}
-              width={683}
-              height={840}
+              width={714}
+              height={736}
               decoding="async"
               fetchPriority="high"
             />
@@ -3624,6 +3624,8 @@ function auth() {
             alt=""
             aria-hidden="true"
             className="auth-sculpture hero-sculpture-light"
+            width={714}
+            height={736}
             decoding="async"
           />
           <img
@@ -3631,6 +3633,8 @@ function auth() {
             alt=""
             aria-hidden="true"
             className="auth-sculpture hero-sculpture-dark"
+            width={714}
+            height={736}
             decoding="async"
           />
           <p>{L("Check claims. Explain why.", "दावे जाँचें। कारण बताएँ।", "Claims check karo. Reason batao.")}</p>
