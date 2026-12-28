@@ -17,21 +17,49 @@ const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = 4.5 * 1024 * 1024;
 const ACCESS_COOKIE = "__Host-tark-at";
 
-// Bounded caches for verified session lookups and rejected BYOK keys.
+// Bounded caches for verified session lookups, rejected BYOK keys, and warm TTS audio.
 const authUserCache = new Map();
 const badByokCache = new Map();
+const ttsCache = new Map();
 const MAX_CACHE_ENTRIES = 500;
+const MAX_TTS_CACHE = 48;
+const TTS_TTL_MS = 15 * 60 * 1000;
 
-function trimCache(map, now) {
-  if (map.size < MAX_CACHE_ENTRIES) return;
+function trimCache(map, now, cap = MAX_CACHE_ENTRIES) {
+  if (map.size < cap) return;
   for (const [k, v] of map) {
     if (v.expiresAt <= now) map.delete(k);
   }
-  while (map.size >= MAX_CACHE_ENTRIES) {
+  while (map.size >= cap) {
     const oldest = map.keys().next().value;
     if (oldest === undefined) break;
     map.delete(oldest);
   }
+}
+
+function getCachedTts(lang, text) {
+  const now = Date.now();
+  const k = hashToken(lang + "\0" + text);
+  const hit = ttsCache.get(k);
+  if (!hit) return "";
+  if (hit.expiresAt <= now) {
+    ttsCache.delete(k);
+    return "";
+  }
+  // Refresh insertion order for lightweight LRU behavior.
+  ttsCache.delete(k);
+  ttsCache.set(k, hit);
+  return hit.audio;
+}
+
+function setCachedTts(lang, text, audio) {
+  if (!audio || audio.length > 450000) return;
+  const now = Date.now();
+  trimCache(ttsCache, now, MAX_TTS_CACHE);
+  ttsCache.set(hashToken(lang + "\0" + text), {
+    audio,
+    expiresAt: now + TTS_TTL_MS,
+  });
 }
 
 function getDailyLimit() {
@@ -277,6 +305,7 @@ export default {
           ? Math.max(0, ipCeiling - (counts[2] || 0))
           : actorRem;
 
+        const effectiveRem = Math.min(actorRem, globalRem, ipRem);
         return reply(
           {
             hosted: true,
@@ -285,12 +314,17 @@ export default {
             quotaScope: userId ? "account" : "guest",
             quotaPersistent: getBackendKind() !== "memory",
             dailyLimit: activeLimit,
-            dailyRemaining: Math.min(actorRem, globalRem, ipRem),
+            dailyRemaining: effectiveRem,
             dailyReset: resetAt,
             data: {},
           },
           200,
-          { Vary: "Cookie" },
+          {
+            Vary: "Cookie",
+            "X-RateLimit-Limit": String(activeLimit),
+            "X-RateLimit-Remaining": String(effectiveRem),
+            "X-RateLimit-Reset": resetAt,
+          },
         );
       }
 
@@ -390,24 +424,54 @@ export default {
         }
       }
 
-      async function call(path, body) {
+      const deadlineMs = now + 26000;
+
+      async function call(path, body, timeoutMs = 20000, retryTransient = true) {
         const form = body instanceof FormData;
-        const r = await fetch("https://api.sarvam.ai/" + path, {
-          method: body ? "POST" : "GET",
-          headers: {
-            "api-subscription-key": key,
-            ...(!form && body ? { "Content-Type": "application/json" } : {}),
-          },
-          body: form ? body : body ? JSON.stringify(body) : undefined,
-          signal: AbortSignal.timeout(24000),
-        });
-        if (!r.ok) {
-          if (byokKey && (r.status === 401 || r.status === 403)) {
-            markBadByok(byokKey);
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const remaining = deadlineMs - Date.now();
+          if (remaining < 1500) throw 504;
+          try {
+            const r = await fetch("https://api.sarvam.ai/" + path, {
+              method: body ? "POST" : "GET",
+              headers: {
+                "api-subscription-key": key,
+                ...(!form && body ? { "Content-Type": "application/json" } : {}),
+              },
+              body: form ? body : body ? JSON.stringify(body) : undefined,
+              signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)),
+            });
+            if (!r.ok) {
+              if (byokKey && (r.status === 401 || r.status === 403)) {
+                markBadByok(byokKey);
+              }
+              if (
+                retryTransient &&
+                attempt === 0 &&
+                (r.status === 502 || r.status === 503 || r.status === 504) &&
+                deadlineMs - Date.now() > 5000
+              ) {
+                await new Promise((res) => setTimeout(res, 250 + Math.floor(Math.random() * 150)));
+                continue;
+              }
+              throw r.status;
+            }
+            return r.json();
+          } catch (err) {
+            if (typeof err === "number") throw err;
+            if (
+              retryTransient &&
+              attempt === 0 &&
+              !form &&
+              deadlineMs - Date.now() > 5000
+            ) {
+              await new Promise((res) => setTimeout(res, 250));
+              continue;
+            }
+            throw err?.name === "TimeoutError" ? 504 : 502;
           }
-          throw r.status;
         }
-        return r.json();
+        throw 502;
       }
 
       if (route === "listen" || route === "pages") {
@@ -421,23 +485,28 @@ export default {
         } catch {
           return fail(415, quotaHeaders);
         }
-        if (!(file instanceof Blob) || file.size > MAX_UPLOAD_BYTES) {
-          return fail(413, quotaHeaders);
-        }
+        if (!(file instanceof Blob)) return fail(422, quotaHeaders);
+        if (file.size === 0) return fail(422, quotaHeaders);
+        if (file.size > MAX_UPLOAD_BYTES) return fail(413, quotaHeaders);
         const header = Buffer.from(
           await file.slice(0, 8).arrayBuffer(),
         ).toString("hex");
         const f = new FormData();
         if (route === "listen") {
-          if (!header.startsWith("52494646")) return fail(415, quotaHeaders);
-          f.set("file", file, "answer.wav");
+          const audioExt = header.startsWith("52494646")
+            ? "wav"
+            : header.startsWith("1a45dfa3")
+              ? "webm"
+              : header.startsWith("4f676753")
+                ? "ogg"
+                : null;
+          if (!audioExt) return fail(415, quotaHeaders);
+          f.set("file", file, "answer." + audioExt);
           f.set("mode", "codemix");
           f.set("model", "saaras:v4");
-          return reply(
-            { text: (await call("speech-to-text", f)).transcript },
-            200,
-            quotaHeaders,
-          );
+          const stt = await call("speech-to-text", f);
+          const text = typeof stt?.transcript === "string" ? stt.transcript : "";
+          return reply({ text }, 200, quotaHeaders);
         }
         const ext = header.startsWith("255044462d")
           ? "pdf"
@@ -449,23 +518,36 @@ export default {
         if (!ext) return fail(415, quotaHeaders);
         f.set("file", file, "notes." + ext);
         f.set("output_format", "json");
-        const { job_id } = await call("doc-ai/v1/job/parse", f);
+        const { job_id } = await call("doc-ai/v1/job/parse", f, 14000, false);
         if (typeof job_id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(job_id)) {
           return fail(502, quotaHeaders);
         }
         const base = "doc-ai/v1/job/" + encodeURIComponent(job_id);
-        for (let i = 0; i < 10; i++) {
-          await new Promise((r) => setTimeout(r, 1500));
-          const { status } = await call(base + "/status");
-          if (
-            ["completed", "partially_completed"].includes(status.toLowerCase())
-          ) {
-            const { documents } = await call(base + "/results");
+        for (let i = 0; i < 14; i++) {
+          const waitMs = i < 3 ? 1000 : 1500;
+          if (deadlineMs - Date.now() <= waitMs + 1500) {
             return reply(
-              documents[0].pages.slice(0, 20).map((p) => ({
+              { error: "Document parsing timed out. Try a smaller file or fewer pages." },
+              504,
+              quotaHeaders,
+            );
+          }
+          await new Promise((r) => setTimeout(r, waitMs));
+          const poll = await call(base + "/status", undefined, 6000);
+          const status = String(poll?.status || "").toLowerCase();
+          if (
+            ["completed", "partially_completed", "succeeded", "success"].includes(
+              status,
+            )
+          ) {
+            const parsed = await call(base + "/results", undefined, 6000);
+            const docPages = parsed?.documents?.[0]?.pages;
+            if (!Array.isArray(docPages)) return fail(502, quotaHeaders);
+            return reply(
+              docPages.slice(0, 20).map((p) => ({
                 number: p.page_num,
                 text: (p.blocks || [])
-                  .map((b) => b.text)
+                  .map((b) => b?.text || "")
                   .join(" ")
                   .slice(0, 6000),
               })),
@@ -473,7 +555,7 @@ export default {
               quotaHeaders,
             );
           }
-          if (["failed", "rejected"].includes(status.toLowerCase())) break;
+          if (["failed", "rejected"].includes(status)) break;
         }
         return fail(502, quotaHeaders);
       }
@@ -485,28 +567,30 @@ export default {
         if (
           !["hi-IN", "en-IN"].includes(t.lang) ||
           typeof t.text !== "string" ||
+          !t.text.trim() ||
           t.text.length > 1200
         ) {
           return fail(422, quotaHeaders);
         }
-        return reply(
-          {
-            audio: (
-              await call("text-to-speech", {
-                model: "bulbul:v4-flash",
-                speaker:
-                  t.lang === "hi-IN"
-                    ? "ishita_hi_devotional"
-                    : "simran_en_customer",
-                target_language_code: t.lang,
-                enable_preprocessing: true,
-                text: t.text,
-              })
-            ).audios[0],
-          },
-          200,
-          quotaHeaders,
-        );
+        const trimmed = t.text.trim();
+        if (!byokKey) {
+          const cached = getCachedTts(t.lang, trimmed);
+          if (cached) return reply({ audio: cached }, 200, quotaHeaders);
+        }
+        const tts = await call("text-to-speech", {
+          model: "bulbul:v4-flash",
+          speaker:
+            t.lang === "hi-IN"
+              ? "ishita_hi_devotional"
+              : "simran_en_customer",
+          target_language_code: t.lang,
+          enable_preprocessing: true,
+          text: trimmed,
+        });
+        const audio = tts?.audios?.[0];
+        if (typeof audio !== "string" || !audio) return fail(502, quotaHeaders);
+        if (!byokKey) setCachedTts(t.lang, trimmed, audio);
+        return reply({ audio }, 200, quotaHeaders);
       }
 
       if (
@@ -541,7 +625,15 @@ export default {
           { role: "user", content: t.data },
         ],
       });
-      const obj = JSON.parse(r.choices[0].message.content);
+      const content = r?.choices?.[0]?.message?.content;
+      if (typeof content !== "string") return fail(502, quotaHeaders);
+      let obj;
+      try {
+        obj = JSON.parse(content);
+      } catch {
+        return fail(502, quotaHeaders);
+      }
+      if (!obj || typeof obj !== "object") return fail(502, quotaHeaders);
       for (const [k, s] of Object.entries(schema.properties)) {
         if (
           typeof obj[k] !== s.type ||
@@ -551,11 +643,18 @@ export default {
           return fail(502, quotaHeaders);
         }
       }
-      if (obj.right && obj.right === obj.wrong) return fail(502, quotaHeaders);
+      if (
+        typeof obj.right === "string" &&
+        typeof obj.wrong === "string" &&
+        obj.right.trim().toLowerCase() === obj.wrong.trim().toLowerCase()
+      ) {
+        return fail(502, quotaHeaders);
+      }
       return reply(obj, 200, quotaHeaders);
     } catch (e) {
       if (e?.status === 503) return fail(503);
       if (e === 413) return fail(413);
+      if (e === 504) return reply({ error: "Upstream request timed out. Please try again." }, 504);
       if (e instanceof SyntaxError) return fail(422);
       if (e === 401 || e === 403) return fail(401);
       return fail(e === 429 || e === 402 ? 429 : 502);

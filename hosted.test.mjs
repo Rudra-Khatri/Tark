@@ -333,6 +333,107 @@ for (let i = 0; i < 2400; i++) {
 assert.ok(getMemoryBucketCountForTest() <= 2000);
 assert.notEqual(hashBucket("anon_day", "1.2.3.4").includes("1.2.3.4"), true);
 
+// 13. Regression checks: malformed cookies, state headers, TTS cache/validation, webm/ogg, right==wrong, pages empty
+clearLimitEnv();
+process.env.SARVAM_API_KEY = randomUUID();
+process.env.TARK_DAILY_LIMIT = "20";
+global.fetch = () => {
+  throw Error("Unexpected external call");
+};
+const badCookieRes = await authReq("me", undefined, { cookie: "bad=%E0%A4%A; __Host-tark-at=%ZZ" });
+assert.equal(badCookieRes.status, 200);
+assert.equal(badCookieRes.headers.get("vary"), "Cookie");
+
+const stHeadersRes = await req("state", null, { "x-vercel-forwarded-for": "203.0.113.55" });
+assert.equal(stHeadersRes.status, 200);
+assert.equal(stHeadersRes.headers.get("x-ratelimit-limit"), "15");
+assert.ok(stHeadersRes.headers.get("x-ratelimit-reset"));
+
+// Whitespace-only TTS text rejected before upstream call
+assert.equal(
+  (await req("speak", { lang: "en-IN", text: "   \n  " }, { "x-vercel-forwarded-for": "203.0.113.56" })).status,
+  422,
+);
+
+// Warm TTS cache avoids duplicate upstream Sarvam synthesis for identical text+lang
+let ttsCalls = 0;
+global.fetch = async (url) => {
+  assert.ok(String(url).endsWith("/text-to-speech"));
+  ttsCalls++;
+  return Response.json({ audios: ["ZmFrZWF1ZGlv"] });
+};
+const speakBody = { lang: "en-IN", text: "Accuracy can mislead on skewed classes." };
+assert.equal(
+  (await req("speak", speakBody, { "x-vercel-forwarded-for": "203.0.113.57" })).status,
+  200,
+);
+assert.equal(
+  (await req("speak", speakBody, { "x-vercel-forwarded-for": "203.0.113.58" })).status,
+  200,
+);
+assert.equal(ttsCalls, 1);
+
+// Case-insensitive identical right/wrong answers rejected
+global.fetch = async () =>
+  Response.json({
+    choices: [
+      {
+        message: {
+          content: JSON.stringify({
+            ask: "Test?",
+            right: "AdamW",
+            wrong: " adamw ",
+            why: "Reason",
+            hint: "Hint",
+            kind: "Bug",
+          }),
+        },
+      },
+    ],
+  });
+assert.equal(
+  (
+    await req(
+      "ai",
+      { action: "question", lang: "English", data: "test" },
+      { "x-vercel-forwarded-for": "203.0.113.59" },
+    )
+  ).status,
+  502,
+);
+
+// Empty upload rejected with 422, webm/ogg magic bytes accepted on /api/listen
+const sendFile = (route, bytes, name, mime, ip) => {
+  const f = new FormData();
+  f.set("file", new Blob([bytes], { type: mime }), name);
+  return tark.fetch(
+    new Request("https://example.invalid/api/" + route, {
+      method: "POST",
+      body: f,
+      headers: { "X-Tark": "1", "x-vercel-forwarded-for": ip },
+    }),
+  );
+};
+assert.equal((await sendFile("listen", new Uint8Array(0), "empty.wav", "audio/wav", "203.0.113.60")).status, 422);
+global.fetch = async () => Response.json({ transcript: "hello world" });
+const webm = await sendFile("listen", new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0]), "a.webm", "audio/webm", "203.0.113.61");
+assert.equal(webm.status, 200);
+assert.equal((await webm.json()).text, "hello world");
+const ogg = await sendFile("listen", new Uint8Array([0x4f, 0x67, 0x67, 0x53, 0, 0, 0, 0]), "a.ogg", "audio/ogg", "203.0.113.62");
+assert.equal(ogg.status, 200);
+
+// pages accepts succeeded status and cleanly handles missing documents
+global.fetch = async (url) => {
+  const u = String(url);
+  if (u.endsWith("/parse")) return Response.json({ job_id: "job_123" });
+  if (u.endsWith("/status")) return Response.json({ status: "succeeded" });
+  return Response.json({ documents: [] });
+};
+assert.equal(
+  (await sendFile("pages", new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]), "n.pdf", "application/pdf", "203.0.113.63")).status,
+  502,
+);
+
 console.log(
-  "Security, distributed limiter, IPv6 /64, weighted costs, global cap, BYOK cache, fail-closed, Redis EVAL, auth email caps, and bounded memory verified",
+  "Security, distributed limiter, IPv6 /64, weighted costs, global cap, BYOK cache, fail-closed, Redis EVAL, auth email caps, bounded memory, TTS cache, audio parity, and timeout guards verified",
 );

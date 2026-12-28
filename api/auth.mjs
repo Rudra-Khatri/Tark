@@ -28,7 +28,12 @@ function parseCookies(header) {
     if (idx === -1) continue;
     const k = part.slice(0, idx).trim();
     const v = part.slice(idx + 1).trim();
-    if (k) out[k] = decodeURIComponent(v);
+    if (!k) continue;
+    try {
+      out[k] = decodeURIComponent(v);
+    } catch {
+      out[k] = "";
+    }
   }
   return out;
 }
@@ -61,11 +66,12 @@ function sessionCookies(accessToken, refreshToken, expiresIn) {
   return headers;
 }
 
-function reply(data, status = 200, setCookies = []) {
+function reply(data, status = 200, setCookies = [], extraHeaders = {}) {
   const headers = new Headers({
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",
+    ...extraHeaders,
   });
   for (const c of setCookies) headers.append("Set-Cookie", c);
   return new Response(JSON.stringify(data), { status, headers });
@@ -154,25 +160,31 @@ export default {
       const cookies = parseCookies(req.headers.get("cookie") || "");
 
       if (action === "me" && req.method === "GET") {
+        const vary = { Vary: "Cookie" };
         if (!cfg) {
-          return reply({ configured: false, authenticated: false, user: null });
+          return reply({ configured: false, authenticated: false, user: null }, 200, [], vary);
         }
         const at = cookies[ACCESS_COOKIE] || "";
         const rt = cookies[REFRESH_COOKIE] || "";
         if (!at && !rt) {
-          return reply({ configured: true, authenticated: false, user: null });
+          return reply({ configured: true, authenticated: false, user: null }, 200, [], vary);
         }
         if (!(await allowAuthRate("auth_me_ip", clientIp(req), 60, 60))) {
-          return reply({ error: "Too many requests." }, 429);
+          return reply({ error: "Too many requests." }, 429, [], vary);
         }
         if (at) {
           const check = await supa(cfg, "/user", { method: "GET", token: at });
           if (check.ok && check.data?.email) {
-            return reply({
-              configured: true,
-              authenticated: true,
-              user: safeUser(check.data),
-            });
+            return reply(
+              {
+                configured: true,
+                authenticated: true,
+                user: safeUser(check.data),
+              },
+              200,
+              [],
+              vary,
+            );
           }
         }
         if (rt) {
@@ -192,6 +204,7 @@ export default {
                 refreshed.data.refresh_token || rt,
                 refreshed.data.expires_in,
               ),
+              vary,
             );
           }
         }
@@ -199,6 +212,7 @@ export default {
           { configured: true, authenticated: false, user: null },
           200,
           clearCookies(),
+          vary,
         );
       }
 

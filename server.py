@@ -34,6 +34,7 @@ with connect() as conn:
     if postgres:conn.execute(sql.split(";")[0])
     else:conn.executescript(sql)
 app=FastAPI(docs_url=None, redoc_url=None)
+MAX_UPLOAD_BYTES=5242880
 hits=defaultdict(list)
 
 @app.middleware("http")
@@ -42,8 +43,11 @@ async def guard(req:Request,call_next):
         if req.method=="POST":
             if req.headers.get("x-tark")!="1": return Response(status_code=403)
             if not req.headers.get("content-length","").isdigit() or int(req.headers["content-length"])>5300000: return Response(status_code=413)
-        addr=req.client.host
+        addr=req.client.host if req.client else "unknown"
         now=time.time()
+        if len(hits)>1000:
+            stale=[k for k,vs in hits.items() if not vs or vs[-1]<=now-60]
+            for k in stale: hits.pop(k,None)
         hits[addr]=[t for t in hits[addr] if t>now-60]
         if len(hits[addr])>=50:return Response(status_code=429)
         hits[addr].append(now)
@@ -161,33 +165,40 @@ def voice(text,lang):
 
 @app.post("/api/speak")
 def speak(s:Speech, req:Request):
+    trimmed=s.text.strip()
+    if not trimmed:raise HTTPException(422)
     active=req_key(req)
     if active!=key:
-        return {"audio":send("text-to-speech",api_key=active,json={"model":"bulbul:v4-flash","speaker":"simran_en_customer" if s.lang=="en-IN" else "ishita_hi_devotional","target_language_code":s.lang,"enable_preprocessing":True,"text":s.text})["audios"][0]}
-    return {"audio":voice(s.text,s.lang)}
+        return {"audio":send("text-to-speech",api_key=active,json={"model":"bulbul:v4-flash","speaker":"simran_en_customer" if s.lang=="en-IN" else "ishita_hi_devotional","target_language_code":s.lang,"enable_preprocessing":True,"text":trimmed})["audios"][0]}
+    return {"audio":voice(trimmed,s.lang)}
 
 @app.post("/api/listen")
 def listen(file:UploadFile, req:Request):
-    data=file.file.read()
+    data=file.file.read(MAX_UPLOAD_BYTES+1)
+    if not data:raise HTTPException(422)
+    if len(data)>MAX_UPLOAD_BYTES:raise HTTPException(413)
     if not data.startswith((b"RIFF",bytes.fromhex("1a45dfa3"),b"OggS")):raise HTTPException(415)
     ext="wav" if data.startswith(b"RIFF") else "ogg" if data.startswith(b"OggS") else "webm"
     return {"text":send("speech-to-text",api_key=req_key(req),files={"file":("voice."+ext,data,file.content_type)},data={"model":"saaras:v4","mode":"codemix"})["transcript"]}
 
 @app.post("/api/pages")
 def pages(file:UploadFile, req:Request):
-    data=file.file.read()
+    data=file.file.read(MAX_UPLOAD_BYTES+1)
+    if not data:raise HTTPException(422)
+    if len(data)>MAX_UPLOAD_BYTES:raise HTTPException(413)
     ext=next((x for sig,x in [(b"%PDF-","pdf"),(b"\x89PNG\r\n\x1a\n","png"),(b"\xff\xd8\xff","jpg")] if data.startswith(sig)),None)
-    if not ext or len(data)>5242880:raise HTTPException(415)
+    if not ext:raise HTTPException(415)
     from sarvamai import SarvamAI
     client=SarvamAI(api_subscription_key=req_key(req),timeout=20).doc_ai
     job=client.parse(file=[("notes."+ext,data)],output_format="json")
     for _ in range(25):
         time.sleep(2)
-        status=client.get_status(job.job_id).status.lower()
+        status=str(client.get_status(job.job_id).status or "").lower()
         if status in ("completed","succeeded","success","partially_completed"):
-            doc=client.get_results(job.job_id).documents[0]
-            return [{"number":p.page_num,"text":" ".join(b.text or "" for b in p.blocks or [])[:6000]} for p in doc.pages[:20]]
-        if status=="failed":break
+            docs=client.get_results(job.job_id).documents or []
+            if not docs:raise HTTPException(502)
+            return [{"number":p.page_num,"text":" ".join(b.text or "" for b in p.blocks or [])[:6000]} for p in (docs[0].pages or [])[:20]]
+        if status in ("failed","rejected"):break
     raise HTTPException(502)
 
 app.mount("/",StaticFiles(directory="dist",html=True))
