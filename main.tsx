@@ -4386,7 +4386,7 @@ function render() {
               aria-hidden={!sbCollapsed}
               onClick={toggleSidebar}
             >
-              <IconPanel />
+              <IconPanel collapsed />
             </button>
             <div className="rail-nav">
               {navItems.map(({ key, label, Icon }) => {
@@ -4570,20 +4570,13 @@ function render() {
 
           <button
             type="button"
-            className="seam-pull"
+            className="seam-edge"
             title="Open sidebar (Ctrl+B)"
             aria-label="Open sidebar"
             tabIndex={sbCollapsed ? 0 : -1}
             aria-hidden={!sbCollapsed}
             onClick={toggleSidebar}
-          >
-            <span className="seam-pull-core" aria-hidden="true">
-              <span className="seam-bar" />
-              <span className="seam-glyph">
-                <IconPanel />
-              </span>
-            </span>
-          </button>
+          />
 
           <div className="app-sheet">
             <main className={"app-main" + (isHome ? " is-home-main" : "")}>

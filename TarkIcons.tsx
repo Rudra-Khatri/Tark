@@ -167,18 +167,40 @@ export function IconProgress({ active, className }: IconProps) {
   );
 }
 
-export function IconPanel({ className }: { className?: string }) {
+export function IconPanel({
+  collapsed = false,
+  className,
+}: {
+  collapsed?: boolean;
+  className?: string;
+}) {
   return (
     <svg
       className={className}
       viewBox="0 0 24 24"
       width="17"
       height="17"
-      fill="currentColor"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
     >
-      <rect x="3" y="4.5" width="6.2" height="15" rx="2" opacity="0.9" />
-      <rect x="10.8" y="4.5" width="10.2" height="15" rx="2.4" opacity="0.28" />
+      <rect x="3.5" y="4.5" width="17" height="15" rx="3" opacity="0.72" />
+      <rect
+        x="5.5"
+        y="6.5"
+        width={collapsed ? "2.6" : "5.2"}
+        height="11"
+        rx="1.2"
+        fill="currentColor"
+        stroke="none"
+        opacity="0.9"
+      />
+      <path
+        d={collapsed ? "m12.5 9.6 2.4 2.4-2.4 2.4" : "m15.2 9.6-2.4 2.4 2.4 2.4"}
+      />
     </svg>
   );
 }

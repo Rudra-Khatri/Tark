@@ -2701,12 +2701,12 @@ textarea:focus {
   padding: 0;
   border: 0;
   border-radius: 10px;
-  background: var(--stone);
-  color: var(--ink-2);
+  background: transparent;
+  color: var(--ink-3);
   opacity: 0;
   overflow: hidden;
   pointer-events: none;
-  transform: scale(0.72);
+  transform: scale(0.8);
   transition:
     height 260ms cubic-bezier(0.22, 1, 0.36, 1),
     margin-top 260ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -2724,10 +2724,23 @@ textarea:focus {
   transform: scale(1);
 }
 
+.rail-expand svg,
+.sb-collapse svg {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .rail-expand:hover:enabled {
-  background: var(--accent-soft);
+  background: var(--stone-hover);
   border-color: transparent;
   color: var(--accent);
+}
+
+.rail-expand:hover:enabled svg {
+  transform: translate3d(1.5px, 0, 0);
+}
+
+.sb-collapse:hover:enabled svg {
+  transform: translate3d(-1.5px, 0, 0);
 }
 
 .rail-collapsed-theme {
@@ -3144,122 +3157,70 @@ html.dark .topic-glyph.is-moss {
   margin-left: 8px;
 }
 
-/* Signature magnetic spine handle on the left edge of the workspace sheet */
-.seam-pull {
+/* Invisible full-height magnetic seam between icon rail and workspace sheet */
+.seam-edge {
   position: fixed;
-  left: 60px;
-  top: 50%;
-  transform: translate3d(-50%, -50%, 0) scale(0.85);
-  z-index: 28;
-  width: 32px;
-  height: 96px;
+  left: 56px;
+  top: 24px;
+  bottom: 24px;
+  width: 12px;
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 9999px;
+  border-radius: 0;
   background: transparent;
+  z-index: 28;
+  cursor: e-resize;
   opacity: 0;
   pointer-events: none;
-  cursor: pointer;
-  transition:
-    opacity 220ms ease 140ms,
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 220ms ease;
 }
 
-.app-shell.is-collapsed .seam-pull {
-  opacity: 1;
+.app-shell.is-collapsed .seam-edge {
   pointer-events: auto;
-  transform: translate3d(-50%, -50%, 0) scale(1);
 }
 
-.seam-pull:hover:enabled,
-.seam-pull:focus-visible {
+.seam-edge::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 2px;
+  height: min(180px, 28vh);
+  transform: translate3d(0, -50%, 0) scaleY(0.45);
+  border-radius: 9999px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--accent) 30%,
+    var(--accent) 70%,
+    transparent
+  );
+  opacity: 0;
+  transition:
+    opacity 220ms ease,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-shell.is-collapsed .seam-edge:hover,
+.app-shell.is-collapsed .seam-edge:focus-visible {
+  opacity: 1;
   background: transparent;
   border-color: transparent;
   outline: none;
 }
 
-.seam-pull-core {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 6px;
-  height: 46px;
-  border-radius: 9999px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.25);
-  overflow: hidden;
-  transition:
-    width 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 200ms ease,
-    background-color 200ms ease,
-    box-shadow 240ms ease,
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+.app-shell.is-collapsed .seam-edge:hover::after,
+.app-shell.is-collapsed .seam-edge:focus-visible::after {
+  opacity: 0.9;
+  transform: translate3d(0, -50%, 0) scaleY(1);
 }
 
-.seam-bar {
-  position: absolute;
-  width: 2px;
-  height: 18px;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--accent) 55%, var(--ink-3));
-  transition:
-    opacity 150ms ease,
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.seam-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-  opacity: 0;
-  transform: translate3d(-5px, 0, 0) scale(0.75);
-  transition:
-    opacity 200ms ease 40ms,
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.seam-glyph svg {
-  width: 15px;
-  height: 15px;
-}
-
-.seam-pull:hover .seam-pull-core,
-.seam-pull:focus-visible .seam-pull-core {
-  width: 30px;
-  height: 46px;
-  border-color: var(--accent);
-  background: var(--surface);
-  box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--accent) 45%, rgba(0, 0, 0, 0.45));
-  transform: translate3d(8px, 0, 0);
-}
-
-.seam-pull:focus-visible .seam-pull-core {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.seam-pull:hover .seam-bar,
-.seam-pull:focus-visible .seam-bar {
-  opacity: 0;
-  transform: scaleY(0.3);
-}
-
-.seam-pull:hover .seam-glyph,
-.seam-pull:focus-visible .seam-glyph {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-/* Magnetic sheet lean: hovering the spine handle gently nudges the whole sheet rightward */
-.app-shell.is-collapsed .seam-pull:hover ~ .app-sheet,
-.app-shell.is-collapsed .seam-pull:focus-visible ~ .app-sheet {
-  transform: translate3d(8px, 0, 0);
-  border-left-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+/* Magnetic sheet lean when sweeping across the hidden seam */
+.app-shell.is-collapsed .seam-edge:hover ~ .app-sheet,
+.app-shell.is-collapsed .seam-edge:focus-visible ~ .app-sheet {
+  transform: translate3d(5px, 0, 0);
+  border-left-color: color-mix(in srgb, var(--accent) 42%, var(--line));
 }
 
 .app-main {
@@ -4819,7 +4780,7 @@ summary {
     transform: none;
   }
 
-  .seam-pull,
+  .seam-edge,
   .rail-expand,
   .rail-collapsed-theme {
     display: none !important;
