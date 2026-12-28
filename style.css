@@ -5330,18 +5330,20 @@ summary {
   background: #121614;
 }
 
-.desk-plate-skel {
+.halftone-wave.is-fallback {
+  background: radial-gradient(
+    ellipse 85% 95% at 35% 45%,
+    color-mix(in srgb, var(--accent) 26%, transparent),
+    transparent 70%
+  );
+  animation: skelBreath 1.8s ease-in-out infinite;
+}
+
+.desk-plate-skel,
+.desk-snap-skel {
   position: relative;
   overflow: hidden;
-}
-
-.desk-plate-wave {
-  opacity: 0.72;
-}
-
-.desk-plate-skel-fg {
-  position: relative;
-  z-index: 1;
+  padding: 0;
 }
 
 .btn-settle {

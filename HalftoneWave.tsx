@@ -2,27 +2,127 @@ import { useEffect, useRef } from "react";
 
 interface HalftoneWaveProps {
   className?: string;
-  /** Force dark-surface mineral/emerald ink (used inside always-dark close band) */
+  /** Force dark-surface palette (used inside always-dark close band) */
   forceDark?: boolean;
-  /** Grid step in CSS pixels (smaller for pills, larger for cards) */
-  step?: number;
-  /** Base dot radius multiplier */
-  dotScale?: number;
-  /** Softness of outer wave falloff */
-  vignette?: boolean;
+  /** Diagonal crest angle in radians */
+  angle?: number;
+  /** Unique wave phase so sibling skeletons never look identical */
+  phase?: number;
+  /** Micro-halftone dot spacing in CSS pixels */
+  pitch?: number;
+  /** Gentle drift speed multiplier */
+  speed?: number;
   reduceMotion?: boolean;
 }
 
-/**
- * Living wavy halftone moiré field tuned to Tark's botanical emerald,
- * sage-teal, and warm ivory/charcoal palette.
- */
+const VERT_SRC = `
+attribute vec2 a_pos;
+void main() {
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}
+`;
+
+// Smooth velvet optical S-wave + conformal micro-halftone mesh with
+// subtle botanical emerald / mineral teal / sage-gold spectral dispersion.
+const FRAG_SRC = `
+precision mediump float;
+uniform vec2 u_res;
+uniform float u_dpr;
+uniform float u_time;
+uniform float u_angle;
+uniform float u_phase;
+uniform float u_pitch;
+uniform float u_dark;
+
+float dotMask(vec2 p, float pitch, float env) {
+  vec2 f = fract(p / pitch) - 0.5;
+  float d = length(f);
+  float r = 0.14 + 0.31 * env;
+  return smoothstep(r + 0.08, r - 0.06, d);
+}
+
+void main() {
+  vec2 px = gl_FragCoord.xy / max(u_dpr, 1.0);
+  vec2 uv = px / max(u_res, vec2(1.0));
+  // Normalized centered coordinates matching upright visual axis
+  vec2 c = (uv - 0.5) * 2.0;
+  c.y = -c.y;
+
+  float ca = cos(u_angle);
+  float sa = sin(u_angle);
+  float ru = c.x * ca + c.y * sa;
+  float rv = -c.x * sa + c.y * ca;
+
+  // One sculptural folded silk S-wave sweeping diagonally
+  float fold = rv - 0.40 * sin(ru * 2.25 - u_time * 0.85 + u_phase);
+  float crest = exp(-(fold * fold) / 0.30);
+  float shoulder = exp(-((fold + 0.54) * (fold + 0.54)) / 0.58) * 0.42;
+
+  // Soft curved aperture vignette fading gently into rounded corners
+  float edge = clamp(1.0 - (c.x * c.x * 0.52 + c.y * c.y * 0.64), 0.0, 1.0);
+  edge = pow(edge, 1.12);
+  float env = clamp((crest + shoulder) * (0.28 + 0.86 * edge), 0.0, 1.0);
+
+  // Proportional silk warp so small pills stay smooth without kinking
+  float warp = clamp(min(u_res.x, u_res.y) * 0.095, 2.8, 16.0);
+  vec2 wp = vec2(
+    px.x + warp * sin(rv * 2.2 + ru * 1.25 - u_time * 0.8 + u_phase),
+    px.y + warp * cos(ru * 2.1 - rv * 1.15 + u_time * 0.65 + u_phase)
+  );
+
+  // Sub-pixel spectral offsets along the crest normal
+  float shift = 0.48 * env * (u_pitch / 3.2);
+  vec2 sVec = vec2(shift, shift * 0.52);
+  float dC = dotMask(wp - sVec, u_pitch, env);
+  float dM = dotMask(wp, u_pitch, env);
+  float dW = dotMask(wp + sVec, u_pitch, env);
+
+  vec3 col;
+  if (u_dark > 0.5) {
+    vec3 bg = vec3(0.062, 0.074, 0.069);     // deep graphite charcoal
+    vec3 teal = vec3(0.165, 0.655, 0.635);   // mineral teal
+    vec3 em = vec3(0.271, 0.761, 0.557);     // botanical emerald (#45c28e)
+    vec3 warm = vec3(0.894, 0.925, 0.784);   // pale sage-champagne crest
+    vec3 wash = em * (crest * 0.16) + teal * (shoulder * 0.11);
+    vec3 dots = (teal * (dC * 0.54) + em * (dM * 0.78) + warm * (dW * 0.56)) * pow(env, 0.85);
+    col = clamp(bg + wash + dots, 0.0, 1.0);
+  } else {
+    vec3 bg = vec3(0.937, 0.937, 0.918);     // warm alabaster stone (#efefea)
+    vec3 teal = vec3(0.133, 0.424, 0.447);   // slate teal
+    vec3 em = vec3(0.051, 0.431, 0.298);     // botanical emerald (#0d6e4c)
+    vec3 olive = vec3(0.455, 0.502, 0.282);  // muted olive-sage
+    vec3 atten = (
+      (1.0 - teal) * (dC * 0.25) +
+      (1.0 - em) * (dM * 0.36) +
+      (1.0 - olive) * (dW * 0.21)
+    ) * pow(env, 0.9);
+    vec3 wash = (1.0 - em) * (crest * 0.075);
+    col = clamp(bg * (1.0 - atten - wash), 0.0, 1.0);
+  }
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+function compileShader(gl: WebGLRenderingContext, type: number, src: string) {
+  const s = gl.createShader(type);
+  if (!s) return null;
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    gl.deleteShader(s);
+    return null;
+  }
+  return s;
+}
+
 export function HalftoneWave({
   className = "",
   forceDark = false,
-  step = 5.5,
-  dotScale = 1,
-  vignette = true,
+  angle = 0.52,
+  phase = 0,
+  pitch = 3.2,
+  speed = 0.85,
   reduceMotion = false,
 }: HalftoneWaveProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -30,136 +130,104 @@ export function HalftoneWave({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
 
     const isStill = () =>
       reduceMotion ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
       document.documentElement.classList.contains("still");
 
-    let w = 0;
-    let h = 0;
+    const gl = canvas.getContext("webgl", {
+      antialias: true,
+      alpha: false,
+      premultipliedAlpha: false,
+      powerPreference: "low-power",
+    });
+
+    if (!gl) {
+      // Graceful minimal CSS silk fallback if WebGL is disabled
+      canvas.classList.add("is-fallback");
+      return;
+    }
+
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+    if (!vs || !fs) return;
+
+    const prog = gl.createProgram();
+    if (!prog) return;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.deleteProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return;
+    }
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW,
+    );
+    const aPos = gl.getAttribLocation(prog, "a_pos");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    const uRes = gl.getUniformLocation(prog, "u_res");
+    const uDpr = gl.getUniformLocation(prog, "u_dpr");
+    const uTime = gl.getUniformLocation(prog, "u_time");
+    const uAngle = gl.getUniformLocation(prog, "u_angle");
+    const uPhase = gl.getUniformLocation(prog, "u_phase");
+    const uPitch = gl.getUniformLocation(prog, "u_pitch");
+    const uDark = gl.getUniformLocation(prog, "u_dark");
+
+    let w = 1;
+    let h = 1;
     let dpr = 1;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = Math.max(1, Math.round(rect.width));
-      h = Math.max(1, Math.round(rect.height));
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
+      w = Math.max(1, rect.width);
+      h = Math.max(1, rect.height);
+      const pw = Math.max(1, Math.round(w * dpr));
+      const ph = Math.max(1, Math.round(h * dpr));
+      if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = pw;
+        canvas.height = ph;
       }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gl.viewport(0, 0, pw, ph);
     };
 
     const draw = (t: number) => {
       const dark = forceDark || document.documentElement.classList.contains("dark");
-      ctx.clearRect(0, 0, w, h);
-
-      // Subtle velvet tinted field backing
-      if (dark) {
-        ctx.fillStyle = "rgba(18, 22, 20, 0.9)";
-      } else {
-        ctx.fillStyle = "rgba(239, 239, 234, 0.92)";
-      }
-      ctx.fillRect(0, 0, w, h);
-
-      const cols = Math.ceil(w / step) + 4;
-      const rows = Math.ceil(h / step) + 4;
-      const ox = -step * 2;
-      const oy = -step * 2;
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const invRx = 1 / Math.max(1, w * 0.58);
-      const invRy = 1 / Math.max(1, h * 0.68);
-      const freq = 0.048 / Math.max(0.75, step / 6);
-
-      // Three subtly offset spectral bands echoing optical prism dispersion
-      // in Tark's botanical palette (emerald, sea-teal, warm mineral sage)
-      const channels: [number, string][] = dark
-        ? [
-            [-0.48, "#29a6a6"], // cool mineral teal offset
-            [0.0, "#45c28e"],   // botanical emerald core
-            [0.48, "#e6efd0"],  // warm pale sage-champagne crest
-          ]
-        : [
-            [-0.42, "#1c6b70"], // muted slate-teal offset
-            [0.0, "#0d6e4c"],   // botanical emerald core
-            [0.42, "#6d8546"],  // warm olive-sage offset
-          ];
-
-      for (let r = 0; r < rows; r++) {
-        const by = oy + r * step;
-        for (let c = 0; c < cols; c++) {
-          const bx = ox + c * step;
-
-          // Smooth organic ridge + traveling diagonal swell
-          const phase1 = bx * freq * 1.18 + by * freq * 0.92 - t * 1.3;
-          const phase2 = bx * freq * 0.66 - by * freq * 1.1 + t * 0.9;
-          const wv = Math.sin(phase1) * 0.62 + Math.cos(phase2) * 0.38;
-
-          // Displace lattice so dots pinch into silky moiré contour ridges
-          const disp = step * 0.44;
-          const dx = Math.sin(by * freq * 1.35 + phase1) * disp;
-          const dy = Math.cos(bx * freq * 1.25 - phase2) * disp;
-          const px = bx + dx;
-          const py = by + dy;
-
-          // Elliptical aperture falloff so wave melts softly into rounded edges
-          let mask = 1;
-          if (vignette) {
-            const nx = (px - cx) * invRx;
-            const ny = (py - cy) * invRy;
-            const d2 = nx * nx + ny * ny;
-            mask = Math.max(0, 1 - d2 * 0.56);
-            mask = mask * mask * (3 - 2 * mask);
-          }
-
-          // Diagonal illuminated crest envelope (matches reference velvet falloff)
-          const band = 0.5 + 0.5 * Math.sin((px / w) * 3.1 - (py / h) * 2.1 + t * 0.72);
-          const lum = (0.36 + 0.64 * band) * (0.44 + 0.56 * (0.5 + 0.5 * wv)) * mask;
-          if (lum < 0.08) continue;
-
-          const baseR = (0.58 + lum * 1.22) * (step / 5.5) * dotScale;
-          const disperse = lum * 1.15 * (step / 5.5);
-
-          for (let k = 0; k < 3; k++) {
-            const [dir, color] = channels[k];
-            ctx.globalAlpha = dark
-              ? Math.min(0.96, lum * (k === 1 ? 0.92 : 0.6))
-              : Math.min(0.86, lum * (k === 1 ? 0.72 : 0.46));
-            ctx.fillStyle = color;
-            ctx.beginPath();
-            ctx.arc(
-              px + dir * disperse,
-              py + dir * disperse * 0.55,
-              baseR * (k === 1 ? 1 : 0.84),
-              0,
-              Math.PI * 2,
-            );
-            ctx.fill();
-          }
-        }
-      }
-      ctx.globalAlpha = 1;
+      gl.uniform2f(uRes, w, h);
+      gl.uniform1f(uDpr, dpr);
+      gl.uniform1f(uTime, t * speed);
+      gl.uniform1f(uAngle, angle);
+      gl.uniform1f(uPhase, phase);
+      gl.uniform1f(uPitch, pitch);
+      gl.uniform1f(uDark, dark ? 1.0 : 0.0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
     resize();
+    draw(0.8);
+
     const ro =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            resize();
+            draw((performance.now() - start) * 0.001 + 0.8);
+          })
+        : null;
     ro?.observe(canvas);
 
     const start = performance.now();
-    draw(0.4);
-
-    if (isStill()) {
-      return () => {
-        ro?.disconnect();
-      };
-    }
-
     let raf = 0;
     let visible = true;
     const io =
@@ -170,21 +238,31 @@ export function HalftoneWave({
         : null;
     io?.observe(canvas);
 
-    let last = 0;
-    const tick = (now: number) => {
+    if (!isStill()) {
+      const tick = (now: number) => {
+        raf = requestAnimationFrame(tick);
+        if (!visible || document.hidden) return;
+        draw((now - start) * 0.001 + 0.8);
+      };
       raf = requestAnimationFrame(tick);
-      if (!visible || document.hidden || now - last < 30) return;
-      last = now;
-      draw((now - start) * 0.001 + 0.4);
-    };
-    raf = requestAnimationFrame(tick);
+    }
 
     return () => {
       cancelAnimationFrame(raf);
       ro?.disconnect();
       io?.disconnect();
+      if (buf) gl.deleteBuffer(buf);
+      gl.deleteProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
     };
-  }, [forceDark, step, dotScale, vignette, reduceMotion]);
+  }, [forceDark, angle, phase, pitch, speed, reduceMotion]);
 
-  return <canvas ref={canvasRef} className={"halftone-wave " + className} aria-hidden="true" />;
+  return (
+    <canvas
+      ref={canvasRef}
+      className={"halftone-wave " + className}
+      aria-hidden="true"
+    />
+  );
 }

@@ -1373,6 +1373,11 @@ function streakAndWeek() {
 }
 
 function ctaPlaceholder(kind: "nav" | "hero" | "close") {
+  const cfg = {
+    nav: { angle: 0.72, phase: 3.4, pitch: 2.9, speed: 0.92 },
+    hero: { angle: -0.34, phase: 1.5, pitch: 3.1, speed: 0.76 },
+    close: { angle: 0.44, phase: 0.4, pitch: 3.1, speed: 0.82 },
+  }[kind];
   return (
     <span
       role="status"
@@ -1382,8 +1387,10 @@ function ctaPlaceholder(kind: "nav" | "hero" | "close") {
     >
       <HalftoneWave
         forceDark={kind === "close"}
-        step={kind === "nav" ? 3.8 : 4.1}
-        dotScale={0.94}
+        angle={cfg.angle}
+        phase={cfg.phase}
+        pitch={cfg.pitch}
+        speed={cfg.speed}
         reduceMotion={p.motion}
       />
     </span>
@@ -3405,30 +3412,30 @@ function homeSkeleton() {
           <span className="skel" style={{ width: 120, height: 13, marginBottom: 10 }} />
           <span className="skel" style={{ width: 220, height: 38, borderRadius: 8 }} />
         </div>
-        <span className="skel" style={{ width: 138, height: 42, borderRadius: 9999 }} />
+        <span className="cta-skel is-hero" aria-hidden="true" style={{ width: 138, height: 42 }}>
+          <HalftoneWave angle={-0.38} phase={2.1} pitch={3.0} speed={0.8} reduceMotion={p.motion} />
+        </span>
       </div>
       <div className="desk-grid" aria-hidden="true">
         <div className="desk-specimen">
           <div className="desk-plate desk-plate-skel" style={{ minHeight: 248 }}>
             <HalftoneWave
-              className="desk-plate-wave"
-              step={7.2}
-              dotScale={0.95}
+              angle={0.52}
+              phase={0.2}
+              pitch={3.5}
+              speed={0.78}
               reduceMotion={p.motion}
             />
-            <div className="desk-plate-skel-fg">
-              <span className="skel skel-meta-l" style={{ marginBottom: 18 }} />
-              <span className="skel skel-q1" style={{ width: "90%", height: 26 }} />
-              <span className="skel skel-q2 skel-d1" style={{ width: "68%", height: 26 }} />
-              <span className="skel skel-btn skel-d2" style={{ marginTop: 32, borderRadius: 9999 }} />
-            </div>
           </div>
         </div>
-        <div className="desk-snapshot">
-          <span className="skel" style={{ width: 160, height: 76, borderRadius: 12, marginBottom: 18 }} />
-          <span className="skel skel-row-l skel-d1" style={{ marginBottom: 12 }} />
-          <span className="skel skel-row-l skel-d2" style={{ marginBottom: 12 }} />
-          <span className="skel skel-row-l skel-d3" />
+        <div className="desk-snapshot desk-snap-skel" style={{ minHeight: 248 }}>
+          <HalftoneWave
+            angle={-0.46}
+            phase={2.8}
+            pitch={3.5}
+            speed={0.7}
+            reduceMotion={p.motion}
+          />
         </div>
       </div>
     </div>
