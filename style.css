@@ -4011,6 +4011,17 @@ html.dark .desk-mode-tab.is-active {
   background: var(--bad);
 }
 
+.topic-tile-skel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 13px;
+  background: var(--stone);
+  border: 1px solid var(--line);
+}
+
 @media (max-width: 940px) {
   .track-index-band {
     grid-template-columns: 1fr;

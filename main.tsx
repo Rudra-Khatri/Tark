@@ -3476,6 +3476,48 @@ function homeSkeleton() {
           />
         </div>
       </div>
+
+      <section className="home-index desk-index" aria-hidden="true">
+        <div className="home-tabs">
+          <span className="skel skel-tab" />
+          <span className="skel skel-tab skel-d1" style={{ width: 64 }} />
+          <span
+            className="skel skel-d2"
+            style={{ width: 138, height: 12, marginLeft: "auto", marginBottom: 12 }}
+          />
+        </div>
+        <div className="track-index">
+          <div className="track-index-band">
+            <div className="track-index-aside">
+              <div className="track-index-head">
+                <span className="skel" style={{ width: 20, height: 20, borderRadius: 5 }} />
+                <span className="skel skel-d1" style={{ width: 118, height: 20, borderRadius: 6 }} />
+              </div>
+              <span className="skel skel-d2" style={{ width: 108, height: 12, marginLeft: 29 }} />
+            </div>
+            <div className="track-index-grid">
+              {[0, 1, 2, 3, 4, 5].map((idx) => (
+                <div className="topic-tile-skel" key={idx}>
+                  <div className="topic-tile-copy" style={{ gap: 6, flex: 1 }}>
+                    <span
+                      className={"skel skel-d" + ((idx % 4) + 1)}
+                      style={{ width: idx % 2 === 0 ? "52%" : "60%", height: 14 }}
+                    />
+                    <span
+                      className={"skel skel-d" + (((idx + 1) % 4) + 1)}
+                      style={{ width: "36%", height: 11 }}
+                    />
+                  </div>
+                  <span
+                    className={"skel skel-d" + ((idx % 3) + 1)}
+                    style={{ width: 32, height: 20, borderRadius: 9999 }}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
