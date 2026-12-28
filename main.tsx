@@ -636,6 +636,102 @@ function go(s: string) {
   window.scrollTo(0, 0);
 }
 
+let audioUrl = "";
+
+function revokeAudioUrl() {
+  if (audioUrl) {
+    try {
+      URL.revokeObjectURL(audioUrl);
+    } catch {}
+    audioUrl = "";
+  }
+}
+
+function padWavSilence(base64: string, leadMs = 500, tailMs = 160): string {
+  try {
+    const clean = base64.replace(/\s+/g, "");
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (bytes.length < 44) return "data:audio/wav;base64," + clean;
+    const view = new DataView(bytes.buffer);
+    const tag = (o: number) =>
+      String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+    if (tag(0) !== "RIFF" || tag(8) !== "WAVE") {
+      // Detect MP3 fallback just in case upstream changes codec
+      const isMp3 =
+        (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) ||
+        (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+      return `data:${isMp3 ? "audio/mpeg" : "audio/wav"};base64,` + clean;
+    }
+    let audioFormat = 0;
+    let numChannels = 0;
+    let sampleRate = 0;
+    let bitsPerSample = 0;
+    let blockAlign = 0;
+    let dataOffset = -1;
+    let dataSize = 0;
+    let off = 12;
+    while (off + 8 <= bytes.length) {
+      const id = tag(off);
+      const size = view.getUint32(off + 4, true);
+      if (id === "fmt " && size >= 16 && off + 8 + size <= bytes.length) {
+        audioFormat = view.getUint16(off + 8, true);
+        numChannels = view.getUint16(off + 10, true);
+        sampleRate = view.getUint32(off + 12, true);
+        blockAlign = view.getUint16(off + 20, true);
+        bitsPerSample = view.getUint16(off + 22, true);
+      } else if (id === "data") {
+        dataOffset = off + 8;
+        dataSize = Math.min(size, bytes.length - dataOffset);
+        break;
+      }
+      off += 8 + size + (size & 1);
+    }
+    if (
+      audioFormat !== 1 ||
+      !numChannels ||
+      !sampleRate ||
+      !blockAlign ||
+      dataOffset < 0 ||
+      dataSize <= 0
+    ) {
+      return "data:audio/wav;base64," + clean;
+    }
+    const leadFrames = Math.round((sampleRate * leadMs) / 1000);
+    const tailFrames = Math.round((sampleRate * tailMs) / 1000);
+    const leadBytes = leadFrames * blockAlign;
+    const tailBytes = tailFrames * blockAlign;
+    const totalData = leadBytes + dataSize + tailBytes;
+    const out = new Uint8Array(44 + totalData);
+    const ov = new DataView(out.buffer);
+    const put = (pos: number, s: string) => {
+      for (let i = 0; i < s.length; i++) out[pos + i] = s.charCodeAt(i);
+    };
+    put(0, "RIFF");
+    ov.setUint32(4, 36 + totalData, true);
+    put(8, "WAVEfmt ");
+    ov.setUint32(16, 16, true);
+    ov.setUint16(20, 1, true);
+    ov.setUint16(22, numChannels, true);
+    ov.setUint32(24, sampleRate, true);
+    ov.setUint32(28, sampleRate * blockAlign, true);
+    ov.setUint16(32, blockAlign, true);
+    ov.setUint16(34, bitsPerSample, true);
+    put(36, "data");
+    ov.setUint32(40, totalData, true);
+    if (bitsPerSample === 8) {
+      out.fill(0x80, 44, 44 + leadBytes);
+      out.fill(0x80, 44 + leadBytes + dataSize);
+    }
+    out.set(bytes.subarray(dataOffset, dataOffset + dataSize), 44 + leadBytes);
+    audioUrl = URL.createObjectURL(new Blob([out], { type: "audio/wav" }));
+    return audioUrl;
+  } catch {
+    return "data:audio/wav;base64," + base64;
+  }
+}
+
 function stop() {
   serial++;
   if (audio) {
@@ -643,6 +739,7 @@ function stop() {
     audio.onerror = null;
     audio.pause();
   }
+  revokeAudioUrl();
   playing = false;
 }
 
@@ -676,24 +773,51 @@ function speak(text: string, source = "main", hindi = !!p.lang) {
     .then(async (r) => {
       if (token !== serial) return;
       if (!r?.audio) throw Error("Empty audio");
-      const next = new Audio("data:audio/wav;base64," + r.audio);
-      audio = next;
+      const src = padWavSilence(r.audio, 500, 160);
+      const next = new Audio();
+      next.preload = "auto";
+      next.src = src;
       next.playbackRate = p.speed;
+      audio = next;
       next.onended = () => {
         if (token !== serial) return;
+        revokeAudioUrl();
         playing = false;
         render();
       };
       next.onerror = () => {
         if (token !== serial) return;
+        revokeAudioUrl();
         playing = false;
         error = "Audio playback failed. Read the text or press Listen to retry.";
         render();
       };
+      // Wait briefly until decoder buffers the padded clip before starting playback
+      if (next.readyState < 3) {
+        await new Promise<void>((resolve) => {
+          const done = () => {
+            next.removeEventListener("canplaythrough", done);
+            next.removeEventListener("canplay", done);
+            next.removeEventListener("error", done);
+            clearTimeout(t);
+            resolve();
+          };
+          const t = setTimeout(done, 450);
+          next.addEventListener("canplaythrough", done, { once: true });
+          next.addEventListener("canplay", done, { once: true });
+          next.addEventListener("error", done, { once: true });
+          next.load();
+        });
+      }
+      if (token !== serial) {
+        revokeAudioUrl();
+        return;
+      }
       await next.play();
     })
     .catch(() => {
       if (token === serial) {
+        revokeAudioUrl();
         playing = false;
         error = "Audio unavailable. Read the text or press Listen to retry.";
         render();
@@ -2232,11 +2356,22 @@ function game() {
               {listen(
                 q.steps
                   ? q.ask +
-                      ". " +
+                      " … " +
                       q.steps
-                        .map((s: string, i: number) => `Step ${i + 1}: ${s}`)
-                        .join(". ")
-                  : q.ask + ". " + prompt,
+                        .map(
+                          (s: string, i: number) =>
+                            `${L("Step", "चरण", "Step")} ${i + 1}: ${s}`,
+                        )
+                        .join(" … ")
+                  : teaching
+                    ? first
+                      ? L("Follow up", "फॉलो अप", "Follow up") + ". … " + prompt
+                      : q.ask + " … " + prompt
+                    : q.ask +
+                      " … " +
+                      L("Claim", "दावा", "Claim") +
+                      ". " +
+                      prompt,
               )}
             </div>
           </div>

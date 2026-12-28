@@ -318,7 +318,7 @@ export function toSpokenText(raw: string, hindi = false): string {
 
   let s = raw
     .replace(/\r?\n+/g, ". ")
-    .replace(/…|\.{3,}/g, ", ")
+    .replace(/…|\.{3,}/g, " … ")
     // Power operator before stripping markdown asterisks
     .replace(/\*\*\s*2\b/g, " squared")
     .replace(/\*\*\s*3\b/g, " cubed")

@@ -81,6 +81,10 @@ assert.equal(toSpokenText("0.2-1.2", true), "0 point 2 se 1 point 2");
 assert.equal(toSpokenText("1.2+", true), "1 point 2 ya zyada");
 assert.match(toSpokenText("e.g. 0.2-1.2", true), /jaise,/);
 
+// Structured pause cues stay intact for question -> claim separation
+const claimSpoken = toSpokenText('Ready to ship? … Claim. No — predicting "legit" always gets 99%', false);
+assert.match(claimSpoken, /…\s*Claim\./);
+
 // No raw ugly symbols survive
 const nasty = toSpokenText(
   "ΔW = (α/r)BA, θ₁ → θ₂, ±0.5, x ≠ y, p ≤ 0.01, a ≥ 1, ≈ 99% & #1",
