@@ -1962,15 +1962,28 @@ function landing() {
           <div className="hero-sculpture-wrap">
             <div className="hero-sculpture-glow" aria-hidden="true" />
             <img
-              src="/brand/hero-saddle.webp"
+              src="/brand/hero-saddle-light.webp"
               alt={L(
                 "Tark calibration saddle sculpture",
                 "तर्क कैलिब्रेशन मूर्ति",
                 "Tark calibration sculpture",
               )}
-              className={"hero-sculpture" + (p.motion ? " is-still" : "")}
-              width={792}
-              height={583}
+              className={"hero-sculpture hero-sculpture-light" + (p.motion ? " is-still" : "")}
+              width={840}
+              height={611}
+              decoding="async"
+              fetchPriority="high"
+            />
+            <img
+              src="/brand/hero-saddle-dark.webp"
+              alt={L(
+                "Tark calibration saddle sculpture",
+                "तर्क कैलिब्रेशन मूर्ति",
+                "Tark calibration sculpture",
+              )}
+              className={"hero-sculpture hero-sculpture-dark" + (p.motion ? " is-still" : "")}
+              width={786}
+              height={840}
               decoding="async"
               fetchPriority="high"
             />
@@ -3607,10 +3620,17 @@ function auth() {
 
         <div className="auth-art">
           <img
-            src="/brand/hero-saddle.webp"
+            src="/brand/hero-saddle-light.webp"
             alt=""
             aria-hidden="true"
-            className="auth-sculpture"
+            className="auth-sculpture hero-sculpture-light"
+            decoding="async"
+          />
+          <img
+            src="/brand/hero-saddle-dark.webp"
+            alt=""
+            aria-hidden="true"
+            className="auth-sculpture hero-sculpture-dark"
             decoding="async"
           />
           <p>{L("Check claims. Explain why.", "दावे जाँचें। कारण बताएँ।", "Claims check karo. Reason batao.")}</p>

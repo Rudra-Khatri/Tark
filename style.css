@@ -10482,19 +10482,35 @@ html.dark .hero-sculpture-glow {
   );
 }
 
+.hero-sculpture-dark {
+  display: none;
+}
+
+.hero-sculpture-light {
+  display: block;
+}
+
+html.dark .hero-sculpture-light {
+  display: none;
+}
+
+html.dark .hero-sculpture-dark {
+  display: block;
+}
+
 .hero-sculpture {
   position: relative;
   z-index: 1;
-  width: min(100%, 580px);
+  width: min(100%, 560px);
   height: auto;
-  display: block;
-  filter: drop-shadow(0 28px 42px rgba(0, 0, 0, 0.22));
+  filter: drop-shadow(0 28px 40px rgba(0, 0, 0, 0.18));
   animation: sculptureFloat 7s ease-in-out infinite;
   will-change: transform;
 }
 
 html.dark .hero-sculpture {
-  filter: drop-shadow(0 32px 48px rgba(0, 0, 0, 0.56));
+  width: min(100%, 590px);
+  filter: none;
 }
 
 .hero-sculpture.is-still {
@@ -10514,9 +10530,11 @@ html.dark .hero-sculpture {
 .auth-sculpture {
   width: min(100%, 400px);
   height: auto;
-  display: block;
   margin: 0 auto 24px;
-  filter: drop-shadow(0 24px 36px rgba(0, 0, 0, 0.36));
+}
+
+.auth-sculpture.hero-sculpture-light {
+  filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.16));
 }
 
 @media (max-width: 900px) {
