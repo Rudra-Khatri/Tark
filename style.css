@@ -2743,12 +2743,43 @@ textarea:focus {
   transform: translate3d(-1.5px, 0, 0);
 }
 
+.app-shell.is-collapsed .sidebar-top {
+  justify-content: center;
+  gap: 0;
+}
+
+.app-shell.is-collapsed .sb-brand {
+  gap: 0;
+}
+
 .app-shell.is-collapsed .sb-wordmark,
 .app-shell.is-collapsed .sb-collapse {
-  opacity: 0;
-  pointer-events: none;
-  width: 0;
-  overflow: hidden;
+  display: none;
+}
+
+.sb-expand-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  flex: none;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-3);
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.sb-expand-btn svg {
+  width: 18px;
+  height: 18px;
+  transform: scaleX(-1);
+}
+
+.sb-expand-btn:hover:enabled {
+  background: var(--stone-hover);
+  border-color: transparent;
+  color: var(--ink);
 }
 
 .sidebar-nav {
@@ -3178,72 +3209,6 @@ html.dark .topic-glyph.is-moss {
   transition:
     transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 220ms ease;
-}
-
-/* Invisible full-height magnetic seam between icon rail and workspace sheet */
-.seam-edge {
-  position: fixed;
-  left: 56px;
-  top: 24px;
-  bottom: 24px;
-  width: 12px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  z-index: 28;
-  cursor: e-resize;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 220ms ease;
-}
-
-.app-shell.is-collapsed .seam-edge {
-  pointer-events: auto;
-}
-
-.seam-edge::after {
-  content: "";
-  position: absolute;
-  left: 3px;
-  top: 50%;
-  width: 2px;
-  height: min(180px, 28vh);
-  transform: translate3d(0, -50%, 0) scaleY(0.45);
-  border-radius: 9999px;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    var(--accent) 30%,
-    var(--accent) 70%,
-    transparent
-  );
-  opacity: 0;
-  transition:
-    opacity 220ms ease,
-    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.app-shell.is-collapsed .seam-edge:hover,
-.app-shell.is-collapsed .seam-edge:focus-visible {
-  opacity: 1;
-  background: transparent;
-  border-color: transparent;
-  outline: none;
-}
-
-.app-shell.is-collapsed .seam-edge:hover::after,
-.app-shell.is-collapsed .seam-edge:focus-visible::after {
-  opacity: 0.9;
-  transform: translate3d(0, -50%, 0) scaleY(1);
-}
-
-/* Magnetic sheet lean when sweeping across the hidden seam */
-.app-shell.is-collapsed .seam-edge:hover ~ .app-sheet,
-.app-shell.is-collapsed .seam-edge:focus-visible ~ .app-sheet {
-  transform: translate3d(5px, 0, 0);
-  border-left-color: color-mix(in srgb, var(--accent) 42%, var(--line));
 }
 
 .app-main {
@@ -5612,8 +5577,8 @@ summary {
     display: flex;
   }
 
-  .seam-edge,
-  .rail-collapsed-theme {
+  .rail-collapsed-theme,
+  .sb-expand-btn {
     display: none !important;
   }
 

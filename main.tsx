@@ -7544,6 +7544,18 @@ function render() {
               </button>
             </div>
 
+            {sbCollapsed && (
+              <button
+                type="button"
+                className="sb-expand-btn"
+                title="Expand sidebar (Ctrl+B)"
+                aria-label="Expand sidebar"
+                onClick={toggleSidebar}
+              >
+                <IconPanel />
+              </button>
+            )}
+
             <nav className="sidebar-nav">
               {navItems.map(({ key, label, Icon, hideSm }) => {
                 const active = key === screenName;
@@ -7709,16 +7721,6 @@ function render() {
               </div>
             </div>
           </aside>
-
-          <button
-            type="button"
-            className="seam-edge"
-            title="Open sidebar (Ctrl+B)"
-            aria-label="Open sidebar"
-            tabIndex={sbCollapsed ? 0 : -1}
-            aria-hidden={!sbCollapsed}
-            onClick={toggleSidebar}
-          />
 
           <div className="app-sheet">
             <main className={"app-main" + (isHome ? " is-home-main" : "")}>
