@@ -805,6 +805,16 @@ export default {
       }
       if (!obj || typeof obj !== "object") return fail(502, quotaHeaders);
       for (const [k, s] of Object.entries(schema.properties)) {
+        if (s.type === "integer") {
+          if (
+            !Number.isInteger(obj[k]) ||
+            (s.minimum !== undefined && obj[k] < s.minimum) ||
+            (s.maximum !== undefined && obj[k] > s.maximum)
+          ) {
+            return fail(502, quotaHeaders);
+          }
+          continue;
+        }
         if (
           typeof obj[k] !== s.type ||
           (s.type === "string" &&
@@ -833,11 +843,16 @@ export default {
             studentText,
           );
         if (isNonAnswer) {
+          obj.reason_score = 0;
+          obj.answer_score = 0;
           obj.reason = false;
           obj.answer = false;
           obj.clear = false;
           obj.certain = true;
           obj.text = "No reasoning provided. Review the reference below.";
+        } else {
+          obj.reason = obj.reason_score === 2;
+          obj.answer = obj.answer_score === 2;
         }
       }
       return reply(obj, 200, quotaHeaders);

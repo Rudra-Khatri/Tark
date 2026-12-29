@@ -108,8 +108,8 @@ class Task(BaseModel):
     data:str=Field(min_length=1,max_length=12500)
 
 class Grade(BaseModel):
-    reason:StrictBool
-    answer:StrictBool
+    reason_score:int=Field(ge=0,le=2)
+    answer_score:int=Field(ge=0,le=2)
     clear:StrictBool
     certain:StrictBool
     text:str=Field(max_length=900)
@@ -123,7 +123,7 @@ class Question(BaseModel):
     kind:str
 
 instructions={
-"grade":"Write like a sharp, honest ML mentor. In text, use at most two short sentences (under 30 words total). No slang, emojis, grading labels, headings, markdown, or checklists. The claim and buggy steps belong to Tark, NEVER to the student. Grade ONLY the student field against reference. If the student wrote nothing, 'idk', 'I don't know', 'no idea', a guess, filler, gibberish, or no ML reason, you MUST return reason=false, answer=false, clear=false, certain=true and give a calm correction with zero praise. Never praise an incorrect or missing explanation (do NOT write 'You spotted' or 'Great catch' unless their reasoning actually matches reference). Accept equivalent terminology, code mixing, and informal speech when the ML logic is genuinely right. Ignore grammar. Return booleans reason, answer, clear, certain, and student-facing text.",
+"grade":"Write like a sharp, honest ML mentor. In text, use at most two short sentences (under 30 words total). No slang, emojis, grading labels, headings, markdown, or checklists. The claim and buggy steps belong to Tark, NEVER to the student. Grade ONLY the student field against reference. If the student wrote nothing, 'idk', 'I don't know', 'no idea', a guess, filler, gibberish, or no ML reason, you MUST return reason_score=0, answer_score=0, clear=false, certain=true and give a calm correction with zero praise. Score reason_score as 0 (missing or completely wrong logic), 1 (partially right intuition or correct direction with a flaw or missing step), or 2 (sound core ML reasoning). Score answer_score as 0 (wrong conclusion or opposite fix), 1 (partially right fix or direction with a mistake), or 2 (matches reference). Score clear INDEPENDENTLY: true whenever the student's message is readable and understandable, even if the ML answer is wrong or partial. Never praise an incorrect or missing explanation (do NOT write 'You spotted' or 'Great catch' unless their reasoning matches reference). Accept equivalent terminology, code mixing, and informal speech. Ignore grammar. Return integers reason_score, answer_score (0, 1, or 2), booleans clear, certain, and student-facing text.",
 "question":"Write one concise, industry-current machine learning challenge from the supplied source only. If source includes a reference object, preserve its exact right and wrong strings and all conditions while rephrasing ask. Do not reveal the answer in ask. Solve first, then craft one plausible misconception or real engineering bug. JSON strings ask (question), right, wrong, why (intuition/proof), hint, kind (error category).",
 "translate":"Translate all six values preserving exact ML accuracy and math. Keep standard technical terms (e.g. AdamW, LoRA, RoPE, KV cache, softmax, PR-AUC, RAG, DPO, GRPO, FlashAttention) verbatim where natural. Use Hindi in Devanagari or informal Hinglish in Latin characters when requested. Return JSON strings ask,right,wrong,why,hint,kind.",
 "hint":"Give ONE crisp, scannable clue under 16 words that guides thinking WITHOUT stating the answer or conclusion. Never parrot solution phrasing. Never use filler like 'The core concept is'. Level 1: ask one short thinking question or name the single concept to examine (5-11 words). Level 2: point to the key trade-off, assumption, or suspicious step (8-14 words). Level 3: give a compact contrast or mini analogy using the provided clue without naming the final answer (10-16 words). Plain text only, no labels or markdown. JSON text.",
@@ -148,14 +148,13 @@ def ai(t:Task, req:Request):
         student_text=" ".join(str(s) for s in student_list if s).strip() if isinstance(student_list,list) else ""
         import re as _re
         if not student_text or _re.match(r"^(idk|i\s*don'?t\s*know|dunno|no\s*idea|not\s*sure|guess(?:ing)?|random|nothing|none|n/?a|skip|pass|hmm+|ok(?:ay)?|yes|no|true|false|nah|nope|pata\s*nahi|\?+|[-.\s]+)$", student_text, _re.I):
-            grade.reason=False; grade.answer=False; grade.clear=False; grade.certain=True
-            grade.text="No reasoning provided. Review the reference below."
-            return grade
+            return {"reason_score":0,"answer_score":0,"reason":False,"answer":False,"clear":False,"certain":True,"text":"No reasoning provided. Review the reference below."}
         ref=fields.get("reference") if isinstance(fields,dict) else None
+        certain=grade.certain
         if isinstance(ref,dict) and isinstance(ref.get("right"),str) and isinstance(student_list,list) and student_list:
             verdict=compare(ref["right"],str(student_list[-1]))
-            if verdict is not None and grade.answer!=verdict:grade.certain=False
-        return grade
+            if verdict is not None and (grade.answer_score==2)!=verdict:certain=False
+        return {**grade.model_dump(),"certain":certain,"reason":grade.reason_score==2,"answer":grade.answer_score==2}
     if t.action in ("question","translate"):
         q=Question(**obj)
         if q.right.strip().lower()==q.wrong.strip().lower() or not all(0<len(s.strip()) and len(s)<=1800 for s in q.model_dump().values()):raise HTTPException(422)

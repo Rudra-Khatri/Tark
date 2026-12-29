@@ -14382,6 +14382,33 @@ html.dark .learn-submit:hover:enabled {
   font-size: 16px;
 }
 
+.res-fix-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.res-fix-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.res-fix-num {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
 .res-verdict-body .nb-comp-row.is-ref p {
   color: var(--ink);
   font-size: 16.5px;

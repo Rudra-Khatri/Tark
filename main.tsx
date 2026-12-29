@@ -1463,7 +1463,19 @@ function submit() {
         .slice(0, 2)
         .join(" ");
       g.choice = reqChoice;
-      finish(a.reason, a.answer, a.clear, "Sarvam • " + concise);
+      const rLevel =
+        typeof a.reason_score === "number" ? a.reason_score : a.reason ? 2 : 0;
+      const aLevel =
+        typeof a.answer_score === "number" ? a.answer_score : a.answer ? 2 : 0;
+      finish(
+        rLevel === 2,
+        aLevel === 2,
+        a.clear,
+        "Sarvam • " + concise,
+        false,
+        rLevel,
+        aLevel,
+      );
     } catch (e: any) {
       reviewFallback();
       error = e.message + " Compare with the reference below.";
@@ -1477,21 +1489,25 @@ function finish(
   clear: boolean,
   text: string,
   verdictOnly = false,
+  reasonLevel = reason ? 2 : 0,
+  answerLevel = answer ? 2 : 0,
 ) {
   const { m, q, choice, conf, correct, hint: hs, first, input } = g;
   const hit =
-    m === 2 ? answer : m === 1 ? choice === q.bad : choice === +correct;
+    m === 2 ? answerLevel === 2 : m === 1 ? choice === q.bad : choice === +correct;
+  const rPts = reasonLevel === 2 ? 35 : reasonLevel === 1 ? 18 : 0;
+  const aPts = answerLevel === 2 ? 25 : answerLevel === 1 ? 12 : 0;
   const parts =
     m === 3
       ? [+hit * 100]
       : verdictOnly
         ? [+hit * 30, 0, 0, 0]
-        : [+hit * 30, +reason * 35, +answer * 25, +clear * 10];
+        : [+hit * 30, rPts, aPts, +clear * 10];
   const score = parts.reduce((a, b) => a + b, 0);
   const prevCombo = Number(g.combo) || 0;
   const prevGD = g.d;
   const prevPD = p.d;
-  const ok = hit && (m === 3 || verdictOnly || (reason && answer));
+  const ok = hit && (m === 3 || verdictOnly || (reasonLevel === 2 && answerLevel === 2));
   const nextCombo = verdictOnly ? prevCombo : ok ? prevCombo + 1 : 0;
   const bonusXp =
     !verdictOnly && ok && nextCombo >= 2
@@ -3465,14 +3481,30 @@ function result() {
                   <p className="res-claim-muted">{formula(q.wrong)}</p>
                 </div>
               )}
-              {(q.fix || [q.right]).map((s: string, i: number) => (
-                <div className="nb-comp-row is-ref" key={i}>
-                  <small data-sw-cue={i === 0 ? "result:ref" : undefined}>
-                    <Check /> {L("Reference", "सही संदर्भ", "Reference")}
+              {Array.isArray(q.fix) && q.fix.length > 1 ? (
+                <div className="nb-comp-row is-ref">
+                  <small data-sw-cue="result:ref">
+                    <Check /> {L("Reference pipeline", "सही पाइपलाइन", "Reference pipeline")}
                   </small>
-                  <p>{formula(s)}</p>
+                  <ol className="res-fix-list">
+                    {q.fix.map((s: string, i: number) => (
+                      <li key={i}>
+                        <span className="res-fix-num">{String(i + 1).padStart(2, "0")}</span>
+                        <span>{formula(s)}</span>
+                      </li>
+                    ))}
+                  </ol>
                 </div>
-              ))}
+              ) : (
+                (q.fix || [q.right]).map((s: string, i: number) => (
+                  <div className="nb-comp-row is-ref" key={i}>
+                    <small data-sw-cue={i === 0 ? "result:ref" : undefined}>
+                      <Check /> {L("Reference", "सही संदर्भ", "Reference")}
+                    </small>
+                    <p>{formula(s)}</p>
+                  </div>
+                ))
+              )}
             </div>
 
             <div className="res-takeaway">
