@@ -13950,3 +13950,80 @@ html.dark .learn-submit:hover:enabled {
   width: 14px;
   height: 14px;
 }
+
+/* =========================================================
+   HOME CHALLENGE CARD — CROSS-HATCHED EDITORIAL ENGRAVINGS
+   ========================================================= */
+.desk-specimen {
+  container-type: inline-size;
+}
+
+.desk-plate {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(170px, 0.88fr);
+  align-items: center;
+  gap: 18px;
+}
+
+.desk-specimen.is-mode-1 .desk-plate {
+  grid-template-columns: minmax(0, 1.6fr) minmax(140px, 0.72fr);
+}
+
+.desk-engrave-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  user-select: none;
+  padding: 4px 0;
+}
+
+.desk-engrave {
+  width: 100%;
+  max-width: 248px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  animation: deskSettle 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.desk-engrave-dark {
+  display: none;
+}
+
+html.dark .desk-engrave-light {
+  display: none;
+}
+
+html.dark .desk-engrave-dark {
+  display: block;
+}
+
+[data-layout="compact"] .desk-plate,
+[data-layout="compact"] .desk-specimen.is-mode-1 .desk-plate {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-layout="compact"] .desk-engrave-wrap {
+  display: none;
+}
+
+@container (max-width: 520px) {
+  .desk-plate,
+  .desk-specimen.is-mode-1 .desk-plate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-engrave-wrap {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .desk-plate,
+  .desk-specimen.is-mode-1 .desk-plate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-engrave-wrap {
+    display: none;
+  }
+}

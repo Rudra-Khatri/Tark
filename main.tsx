@@ -5626,6 +5626,26 @@ function home() {
                 </div>
               </div>
             </div>
+            <div className="desk-engrave-wrap" aria-hidden="true">
+              <img
+                key={`ed-${homeMode}`}
+                src={`/brand/engrave-${["glitch", "pipeline", "teach", "trust"][homeMode]}-dark.webp`}
+                alt=""
+                className="desk-engrave desk-engrave-dark"
+                width={640}
+                height={480}
+                decoding="async"
+              />
+              <img
+                key={`el-${homeMode}`}
+                src={`/brand/engrave-${["glitch", "pipeline", "teach", "trust"][homeMode]}-light.webp`}
+                alt=""
+                className="desk-engrave desk-engrave-light"
+                width={640}
+                height={480}
+                decoding="async"
+              />
+            </div>
           </div>
         </section>
 
