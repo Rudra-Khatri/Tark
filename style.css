@@ -13503,3 +13503,187 @@ html.dark .learn-submit:hover:enabled {
     white-space: nowrap;
   }
 }
+
+/* =========================================================
+   RESULT SCREEN — CALM ROUNDED PARITY & ACTION ALIGNMENT
+   Fixes slanted banner clutter, 5+1 style wrap, and flush Next/Dispute
+   ========================================================= */
+.res-verdict-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.res-hero-band,
+.res-hero-band.is-bad {
+  padding: 22px 26px;
+  background: transparent;
+  color: var(--ink);
+  clip-path: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.res-hero-band .tark-signal .sig-frame {
+  fill: var(--good-soft);
+  stroke: color-mix(in srgb, var(--good) 28%, transparent);
+}
+
+.res-hero-band.is-bad .tark-signal .sig-frame {
+  fill: var(--bad-soft);
+  stroke: color-mix(in srgb, var(--bad) 28%, transparent);
+}
+
+.res-hero-band .tark-signal .sig-tick,
+.res-hero-band .tark-signal .sig-ring,
+.res-hero-band .tark-signal .sig-check,
+.res-hero-band .tark-signal .sig-learn path {
+  stroke: var(--good);
+}
+
+.res-hero-band.is-bad .tark-signal .sig-tick,
+.res-hero-band.is-bad .tark-signal .sig-ring,
+.res-hero-band.is-bad .tark-signal .sig-check,
+.res-hero-band.is-bad .tark-signal .sig-learn path {
+  stroke: var(--bad);
+}
+
+.res-xp-line {
+  color: var(--ink-3);
+}
+
+.res-hero-band h2 {
+  color: var(--ink);
+}
+
+.res-verdict-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 26px 26px;
+}
+
+.res-verdict-body .nb-compare {
+  display: grid;
+  gap: 10px;
+}
+
+.res-verdict-body .nb-comp-row {
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+}
+
+.res-verdict-body .nb-comp-row.is-bad {
+  background: var(--bad-soft);
+}
+
+.res-verdict-body .nb-comp-row.is-ref {
+  background: var(--good-soft);
+}
+
+.res-takeaway {
+  margin-top: 0;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+}
+
+.res-takeaway-head .ghost-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.res-details {
+  padding-top: 2px;
+}
+
+/* Symmetric 3x2 grid — eliminates the lonely "Steps" orphan chip */
+.res-style-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.res-style-btn {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--surface-subtle);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.res-style-btn:hover:enabled {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.res-style-btn.is-active {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.res-extra-box {
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  padding: 14px 16px;
+}
+
+/* Proper horizontal padding & single-row alignment inside unified right sheet */
+.learn-work > .res-actions {
+  margin-top: auto;
+  padding: 20px 26px 24px;
+  border-top: 1px solid var(--line);
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 10px;
+}
+
+.res-next-btn {
+  flex: 1;
+  width: auto;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+}
+
+.res-dispute-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink-2);
+  border: 0;
+  font-size: 13px;
+}
+
+.res-dispute-btn:hover:enabled {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .res-hero-band,
+  .res-hero-band.is-bad,
+  .res-verdict-body,
+  .learn-work > .res-actions {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
