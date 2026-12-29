@@ -1323,6 +1323,16 @@ function submit() {
   const { q, m, input, first } = g;
   stop();
   if (m === 2 && !first) {
+    if (isNonAnswerText(input)) {
+      finish(
+        false,
+        false,
+        false,
+        "No reasoning provided • Review the reference below.",
+        false,
+      );
+      return;
+    }
     g.first = input;
     g.input = "";
     g.follow = L(
@@ -2611,9 +2621,7 @@ function game() {
   const teaching = m === 2;
   const trust = m === 3;
   const recording = rec?.state === "recording";
-  const title = teaching
-    ? L("Teach me", "मुझे समझाएँ", "Mujhe sikhao") + " · " + topics[q.t]
-    : q.ask;
+  const title = q.ask;
   const prompt = first
     ? g.follow
     : teaching
