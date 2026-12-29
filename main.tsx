@@ -1332,6 +1332,10 @@ function submit() {
     finish(false, false, false, "Confidence check");
     return;
   }
+  if (m === 0 && !input.trim()) {
+    finish(false, false, false, "Verdict check • Explain next time for up to 100 XP.", true);
+    return;
+  }
   const reviewFallback = () => {
     g.review = true;
     g.checks = [false, false, false];
@@ -1375,18 +1379,29 @@ function submit() {
   });
 }
 
-function finish(reason: boolean, answer: boolean, clear: boolean, text: string) {
+function finish(
+  reason: boolean,
+  answer: boolean,
+  clear: boolean,
+  text: string,
+  verdictOnly = false,
+) {
   const { m, q, choice, conf, correct, hint: hs, first, input } = g;
   const hit =
     m === 2 ? answer : m === 1 ? choice === q.bad : choice === +correct;
   const parts =
     m === 3
       ? [+hit * 100]
-      : [+hit * 30, +reason * 35, +answer * 25, +clear * 10];
+      : verdictOnly
+        ? [+hit * 30, 0, 0, 0]
+        : [+hit * 30, +reason * 35, +answer * 25, +clear * 10];
   const score = parts.reduce((a, b) => a + b, 0);
-  const ok = hit && (m === 3 || (reason && answer));
+  const ok = hit && (m === 3 || verdictOnly || (reason && answer));
   const nextCombo = ok ? (Number(g.combo) || 0) + 1 : 0;
-  const bonusXp = ok && nextCombo >= 2 ? Math.min(40, (nextCombo - 1) * 10) : 0;
+  const bonusXp =
+    !verdictOnly && ok && nextCombo >= 2
+      ? Math.min(40, (nextCombo - 1) * 10)
+      : 0;
   g.combo = nextCombo;
   playSfx(ok ? (nextCombo >= 3 ? "streak" : "correct") : "wrong", {
     muted: p.mute,
@@ -1405,6 +1420,7 @@ function finish(reason: boolean, answer: boolean, clear: boolean, text: string) 
     text,
     correct,
     ok,
+    verdictOnly,
     response: [first, input].filter(Boolean).join(" • "),
     time: Date.now(),
     hints: hs.length,
@@ -2588,7 +2604,7 @@ function game() {
   const segCount = Math.max(1, g.total);
   const segDone = results.length;
   const step1Done = teaching || choice >= 0;
-  const step2Done = trust || !!g.input.trim();
+  const step2Done = trust || m === 0 || !!g.input.trim();
   const step3Done = conf >= 0;
   const submitDisabled =
     recording || !step3Done || !step1Done || !step2Done;
@@ -2919,7 +2935,9 @@ function game() {
                   <span className="studio-kicker">
                     {first
                       ? L("Follow-up reply", "फॉलो-अप जवाब", "Follow-up reply")
-                      : L("Your reasoning", "आपका तर्क", "Apni reasoning")}
+                      : m === 0
+                        ? L("Your reasoning (optional)", "आपका तर्क (वैकल्पिक)", "Reasoning (optional)")
+                        : L("Your reasoning", "आपका तर्क", "Apni reasoning")}
                   </span>
                 </span>
                 <button
@@ -2948,7 +2966,11 @@ function game() {
                     saveSession(false);
                     render();
                   }}
-                  placeholder={L("Explain why…", "कारण लिखें…", "Reason likho…")}
+                  placeholder={
+                    m === 0
+                      ? L("Optional: explain why…", "वैकल्पिक: कारण लिखें…", "Optional: reason likho…")
+                      : L("Explain why…", "कारण लिखें…", "Reason likho…")
+                  }
                 />
                 <div className="learn-composer-bar">
                   {live() ? (
@@ -3300,9 +3322,11 @@ function result() {
                 </span>
                 <h2>
                   {x.ok
-                    ? correct
-                      ? L("Well reasoned", "सही तर्क", "Sahi logic")
-                      : L("Strong", "मज़बूत", "Strong")
+                    ? x.verdictOnly
+                      ? L("Right call", "सही फैसला", "Sahi call")
+                      : correct
+                        ? L("Well reasoned", "सही तर्क", "Sahi logic")
+                        : L("Strong", "मज़बूत", "Strong")
                     : L("Revisit", "दोहराएँ", "Revisit")}
                 </h2>
               </div>
@@ -3505,7 +3529,7 @@ function result() {
               </span>
               <ArrowRight />
             </button>
-            {isLatestFresh && m !== 3 && (
+            {isLatestFresh && m !== 3 && !x.verdictOnly && (
               <button
                 type="button"
                 className="desk-ghost-btn res-dispute-btn"
@@ -7926,7 +7950,7 @@ window.addEventListener("keydown", (e) => {
     const ready =
       g.conf >= 0 &&
       (g.m === 2 || g.choice >= 0) &&
-      (g.m === 3 || !!g.input.trim());
+      (g.m === 3 || g.m === 0 || !!g.input.trim());
     if (ready) {
       e.preventDefault();
       playSfx("submit", { muted: p.mute });
