@@ -7988,7 +7988,7 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 .learn-plate {
   position: relative;
   padding: 24px 26px 26px;
-  border-radius: 22px;
+  border-radius: 4px;
   border: 1px solid var(--line);
   background: var(--surface);
 }
@@ -8032,7 +8032,7 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 .learn-plate-tools .ghost-btn {
   min-height: 32px;
   padding: 0 11px;
-  border-radius: 9999px;
+  border-radius: 3px;
   background: var(--stone);
   border: 1px solid var(--line);
   font-size: 12.5px;
@@ -8049,7 +8049,7 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 .learn-notice {
   padding: 9px 12px;
   margin-bottom: 16px;
-  border-radius: 10px;
+  border-radius: 3px;
   background: var(--stone);
   border: 1px solid var(--line);
   font-size: 12.5px;
@@ -8083,7 +8083,7 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 .learn-claim-box {
   margin-top: 20px;
   padding: 16px 18px;
-  border-radius: 15px;
+  border-radius: 3px;
   background: var(--stone);
   border: 1px solid var(--line);
 }
@@ -8128,7 +8128,7 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
   gap: 12px;
   padding: 12px 14px;
   min-height: 0;
-  border-radius: 12px;
+  border-radius: 3px;
   border: 1px solid var(--line);
   background: var(--stone);
   text-align: left;
@@ -8167,11 +8167,11 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
   font-weight: 700;
 }
 
-/* Big tactile Doubt / Trust cards */
+/* Crisp flat Doubt / Trust selection buttons */
 .learn-verdict-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
   margin-top: 18px;
 }
 
@@ -8180,28 +8180,29 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
-  padding: 14px 15px;
-  min-height: 66px;
-  border-radius: 15px;
+  padding: 13px 14px;
+  min-height: 62px;
+  border-radius: 3px;
   border: 1px solid var(--line-strong);
   background: var(--stone);
   text-align: left;
+  box-shadow: none;
   transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
 .learn-verdict-card:hover:enabled {
-  background: var(--surface);
-  transform: translate3d(0, -1px, 0);
+  background: var(--surface-subtle);
+  border-color: var(--ink-3);
 }
 
 .learn-verdict-icon {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   flex: none;
-  border-radius: 10px;
+  border-radius: 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8211,16 +8212,16 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 }
 
 .learn-verdict-card .learn-verdict-icon svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 
 .learn-verdict-card strong {
   display: block;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 .learn-verdict-card small {
@@ -8230,7 +8231,8 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
   margin-top: 2px;
 }
 
-.learn-verdict-card.is-doubt.is-active {
+.learn-verdict-card.is-doubt.is-active,
+.learn-verdict-card.is-doubt.is-active:hover:enabled {
   background: color-mix(in srgb, var(--bad) 10%, var(--surface));
   border-color: var(--bad);
 }
@@ -8241,7 +8243,8 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
   color: #ffffff;
 }
 
-.learn-verdict-card.is-trust.is-active {
+.learn-verdict-card.is-trust.is-active,
+.learn-verdict-card.is-trust.is-active:hover:enabled {
   background: color-mix(in srgb, var(--good) 11%, var(--surface));
   border-color: var(--good);
 }
@@ -8250,6 +8253,10 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
   background: var(--good);
   border-color: var(--good);
   color: #ffffff;
+}
+
+html.dark .learn-verdict-card.is-trust.is-active .learn-verdict-icon {
+  color: #0b110e;
 }
 
 .learn-hints {
@@ -8266,7 +8273,7 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
   flex-direction: column;
   gap: 6px;
   padding: 13px 15px;
-  border-radius: 13px;
+  border-radius: 3px;
   background: var(--stone);
   border: 1px solid var(--line);
   animation: deskSettle 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -8322,7 +8329,7 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 
 .learn-card {
   padding: 20px 22px;
-  border-radius: 22px;
+  border-radius: 4px;
   border: 1px solid var(--line);
   background: var(--surface);
   display: flex;
@@ -8343,7 +8350,7 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 
 .learn-prev-reply {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 3px;
   background: var(--stone);
   font-size: 13px;
   color: var(--ink-2);
@@ -8352,7 +8359,7 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 }
 
 .learn-composer {
-  border-radius: 15px;
+  border-radius: 3px;
   border: 1px solid var(--line-strong);
   background: var(--stone);
   overflow: hidden;
@@ -8389,10 +8396,10 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 }
 
 .learn-mic-btn {
-  min-height: 34px;
-  padding: 0 12px;
+  min-height: 32px;
+  padding: 0 11px;
   gap: 7px;
-  border-radius: 9999px;
+  border-radius: 3px;
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink);
@@ -8434,15 +8441,16 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  min-height: 62px;
+  min-height: 60px;
   padding: 11px 12px;
-  border-radius: 13px;
-  border: 1px solid var(--line);
+  border-radius: 3px;
+  border: 1px solid var(--line-strong);
   background: var(--stone);
   font-size: 12.5px;
   font-weight: 540;
   color: var(--ink-2);
   text-align: left;
+  box-shadow: none;
   transition:
     background-color 140ms ease,
     border-color 140ms ease,
@@ -8450,12 +8458,13 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 }
 
 .learn-conf-btn:hover:enabled {
-  background: var(--surface);
-  border-color: var(--line-strong);
+  background: var(--surface-subtle);
+  border-color: var(--ink-3);
   color: var(--ink);
 }
 
-.learn-conf-btn.is-active {
+.learn-conf-btn.is-active,
+.learn-conf-btn.is-active:hover:enabled {
   background: color-mix(in srgb, var(--mode-accent) 9%, var(--surface));
   border-color: var(--mode-accent);
   color: var(--ink);
@@ -8502,8 +8511,8 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
 
 .learn-submit {
   width: 100%;
-  min-height: 46px;
-  border-radius: 9999px;
+  min-height: 44px;
+  border-radius: 3px;
   border: 1px solid var(--ink);
   background: var(--ink);
   color: var(--surface);
@@ -8511,6 +8520,7 @@ html.dark .studio-poster .studio-start-btn:hover:enabled {
   font-weight: 580;
   gap: 8px;
   justify-content: center;
+  box-shadow: none;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
@@ -8538,7 +8548,7 @@ html.dark .learn-submit:hover:enabled {
 
 .learn-ref-note {
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 3px;
   background: var(--stone);
   font-size: 13.5px;
   line-height: 1.5;
@@ -9169,7 +9179,7 @@ html.dark[data-sw-reading] .learn-claim-box small.sw-cue-active {
   justify-content: center;
   width: 20px;
   height: 20px;
-  border-radius: 9999px;
+  border-radius: 3px;
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 700;
@@ -9177,20 +9187,23 @@ html.dark[data-sw-reading] .learn-claim-box small.sw-cue-active {
   color: var(--ink-2);
   flex: none;
   transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    transform 180ms cubic-bezier(0.22, 1.4, 0.36, 1);
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
 .learn-step-num.is-active {
   background: var(--mode-accent);
   color: #ffffff;
-  transform: scale(1.06);
 }
 
 .learn-step-num.is-done {
   background: var(--good);
   color: #ffffff;
+}
+
+html.dark .learn-step-num.is-active,
+html.dark .learn-step-num.is-done {
+  color: #0b110e;
 }
 
 .learn-card-head-left {
@@ -9206,7 +9219,7 @@ html.dark[data-sw-reading] .learn-claim-box small.sw-cue-active {
   min-width: 19px;
   height: 19px;
   padding: 0 5px;
-  border-radius: 5px;
+  border-radius: 2px;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
@@ -9217,44 +9230,19 @@ html.dark[data-sw-reading] .learn-claim-box small.sw-cue-active {
   flex: none;
 }
 
-/* Tactile press depth (refined editorial Duolingo-feel) */
-.learn-verdict-card {
-  box-shadow: 0 3px 0 0 var(--line-strong);
-}
-
-.learn-verdict-card:active:enabled {
-  transform: translate3d(0, 2px, 0);
-  box-shadow: 0 1px 0 0 var(--line-strong);
-}
-
-.learn-verdict-card.is-doubt.is-active {
-  box-shadow: 0 3px 0 0 var(--bad);
-}
-
-.learn-verdict-card.is-trust.is-active {
-  box-shadow: 0 3px 0 0 var(--good);
-}
-
-.learn-conf-btn {
-  box-shadow: 0 2px 0 0 var(--line);
-}
-
-.learn-conf-btn:active:enabled {
-  transform: translate3d(0, 1px, 0);
-  box-shadow: 0 1px 0 0 var(--line);
-}
-
-.learn-conf-btn.is-active {
-  box-shadow: 0 2px 0 0 var(--mode-accent);
+/* Flat crisp press response — zero chunky offset lips */
+.learn-verdict-card:active:enabled,
+.learn-conf-btn:active:enabled,
+.learn-submit.is-ready:active:enabled {
+  transform: scale(0.99);
 }
 
 /* Guided spotlight focus on right-hand workbench cards */
 .learn-card {
   transition:
-    opacity 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
 }
 
 .learn-card.is-step-muted {
@@ -9264,35 +9252,22 @@ html.dark[data-sw-reading] .learn-claim-box small.sw-cue-active {
 .learn-card.is-step-active {
   opacity: 1;
   border-color: color-mix(in srgb, var(--mode-accent) 44%, var(--line));
-  box-shadow: 0 10px 28px -18px color-mix(in srgb, var(--mode-accent) 45%, transparent);
 }
 
 .learn-card.is-step-done {
   opacity: 1;
-  border-color: color-mix(in srgb, var(--good) 28%, var(--line));
+  border-color: color-mix(in srgb, var(--good) 32%, var(--line));
 }
 
 .learn-submit.is-ready {
   background: var(--mode-accent);
-  border-color: color-mix(in srgb, var(--mode-accent) 85%, #000000);
+  border-color: var(--mode-accent);
   color: #ffffff;
-  box-shadow: 0 3px 0 0 color-mix(in srgb, var(--mode-accent) 68%, #000000);
-  animation: readyPulse 1.8s ease-in-out infinite;
+  box-shadow: none;
 }
 
-.learn-submit.is-ready:active:enabled {
-  transform: translate3d(0, 2px, 0);
-  box-shadow: 0 1px 0 0 color-mix(in srgb, var(--mode-accent) 68%, #000000);
-}
-
-@keyframes readyPulse {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-  50% {
-    filter: brightness(1.07);
-  }
+html.dark .learn-submit.is-ready {
+  color: #0b110e;
 }
 
 /* Hint reveal choreography + inline shimmer skeleton */
