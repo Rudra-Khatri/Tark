@@ -210,6 +210,8 @@ let notesSideTab: "topics" | "saved" = "topics";
 let notesScope: "all" | "page" = "all";
 let notesEditing = false;
 let nbShowNotes = false;
+let statsTopicTab: "attempted" | "all" | "due" = "attempted";
+let statsBarIdx = -1;
 let serial = 0;
 let channel = "main";
 let writes = Promise.resolve();
@@ -3600,7 +3602,8 @@ function report() {
   );
   const ps = g.lessonId ? pathState(history()) : null;
   const nextLessonStatus = ps?.current || null;
-  const ringR = 44;
+  const ringPct = a.length ? Math.round((ok / a.length) * 100) : 0;
+  const ringR = 37;
   const ringC = 2 * Math.PI * ringR;
   const ringOffset = ringC * (1 - (a.length ? ok / a.length : 0));
   return (
@@ -3619,42 +3622,52 @@ function report() {
 
       <div className="stats-layout">
         <section className="stats-hero-card">
-          <svg className="stats-contour-svg" viewBox="0 0 560 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <path d="M-20 170 Q130 92, 290 132 T600 44" stroke="rgba(255,255,255,0.14)" strokeWidth="1.4" fill="none" />
-            <path d="M-20 198 Q145 124, 305 162 T600 78" stroke="rgba(255,255,255,0.11)" strokeWidth="1.2" fill="none" />
+          <svg className="stats-hero-arcs" viewBox="0 0 260 220" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+            <circle cx="240" cy="18" r="78" />
+            <circle cx="240" cy="18" r="124" />
+            <circle cx="240" cy="18" r="172" />
+            <circle cx="240" cy="18" r="222" />
           </svg>
-          <div className="stats-hero-ring">
-            <svg className="desk-ring" viewBox="0 0 108 108" width="98" height="98" aria-hidden="true">
-              <circle cx="54" cy="54" r={ringR} className="desk-ring-track" />
-              <circle
-                cx="54"
-                cy="54"
-                r={ringR}
-                className="desk-ring-fill"
-                strokeDasharray={ringC.toFixed(2)}
-                strokeDashoffset={ringOffset.toFixed(2)}
-              />
-            </svg>
+          <div className="stats-hero-top">
+            <div className="stats-ring-shell" aria-hidden="true">
+              <svg className="stats-ring-svg" viewBox="0 0 88 88" width="84" height="84">
+                <circle cx="44" cy="44" r={ringR} className="stats-ring-track" />
+                <circle
+                  cx="44"
+                  cy="44"
+                  r={ringR}
+                  className="stats-ring-fill"
+                  strokeDasharray={ringC.toFixed(2)}
+                  strokeDashoffset={ringOffset.toFixed(2)}
+                />
+              </svg>
+              <span className="stats-ring-pct">{ringPct}%</span>
+            </div>
             <div className="stats-hero-meta">
+              <span className="stats-hero-label">{L("Correct", "सही", "Correct")}</span>
               <strong>
                 {ok}
-                <small>/{a.length}</small>
+                <small>/ {a.length}</small>
               </strong>
-              <span>{L("Correct", "सही", "Correct")}</span>
+              <p className="stats-hero-sub">
+                {g.m === 3
+                  ? L("Verdict matched reference", "फ़ैसला सही रहा", "Verdict reference se match hua")
+                  : L("Passed verdict and reasoning", "सही फ़ैसला और तर्क", "Verdict aur logic dono sahi")}
+              </p>
             </div>
           </div>
           <div className="stats-hero-tiles">
             <div>
+              <span className="stats-kpi-label">{L("Avg score", "औसत स्कोर", "Avg score")}</span>
               <b>{score}%</b>
-              <span>{L("Avg score", "औसत स्कोर", "Avg score")}</span>
             </div>
             <div>
+              <span className="stats-kpi-label">{L("XP earned", "अर्जित XP", "XP mila")}</span>
               <b>+{xpSum}</b>
-              <span>XP</span>
             </div>
             <div>
+              <span className="stats-kpi-label">{L("Overconfident", "ज़्यादा भरोसा", "Overconfident")}</span>
               <b>{a.filter((x: any) => !x.ok && x.conf === 2).length}</b>
-              <span>{L("Overconfident", "ज़्यादा भरोसा", "Overconfident")}</span>
             </div>
           </div>
         </section>
@@ -6249,19 +6262,159 @@ function notebook() {
 }
 
 function analytics() {
-  const { by, master, acc, xp } = stats();
+  const { by, due, master, acc, xp } = stats();
   const h = history();
+  const { streak } = streakAndWeek();
   const a = h.filter((x) => x.m !== 3);
+  const graded = a.filter((x) => !x.verdictOnly && x.parts.length >= 4);
   const wins = a.filter((x) => x.ok && !x.correct);
-  const expScore = a.length
-    ? mean(a.map((x) => (100 * (x.parts[1] + x.parts[3])) / 45))
+  const expScore = graded.length
+    ? mean(graded.map((x) => (100 * (x.parts[1] + x.parts[3])) / 45))
     : 0;
   const lvl = 1 + Math.floor(xp / 500);
-  const ringR = 44;
+  const xpInLvl = xp % 500;
+  const masterPct = Math.round((master / topics.length) * 100);
+  const ringR = 37;
   const ringC = 2 * Math.PI * ringR;
   const ringOffset = ringC * (1 - Math.max(0, Math.min(1, master / topics.length)));
+
+  const byWeakest = [...by].sort((x, y) => x.rate - y.rate || y.n - x.n);
+  const byMap = new Map(by.map((x) => [x.t, x]));
   const strongest = by[0];
-  const weakest = by.length > 1 ? by.at(-1) : null;
+  const weakest = byWeakest[0];
+  const overconfMisses = h.filter((x) => !x.ok && x.conf === 2).length;
+  const untriedTopic = topics.findIndex((_, idx) => !byMap.has(idx));
+
+  const nextTopicIdx =
+    due.length > 0 && due[0]?.q?.t >= 0
+      ? due[0].q.t
+      : weakest && weakest.rate < 80
+        ? weakest.t
+        : untriedTopic >= 0
+          ? untriedTopic
+          : weakest?.t ?? 0;
+  const nextTopicStat = byMap.get(nextTopicIdx);
+
+  const nextSummary =
+    due.length > 0
+      ? L(
+          `${due.length} missed ${due.length === 1 ? "item is" : "items are"} due for review now.`,
+          `${due.length} पिछले प्रश्न दोहराने का समय है।`,
+          `${due.length} missed sawaal abhi review karne hain.`,
+        )
+      : overconfMisses > 0
+        ? L(
+            `${overconfMisses} ${overconfMisses === 1 ? "miss felt" : "misses felt"} very sure. Check assumptions before trusting.`,
+            `${overconfMisses} गलतियाँ पूरे भरोसे में हुईं। फ़ैसले से पहले जाँचें।`,
+            `${overconfMisses} misses poori sure feeling mein hue. Claim dhyan se check karo.`,
+          )
+        : weakest && weakest.rate < 80
+          ? L(
+              `Lowest topic right now: ${weakest.name} at ${weakest.rate}%.`,
+              `अभी सबसे कमज़ोर विषय: ${weakest.name} (${weakest.rate}%)।`,
+              `Abhi sabse weak topic: ${weakest.name} (${weakest.rate}%).`,
+            )
+          : untriedTopic >= 0
+            ? L(
+                `You have tried ${by.length} of ${topics.length} topics. Branch into ${topics[untriedTopic]}.`,
+                `आपने ${topics.length} में से ${by.length} विषय किए हैं। अगला: ${topics[untriedTopic]}।`,
+                `Aapne ${topics.length} mein se ${by.length} topics try kiye. Agla: ${topics[untriedTopic]}.`,
+              )
+            : L(
+                "Solid coverage across topics. Keep drilling hard variants.",
+                "सभी विषयों पर अच्छी पकड़ है। कठिन प्रश्न जारी रखें।",
+                "Saare topics solid hain. Hard questions try karo.",
+              );
+
+  const recent = h.slice(-20);
+  const recentAvg = recent.length ? mean(recent.map((x) => x.score)) : 0;
+  const activeBar =
+    statsBarIdx >= 0 && statsBarIdx < recent.length ? recent[statsBarIdx] : null;
+  const confLabels = [
+    L("Unsure", "पक्का नहीं", "Unsure"),
+    L("Fairly sure", "कुछ भरोसा", "Fairly sure"),
+    L("Very sure", "पूरा भरोसा", "Very sure"),
+  ];
+
+  const calibRows = confLabels.map((label, ci) => {
+    const items = h.filter((x) => x.conf === ci);
+    const hitCount = items.filter((x) => x.ok).length;
+    const rate = items.length ? Math.round((hitCount / items.length) * 100) : 0;
+    const tone =
+      items.length === 0
+        ? "is-empty"
+        : ci === 2 && rate < 65
+          ? "is-warn"
+          : ci === 0 && rate >= 70
+            ? "is-cool"
+            : "is-good";
+    const note =
+      items.length === 0
+        ? "—"
+        : ci === 2 && rate < 65
+          ? L("Overconfident", "ज़्यादा भरोसा", "Overconfident")
+          : ci === 0 && rate >= 70
+            ? L("Underconfident", "कम भरोसा", "Underconfident")
+            : L("Balanced", "संतुलित", "Balanced");
+    return { label, n: items.length, hitCount, rate, tone, note };
+  });
+
+  const sureRow = calibRows[2];
+  const calibVerdict =
+    sureRow.n >= 2 && sureRow.rate < 65
+      ? L(
+          `Right ${sureRow.rate}% of the time when Very sure. Pause before locking in high certainty.`,
+          `पूरे भरोसे में ${sureRow.rate}% सही। लॉक करने से पहले एक बार और जाँचें।`,
+          `Very sure par ${sureRow.rate}% right. Submit se pehle assumptions check karo.`,
+        )
+      : h.length >= 4
+        ? L(
+            "Accuracy should rise from Unsure to Very sure as your judgment sharpens.",
+            "जैसे-जैसे समझ बढ़ेगी, अनिश्चित से पक्के भरोसे तक सटीकता बढ़ती दिखेगी।",
+            "Unsure se Very sure tak accuracy upar jaani chahiye.",
+          )
+        : L(
+            "Log a few more confidence ratings to see your calibration curve.",
+            "सही पैटर्न देखने के लिए कुछ और प्रश्न हल करें।",
+            "Pattern dekhne ke liye kuch aur attempts karo.",
+          );
+
+  const modeRows = [0, 1, 2, 3].map((mi) => {
+    const items = h.filter((x) => x.m === mi);
+    return {
+      mi,
+      label: modeLabel(mi),
+      n: items.length,
+      avg: items.length ? mean(items.map((x) => x.score)) : 0,
+      okRate: items.length ? mean(items.map((x) => +x.ok * 100)) : 0,
+    };
+  });
+
+  const trackName = (idx: number) =>
+    idx < 8
+      ? L("Foundations", "बुनियाद", "Foundations")
+      : idx < 12
+        ? L("LLMs", "LLMs", "LLMs")
+        : L("Frontier", "फ़्रंटियर", "Frontier");
+
+  const dueTopicIds = new Set(due.map((x) => x.q?.t).filter((t) => t >= 0));
+  const activeTopicTab =
+    statsTopicTab === "due" && dueTopicIds.size === 0 ? "attempted" : statsTopicTab;
+  const visibleTopics =
+    activeTopicTab === "all"
+      ? topics.map((name, t) => {
+          const hit = byMap.get(t);
+          return { t, name, n: hit?.n || 0, rate: hit?.rate || 0, tried: !!hit };
+        })
+      : activeTopicTab === "due"
+        ? topics
+            .map((name, t) => {
+              const hit = byMap.get(t);
+              return { t, name, n: hit?.n || 0, rate: hit?.rate || 0, tried: !!hit };
+            })
+            .filter((x) => dueTopicIds.has(x.t))
+        : byWeakest.map((x) => ({ ...x, tried: true }));
+
   const achievementList = [
     { label: "First review", ok: wins.length >= 1 },
     { label: "Well calibrated", ok: h.filter((x) => x.ok && x.correct).length >= 3 },
@@ -6321,107 +6474,118 @@ function analytics() {
         <div className="stats-layout">
           <div className="stats-hero-grid">
             <section className="stats-hero-card">
-              <svg className="stats-contour-svg" viewBox="0 0 560 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                <path d="M-20 170 Q130 92, 290 132 T600 44" stroke="rgba(255,255,255,0.14)" strokeWidth="1.4" fill="none" />
-                <path d="M-20 198 Q145 124, 305 162 T600 78" stroke="rgba(255,255,255,0.11)" strokeWidth="1.2" fill="none" />
-                <path d="M-20 140 Q118 62, 275 100 T600 12" stroke="rgba(255,255,255,0.09)" strokeWidth="1.1" fill="none" />
-                <polygon points="390,0 560,0 560,150" fill="rgba(255,255,255,0.05)" />
+              <svg className="stats-hero-arcs" viewBox="0 0 260 220" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+                <circle cx="240" cy="18" r="78" />
+                <circle cx="240" cy="18" r="124" />
+                <circle cx="240" cy="18" r="172" />
+                <circle cx="240" cy="18" r="222" />
               </svg>
-              <div className="stats-hero-ring">
-                <svg className="desk-ring" viewBox="0 0 108 108" width="104" height="104" aria-hidden="true">
-                  <circle cx="54" cy="54" r={ringR} className="desk-ring-track" />
-                  <circle
-                    cx="54"
-                    cy="54"
-                    r={ringR}
-                    className="desk-ring-fill"
-                    strokeDasharray={ringC.toFixed(2)}
-                    strokeDashoffset={ringOffset.toFixed(2)}
-                  />
-                </svg>
+              <div className="stats-hero-top">
+                <div className="stats-ring-shell" aria-hidden="true">
+                  <svg className="stats-ring-svg" viewBox="0 0 88 88" width="84" height="84">
+                    <circle cx="44" cy="44" r={ringR} className="stats-ring-track" />
+                    <circle
+                      cx="44"
+                      cy="44"
+                      r={ringR}
+                      className="stats-ring-fill"
+                      strokeDasharray={ringC.toFixed(2)}
+                      strokeDashoffset={ringOffset.toFixed(2)}
+                    />
+                  </svg>
+                  <span className="stats-ring-pct">{masterPct}%</span>
+                </div>
                 <div className="stats-hero-meta">
+                  <span className="stats-hero-label">{L("Topics mastered", "मास्टर विषय", "Topics mastered")}</span>
                   <strong>
                     {master}
-                    <small>/{topics.length}</small>
+                    <small>/ {topics.length}</small>
                   </strong>
-                  <span>{L("Mastered", "मास्टर", "Mastered")}</span>
+                  <p className="stats-hero-sub">
+                    {L(
+                      "Needs 2+ tries at 80% or higher",
+                      "2+ प्रयासों में 80% या अधिक सटीकता",
+                      "2+ tries mein 80%+ score chahiye",
+                    )}
+                  </p>
                 </div>
               </div>
               <div className="stats-hero-tiles">
                 <div>
+                  <span className="stats-kpi-label">{L("Accuracy", "सटीकता", "Accuracy")}</span>
                   <b>{acc}%</b>
-                  <span>{L("Accuracy", "सटीकता", "Accuracy")}</span>
+                  <span className="stats-kpi-note">{L("Verdict & logic", "फ़ैसला और तर्क", "Verdict + logic")}</span>
                 </div>
                 <div>
-                  <b>{a.length ? expScore + "%" : "—"}</b>
-                  <span>{L("Explanation", "व्याख्या", "Explanation")}</span>
+                  <span className="stats-kpi-label">{L("Reasoning", "तर्क", "Reasoning")}</span>
+                  <b>{graded.length ? expScore + "%" : "—"}</b>
+                  <span className="stats-kpi-note">
+                    {graded.length
+                      ? L(`${graded.length} graded writes`, `${graded.length} लिखित उत्तर`, `${graded.length} graded writes`)
+                      : L("Write to score", "लिखकर देखें", "Likh kar dekho")}
+                  </span>
                 </div>
                 <div>
+                  <span className="stats-kpi-label">{L("Attempts", "प्रयास", "Attempts")}</span>
                   <b>{h.length}</b>
-                  <span>{L("Attempts", "प्रयास", "Attempts")}</span>
+                  <span className="stats-kpi-note">
+                    {streak > 0
+                      ? L(`${streak}d streak`, `${streak} दिन स्ट्रीक`, `${streak}d streak`)
+                      : due.length > 0
+                        ? L(`${due.length} due now`, `${due.length} बाकी`, `${due.length} due`)
+                        : L("All caught up", "सब पूरा", "All clear")}
+                  </span>
                 </div>
               </div>
             </section>
 
             <aside className="stats-focus-card">
-              {strongest && (
-                <div className="stats-focus-row">
-                  <span className="studio-kicker">{L("Strongest", "सबसे मज़बूत", "Strongest")}</span>
-                  <div className="stats-focus-item">
-                    <TopicDeckBadge
-                      topic={strongest.t}
-                      track={strongest.t < 8 ? 0 : strongest.t < 12 ? 1 : 2}
-                    />
-                    <div className="stats-focus-copy">
-                      <strong>{strongest.name}</strong>
-                      <span>{strongest.n} tried</span>
-                    </div>
-                    <em className="topic-tile-rate is-good">{strongest.rate}%</em>
+              <div className="stats-next-head">
+                <h3>{L("Recommended next", "आगे क्या करें", "Recommended next")}</h3>
+                <p>{nextSummary}</p>
+              </div>
+
+              <div className="stats-lvl-block">
+                <div className="stats-lvl-row">
+                  <span>{L(`Level ${lvl}`, `लेवल ${lvl}`, `Level ${lvl}`)}</span>
+                  <strong>{xpInLvl} / 500 XP</strong>
+                </div>
+                <div className="stats-meter-track" aria-hidden="true">
+                  <i style={{ width: Math.round((xpInLvl / 500) * 100) + "%" }} />
+                </div>
+              </div>
+
+              {strongest && strongest.rate >= 60 && (
+                <div className="stats-mini-stat">
+                  <span className="stats-mini-label">{L("Strongest", "सबसे मज़बूत", "Strongest")}</span>
+                  <div className="stats-mini-val">
+                    <strong>{strongest.name}</strong>
+                    <em>{strongest.rate}%</em>
                   </div>
                 </div>
               )}
-              <div className="stats-focus-row">
-                <span className="studio-kicker">{L("Next", "अगला", "Next")}</span>
-                {weakest ? (
-                  <div className="stats-focus-item">
-                    <TopicDeckBadge
-                      topic={weakest.t}
-                      track={weakest.t < 8 ? 0 : weakest.t < 12 ? 1 : 2}
-                    />
-                    <div className="stats-focus-copy">
-                      <strong>{weakest.name}</strong>
-                      <span>{weakest.n} tried</span>
-                    </div>
-                    <em
-                      className={
-                        "topic-tile-rate" +
-                        (weakest.rate < 50 ? " is-bad" : weakest.rate >= 80 ? " is-good" : "")
-                      }
-                    >
-                      {weakest.rate}%
-                    </em>
-                  </div>
-                ) : (
-                  <p className="stats-focus-empty">
-                    {L("Try another.", "एक और विषय।", "Ek aur topic.")}
-                  </p>
-                )}
-              </div>
+
               <button
-                className="pill-sec stats-focus-cta"
+                type="button"
+                className="pill-pri stats-focus-cta"
                 onClick={() => {
-                  const target = weakest || strongest;
-                  if (target) {
-                    p.t = target.t;
-                    p.subject = target.t < 8 ? 0 : target.t < 12 ? 1 : 2;
-                    save();
-                    start(0);
-                  } else {
-                    go("Practice");
+                  if (due.length > 0) {
+                    go("Notebook");
+                    return;
                   }
+                  p.t = nextTopicIdx;
+                  p.subject = nextTopicIdx < 8 ? 0 : nextTopicIdx < 12 ? 1 : 2;
+                  save();
+                  start(0);
                 }}
               >
-                <span>{L("Drill", "अभ्यास", "Drill")}</span>
+                <span>
+                  {due.length > 0
+                    ? L(`Review ${due.length} due`, `${due.length} दोहराएँ`, `${due.length} review karo`)
+                    : nextTopicStat
+                      ? L(`Drill ${topics[nextTopicIdx]}`, `${topics[nextTopicIdx]} अभ्यास`, `${topics[nextTopicIdx]} drill`)
+                      : L(`Try ${topics[nextTopicIdx]}`, `${topics[nextTopicIdx]} शुरू करें`, `${topics[nextTopicIdx]} try karo`)}
+                </span>
                 <ArrowRight />
               </button>
             </aside>
@@ -6430,50 +6594,221 @@ function analytics() {
           <section className="stats-chart-card">
             <div className="stats-card-head">
               <div>
-                <span className="studio-kicker">{L("Scores", "स्कोर", "Scores")}</span>
-                <h3>{L("Last 20", "पिछले 20", "Last 20")}</h3>
+                <h3>{L("Recent scores", "हालिया स्कोर", "Recent scores")}</h3>
+                <p className="stats-card-sub">
+                  {activeBar
+                    ? `${topicOf(activeBar.q)} · ${modeLabel(activeBar.m)} · ${activeBar.score}/100 · ${confLabels[activeBar.conf ?? 1] || ""}`
+                    : L(
+                        `Average ${recentAvg}% across your last ${recent.length} ${recent.length === 1 ? "attempt" : "attempts"}. Hover a bar to inspect.`,
+                        `पिछले ${recent.length} प्रयासों का औसत ${recentAvg}%। विवरण के लिए बार पर जाएँ।`,
+                        `Last ${recent.length} attempts ka avg ${recentAvg}%. Bar hover karke dekho.`,
+                      )}
+                </p>
               </div>
               <div className="stats-legend" aria-hidden="true">
-                <span><i className="is-good" /> 80%+</span>
-                <span><i className="is-mid" /> 50–79%</span>
-                <span><i className="is-bad" /> &lt;50%</span>
+                <span><i className="is-good" /> 80+</span>
+                <span><i className="is-mid" /> 50–79</span>
+                <span><i className="is-bad" /> &lt;50</span>
               </div>
             </div>
-            <div className="stats-chart-wrap">
+            <div
+              className={"stats-chart-wrap" + (activeBar ? " has-focus" : "")}
+              onMouseLeave={() => {
+                if (statsBarIdx !== -1) {
+                  statsBarIdx = -1;
+                  render();
+                }
+              }}
+            >
               <div className="stats-grid-line" style={{ bottom: "80%" }}><span>80</span></div>
               <div className="stats-grid-line" style={{ bottom: "50%" }}><span>50</span></div>
+              {recent.length >= 2 && (
+                <div className="stats-avg-line" style={{ bottom: recentAvg + "%" }}>
+                  <span>avg {recentAvg}</span>
+                </div>
+              )}
               <div className="stats-bars">
-                {h.slice(-20).map((x) => {
+                {recent.map((x, idx) => {
                   const tone = x.score >= 80 ? "is-good" : x.score >= 50 ? "is-mid" : "is-bad";
+                  const isFocus = statsBarIdx === idx;
                   return (
-                    <div className="stats-bar-slot" key={x.time} title={`${topicOf(x.q)} · ${x.score}%`}>
+                    <button
+                      type="button"
+                      className={"stats-bar-slot" + (isFocus ? " is-active" : "")}
+                      key={`${x.time}-${idx}`}
+                      aria-label={`${topicOf(x.q)}, ${modeLabel(x.m)}, ${x.score} out of 100`}
+                      onMouseEnter={() => {
+                        if (statsBarIdx !== idx) {
+                          statsBarIdx = idx;
+                          render();
+                        }
+                      }}
+                      onFocus={() => {
+                        if (statsBarIdx !== idx) {
+                          statsBarIdx = idx;
+                          render();
+                        }
+                      }}
+                      onClick={() => {
+                        statsBarIdx = statsBarIdx === idx ? -1 : idx;
+                        render();
+                      }}
+                    >
                       <i
                         className={tone}
                         style={{ height: Math.max(6, x.score) + "%" }}
                       />
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             </div>
+            <div className="stats-chart-axis" aria-hidden="true">
+              <span>{L("Oldest", "पुराने", "Oldest")}</span>
+              <span>{L("Latest", "नए", "Latest")}</span>
+            </div>
           </section>
+
+          <div className="stats-insights-grid">
+            <section className="stats-panel-card">
+              <div className="stats-card-head">
+                <div>
+                  <h3>{L("Confidence check", "भरोसा बनाम सटीकता", "Confidence check")}</h3>
+                  <p className="stats-card-sub">
+                    {L("Accuracy by how sure you felt", "आपके भरोसे के अनुसार सटीकता", "Aap kitne sure the, uske hisaab se")}
+                  </p>
+                </div>
+              </div>
+              <div className="stats-calib-list">
+                {calibRows.map((row) => (
+                  <div className={"stats-calib-row " + row.tone} key={row.label}>
+                    <div className="stats-calib-meta">
+                      <strong>{row.label}</strong>
+                      <span className="stats-calib-count">
+                        {row.n > 0 ? `${row.hitCount}/${row.n} · ${row.note}` : L("No data yet", "अभी डेटा नहीं", "Abhi data nahi")}
+                      </span>
+                      <em className="stats-calib-pct">{row.n > 0 ? row.rate + "%" : "—"}</em>
+                    </div>
+                    <div className="stats-meter-track" aria-hidden="true">
+                      <i style={{ width: row.n > 0 ? Math.max(4, row.rate) + "%" : "0%" }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="stats-panel-note">{calibVerdict}</p>
+            </section>
+
+            <section className="stats-panel-card">
+              <div className="stats-card-head">
+                <div>
+                  <h3>{L("By mode", "मोड के अनुसार", "By mode")}</h3>
+                  <p className="stats-card-sub">
+                    {L("Average score per practice mode", "हर मोड का औसत स्कोर", "Har mode ka avg score")}
+                  </p>
+                </div>
+              </div>
+              <div className="stats-mode-list">
+                {modeRows.map((row) => (
+                  <button
+                    type="button"
+                    className="stats-mode-row"
+                    key={row.mi}
+                    onClick={() => {
+                      mode = row.mi;
+                      go("Practice");
+                    }}
+                  >
+                    <div className="stats-mode-meta">
+                      <span className="stats-mode-name">
+                        <ModeEmblem mode={row.mi} size={18} />
+                        <strong>{row.label}</strong>
+                      </span>
+                      <span className="stats-mode-stat">
+                        {row.n > 0
+                          ? `${row.n} ${row.n === 1 ? "try" : "tries"} · ${row.avg}%`
+                          : L("Try mode", "शुरू करें", "Try karo")}
+                      </span>
+                    </div>
+                    <div className="stats-meter-track" aria-hidden="true">
+                      <i
+                        className={row.n === 0 ? "is-empty" : row.avg >= 80 ? "is-good" : row.avg >= 50 ? "is-mid" : "is-bad"}
+                        style={{ width: row.n > 0 ? Math.max(4, row.avg) + "%" : "0%" }}
+                      />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
 
           <section className="stats-topics-card">
             <div className="stats-card-head">
               <div>
-                <span className="studio-kicker">{L("Breakdown", "विवरण", "Breakdown")}</span>
                 <h3>{L("Topics", "विषय", "Topics")}</h3>
+                <p className="stats-card-sub">
+                  {L(
+                    `${by.length} of ${topics.length} attempted. Click any topic to practice.`,
+                    `${topics.length} में से ${by.length} विषय किए। अभ्यास के लिए चुनें।`,
+                    `${topics.length} mein se ${by.length} topics tried. Drill ke liye click karo.`,
+                  )}
+                </p>
+              </div>
+              <div className="stats-filter-tabs" role="tablist" aria-label={L("Filter topics", "विषय फ़िल्टर", "Filter topics")}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTopicTab === "attempted"}
+                  className={activeTopicTab === "attempted" ? "is-active" : ""}
+                  onClick={() => {
+                    statsTopicTab = "attempted";
+                    render();
+                  }}
+                >
+                  {L("Attempted", "किए गए", "Attempted")} ({by.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTopicTab === "all"}
+                  className={activeTopicTab === "all" ? "is-active" : ""}
+                  onClick={() => {
+                    statsTopicTab = "all";
+                    render();
+                  }}
+                >
+                  {L("All", "सभी", "All")} ({topics.length})
+                </button>
+                {dueTopicIds.size > 0 && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTopicTab === "due"}
+                    className={activeTopicTab === "due" ? "is-active" : ""}
+                    onClick={() => {
+                      statsTopicTab = "due";
+                      render();
+                    }}
+                  >
+                    {L("Due", "बाकी", "Due")} ({dueTopicIds.size})
+                  </button>
+                )}
               </div>
             </div>
-            <div className="stats-topics-grid">
-              {by.map((x) => {
+            <div className="stats-topic-rows">
+              {visibleTopics.map((x) => {
                 const ti = x.t < 8 ? 0 : x.t < 12 ? 1 : 2;
-                const state = x.rate >= 80 ? " is-good" : x.rate < 50 ? " is-bad" : " is-accent";
+                const state = !x.tried
+                  ? "is-empty"
+                  : x.rate >= 80
+                    ? "is-good"
+                    : x.rate < 50
+                      ? "is-bad"
+                      : "is-mid";
                 return (
                   <button
                     key={x.t}
                     type="button"
-                    className={"topic-tile is-t" + ti + state}
+                    className={"stats-topic-row " + state}
                     onClick={() => {
                       p.t = x.t;
                       p.subject = ti;
@@ -6481,19 +6816,24 @@ function analytics() {
                       start(0);
                     }}
                   >
-                    <div className="topic-tile-main">
+                    <div className="stats-topic-id">
                       <TopicDeckBadge topic={x.t} track={ti} />
-                      <div className="topic-tile-copy">
+                      <div className="stats-topic-copy">
                         <strong>{x.name}</strong>
-                        <span>{x.n} {x.n === 1 ? "attempt" : "attempts"}</span>
+                        <span>{trackName(x.t)}{x.tried ? ` · ${x.n} ${x.n === 1 ? "try" : "tries"}` : ""}</span>
                       </div>
                     </div>
-                    <em className={"topic-tile-rate" + state}>{x.rate}%</em>
-                    <i
-                      className={"topic-tile-bar" + state}
-                      style={{ width: Math.max(6, x.rate) + "%" }}
-                      aria-hidden="true"
-                    />
+                    <div className="stats-topic-meter">
+                      <div className="stats-meter-track" aria-hidden="true">
+                        <i
+                          className={state}
+                          style={{ width: x.tried ? Math.max(4, x.rate) + "%" : "0%" }}
+                        />
+                      </div>
+                    </div>
+                    <em className={"stats-topic-pct " + state}>
+                      {x.tried ? x.rate + "%" : L("New", "नया", "New")}
+                    </em>
                   </button>
                 );
               })}
@@ -6502,7 +6842,9 @@ function analytics() {
 
           {unlocked.length > 0 && (
             <section className="stats-seals-card">
-              <span className="studio-kicker">{L("Achievements", "उपलब्धियाँ", "Achievements")}</span>
+              <div className="stats-card-head">
+                <h3>{L("Milestones", "उपलब्धियाँ", "Milestones")}</h3>
+              </div>
               <div className="stats-seals-grid">
                 {achievementList.map(
                   (item, i) =>
