@@ -5548,16 +5548,6 @@ function home() {
 
           <div className="desk-plate">
             <div className="desk-plate-content">
-              <div className="desk-quiet-meta">
-                <span className="desk-quiet-topic">
-                  {homeMode === 1 ? `${pipelineCount} pipelines` : topics[t]}
-                </span>
-                <span className="desk-quiet-sep" aria-hidden="true">·</span>
-                <span className="desk-quiet-level">
-                  {levels[homeMode === 1 ? p.d : pickedQ.d]}
-                </span>
-              </div>
-
               {homeMode === 1 ? (
                 <div className="desk-pipeline">
                   <p className="desk-specimen-lead">{samplePipe.ask}</p>
