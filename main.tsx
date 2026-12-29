@@ -3245,7 +3245,7 @@ function result() {
               <div className="res-takeaway-head">
                 <span className="studio-kicker">
                   {x.text.startsWith("Sarvam • ")
-                    ? "Tark · Sarvam AI"
+                    ? L("Sarvam’s explanation", "Sarvam की व्याख्या", "Sarvam ki explanation")
                     : x.text.split(" • ")[0]}
                 </span>
                 {listen(
