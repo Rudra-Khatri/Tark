@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node check.mjs",
+    "test": "node hosted.test.mjs && node bank.test.mjs && node speech.test.mjs",
+    "test:e2e": "node check.mjs",
     "build": "tsc && vite build"
   },
   "keywords": [],
@@ -16,14 +17,16 @@
     "@fontsource-variable/newsreader": "^6.0.1",
     "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
     "@fontsource-variable/schibsted-grotesk": "^6.0.0",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
     "katex": "^0.19.1",
     "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }

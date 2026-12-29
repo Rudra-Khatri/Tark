@@ -100,7 +100,8 @@ function BrandArt({
 }
 import { SarvamLogo } from "./SarvamLogo";
 import { bank, practicePool, trustRound, verdicts, subjects, subject, topics, levels, learnerLevels } from "./bank";
-import { Q, api, broken, mean, modes, pipelineCount, getByok, setByok, onQuota } from "./engine";
+import { Q, api, broken, mean, modes, pipelineCount, getByok, setByok, onQuota, getLastPagesTotal } from "./engine";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { toSpokenText, truncateForSpeech } from "./speech";
 import {
   curriculum,
@@ -135,6 +136,7 @@ const blankProfile = () => ({
   lang: 0,
   h: [],
   notes: [],
+  notesTotalPages: 0,
   noteTopics: [],
   noteQs: [],
   translations: {},
@@ -1756,22 +1758,6 @@ const modePreviews = [
   },
 ];
 
-function greetingName() {
-  if (!userEmail) return "builder";
-  const raw =
-    userEmail
-      .split("@")[0]
-      .replace(/[^a-zA-Z0-9]+/g, " ")
-      .trim()
-      .split(" ")[0] || "builder";
-  return raw[0].toUpperCase() + raw.slice(1, 16);
-}
-
-function greetingTime() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
-
 function streakAndWeek() {
   const h = history();
   const daysSet = new Set(h.map((x) => new Date(x.time).toDateString()));
@@ -2345,7 +2331,11 @@ function landing() {
                 {L("Sarvam AI", "Sarvam AI", "Sarvam AI")}
               </h2>
               <p>
-                {L("Quota · BYOK", "कोटा · BYOK", "Quota · BYOK")}
+                {L(
+                  "Hosted quota or own key",
+                  "होस्टेड कोटा या अपनी की",
+                  "Hosted quota ya apni key",
+                )}
               </p>
               <div className="engine-ledger">
                 {[
@@ -2956,8 +2946,8 @@ function game() {
               <div className="learn-conf-row" role="group" aria-label="Confidence">
                 {[
                   L("Unsure", "पक्का नहीं", "Unsure"),
-                  L("Fair", "कुछ भरोसा", "Fair"),
-                  L("Sure", "पूरा भरोसा", "Sure"),
+                  L("Fairly sure", "कुछ भरोसा", "Fairly sure"),
+                  L("Very sure", "पूरा भरोसा", "Very sure"),
                 ].map((label, i) => (
                   <button
                     key={label}
@@ -3625,7 +3615,7 @@ function auth() {
                 }}
               >
                 <div className="field-group">
-                  <label htmlFor="tark-email">{L("Email", "ईमेल")}</label>
+                  <label htmlFor="tark-email">{L("Email", "ईमेल", "Email")}</label>
                   <input
                     id="tark-email"
                     type="email"
@@ -3642,7 +3632,7 @@ function auth() {
                 </div>
 
                 <div className="field-group">
-                  <label htmlFor="tark-password">{L("Password", "पासवर्ड")}</label>
+                  <label htmlFor="tark-password">{L("Password", "पासवर्ड", "Password")}</label>
                   <div className="pw-field">
                     <input
                       id="tark-password"
@@ -3974,14 +3964,14 @@ function profile() {
   ];
   const chosenTrack = trackMeta[activeTrack];
   const quotaStatusShort = hasByok
-    ? L("BYOK", "BYOK", "BYOK")
+    ? L("Own key active", "आपकी की सक्रिय", "Own key active")
     : configured && hosted && dailyLimit && (!userEmail || quotaScope === "account")
       ? `${dailyRemaining}/${dailyLimit} left`
       : configured && hosted && userEmail && quotaScope !== "account"
         ? L("Syncing", "सिंक", "Syncing")
         : configured
-          ? L("Hosted", "होस्टेड", "Hosted")
-          : L("No key", "की नहीं", "No key");
+          ? L("Hosted AI", "होस्टेड AI", "Hosted AI")
+          : L("Key needed", "की आवश्यक", "Key zaroori");
   const prefItems: {
     key: "light" | "motion" | "mute";
     label: string;
@@ -4250,7 +4240,7 @@ function profile() {
               </span>
               {!(hasByok || !live()) && (
                 <span className="onboard-byok-action">
-                  <span>{byokOpen ? L("Hide", "छुपाएँ", "Hide") : L("BYOK", "BYOK", "BYOK")}</span>
+                  <span>{byokOpen ? L("Hide", "छुपाएँ", "Hide") : L("Own key", "अपनी की", "Own key")}</span>
                   <ChevronDown aria-hidden="true" />
                 </span>
               )}
@@ -4308,7 +4298,7 @@ function profile() {
                         render();
                       }}
                     >
-                      {L("Clear", "हटाएँ", "Clear")}
+                      {L("Remove key", "की हटाएँ", "Key hatao")}
                     </button>
                   )}
                 </form>
@@ -4634,7 +4624,7 @@ function picker() {
                 onClick={generate}
               >
                 <Zap />
-                <span>{L("New AI", "नया AI", "New AI")}</span>
+                <span>{L("AI variation", "AI सवाल", "AI variation")}</span>
               </button>
             </div>
           </div>
@@ -4652,11 +4642,11 @@ const dashboardLayout = () =>
 function DashboardPicker() {
   const options = [
     ["compact", L("Compact", "संक्षिप्त", "Compact"),
-      L("Dense.", "कम स्पेस।", "Kam space.")],
+      L("Tighter spacing.", "कम स्पेस।", "Kam space.")],
     ["classic", L("Classic", "क्लासिक", "Classic"),
-      L("Balanced.", "संतुलित।", "Balanced.")],
+      L("Side-by-side summary.", "संतुलित लेआउट।", "Side-by-side summary.")],
     ["focus", L("Focus", "फ़ोकस", "Focus"),
-      L("Wide.", "बड़ा।", "Wide.")],
+      L("Wider challenge view.", "बड़ा सवाल क्षेत्र।", "Bada challenge view.")],
   ];
   const current = dashboardLayout();
   return (
@@ -4842,7 +4832,7 @@ function pathView() {
             <span>
               {ps.totalXp > 0
                 ? `${ps.totalXp} XP`
-                : L("Ch 1–7", "अध्याय 1–7", "Ch 1–7")}
+                : L("Chapters 1–7", "अध्याय 1–7", "Chapters 1–7")}
             </span>
           </div>
         </div>
@@ -5378,7 +5368,7 @@ function home() {
                   />
                 </div>
                 <div className="desk-empty-snap">
-                  <h3>{L("Empty", "खाली", "Empty")}</h3>
+                  <h3>{L("No stats yet", "अभी आँकड़े नहीं", "Abhi stats nahi")}</h3>
                   <p>
                     {L("Complete one review.", "एक अभ्यास करें।", "Ek review karo.")}
                   </p>
@@ -6366,6 +6356,7 @@ function handleNotesFile(file: File | undefined) {
       ...r,
       name: file.name + " • p. " + r.number,
     }));
+    p.notesTotalPages = Math.max(pages.length, getLastPagesTotal());
     p.noteTopics = [];
     pageIndex = findFirstContentPage(p.notes);
     notesScope = p.notes.length > 1 ? "all" : "page";
@@ -6513,6 +6504,7 @@ function notes() {
               className="notes-delete-btn"
               onClick={() => {
                 p.notes = [];
+                p.notesTotalPages = 0;
                 p.noteTopics = [];
                 pageIndex = 0;
                 notesEditing = false;
@@ -6521,7 +6513,7 @@ function notes() {
               }}
             >
               <Trash2 aria-hidden="true" />
-              <span>{L("Clear", "हटाएँ", "Clear")}</span>
+              <span>{L("Clear file", "फ़ाइल हटाएँ", "Clear file")}</span>
             </button>
           </div>
         )}
@@ -6543,7 +6535,7 @@ function notes() {
                 </span>
                 <h2>
                   {notesDragOver
-                    ? L("Drop", "छोड़ें", "Drop")
+                    ? L("Drop file", "फ़ाइल छोड़ें", "File drop karo")
                     : L("PDF / image", "PDF / इमेज", "PDF / image")}
                 </h2>
                 <p>
@@ -6567,7 +6559,7 @@ function notes() {
                   </label>
                 ) : (
                   <button type="button" className="pill-pri" onClick={() => go("Settings")}>
-                    <span>{L("Key", "की", "Key")}</span>
+                    <span>{L("Add key", "की जोड़ें", "Key add karo")}</span>
                     <ArrowRight aria-hidden="true" />
                   </button>
                 )}
@@ -6699,7 +6691,7 @@ function notes() {
                   paragraphs.map((para, i) => <p key={i}>{para}</p>)
                 ) : (
                   <p className="notes-reader-empty">
-                    {L("Empty.", "खाली।", "Empty.")}
+                    {L("No text found.", "टेक्स्ट नहीं मिला।", "Text nahi mila.")}
                   </p>
                 )}
               </div>
@@ -6710,6 +6702,18 @@ function notes() {
                 {wordCount} {wordCount === 1 ? L("word", "शब्द", "word") : L("words", "शब्द", "words")}
                 {" · "}
                 {L("Verify OCR", "OCR जाँचें", "OCR check")}
+                {Number(p.notesTotalPages) > totalPages && (
+                  <>
+                    {" · "}
+                    <span className="notes-trunc-notice">
+                      {L(
+                        `First ${totalPages} of ${p.notesTotalPages} pages`,
+                        `${p.notesTotalPages} में से पहले ${totalPages} पन्ने`,
+                        `${p.notesTotalPages} mein se pehle ${totalPages} pages`,
+                      )}
+                    </span>
+                  </>
+                )}
               </span>
 
               <div className="notes-foot-actions">
@@ -6795,7 +6799,7 @@ function notes() {
                     <span className="notes-side-empty-icon" aria-hidden="true">
                       <FileText />
                     </span>
-                    <h3>{L("Empty", "खाली", "Empty")}</h3>
+                    <h3>{L("Nothing saved", "कुछ सहेजा नहीं", "Nothing saved")}</h3>
                     <p>
                       {L("Checks save here.", "सवाल यहाँ सेव होंगे।", "Checks yahan save.")}
                     </p>
@@ -7101,7 +7105,18 @@ function render() {
   applyTheme();
 
   root.render(
-    <>
+    <ErrorBoundary
+      onReset={() => {
+        g = null;
+        busy = "";
+        error = "";
+        clearSession();
+        go("Home");
+      }}
+    >
+      <a className="skip-link" href="#main-content">
+        {L("Skip to content", "मुख्य सामग्री पर जाएँ", "Content par jao")}
+      </a>
       {land && (
         <header
           className={
@@ -7114,7 +7129,7 @@ function render() {
               <TarkLogo size={24} />
               <span>Tark</span>
             </button>
-            <nav className="site-links" aria-label={L("Nav", "नेव", "Nav")}>
+            <nav className="site-links" aria-label={L("Explore Tark", "तर्क देखें", "Tark explore karo")}>
               <a href="#examples">{L("Examples", "उदाहरण", "Examples")}</a>
               <a href="#modes">{L("Modes", "मोड", "Modes")}</a>
               <a href="#topics">{L("Topics", "विषय", "Topics")}</a>
@@ -7143,7 +7158,7 @@ function render() {
         </header>
       )}
       {isAuth || land ? (
-        <main className={isAuth ? "is-auth" : "is-landing"}>
+        <main id="main-content" tabIndex={-1} className={isAuth ? "is-auth" : "is-landing"}>
           <fieldset disabled={!!busy}>{content()}</fieldset>
         </main>
       ) : inDemo ? (
@@ -7186,7 +7201,7 @@ function render() {
               </div>
             </div>
           </header>
-          <main className="demo-main">
+          <main id="main-content" tabIndex={-1} className="demo-main">
             <fieldset disabled={!!busy}>{content()}</fieldset>
           </main>
           <footer className="app-footer">
@@ -7422,7 +7437,7 @@ function render() {
           </aside>
 
           <div className="app-sheet">
-            <main className={"app-main" + (isHome ? " is-home-main" : "")}>
+            <main id="main-content" tabIndex={-1} className={"app-main" + (isHome ? " is-home-main" : "")}>
               <fieldset disabled={!!busy}>{content()}</fieldset>
               <footer className="app-footer">
                 <div className="footer-credit">
@@ -7501,7 +7516,7 @@ function render() {
           onFinish={(returnHome) => finishTour(returnHome)}
         />
       )}
-    </>,
+    </ErrorBoundary>,
   );
   if (land) {
     requestAnimationFrame(observeLandingReveals);

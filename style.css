@@ -3639,14 +3639,6 @@ html.dark .desk-fig-rank.is-lv2 .rank-mark {
   color: var(--ink);
 }
 
-.desk-specimen-note {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--ink-2);
-  max-width: 54ch;
-}
-
 .desk-pipeline {
   flex: 1;
   display: flex;
@@ -12259,7 +12251,7 @@ html.dark .layout-choices input:checked + .layout-option {
 [data-layout="compact"] .path-home-lead {
   gap: 12px;
 }
-[data-layout="compact"] :is(.path-home-sub, .desk-art-stage, .desk-snap-stage.is-empty) {
+[data-layout="compact"] :is(.path-home-sub, .desk-snap-stage.is-empty) {
   display: none;
 }
 [data-layout="compact"] .desk-modes {
@@ -12324,7 +12316,7 @@ html.dark .layout-choices input:checked + .layout-option {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-[data-layout="focus"] :is(.desk-art-stage, .desk-snap-skel, .path-home-sub, .path-home-emblem) {
+[data-layout="focus"] :is(.desk-snap-skel, .path-home-sub, .path-home-emblem) {
   display: none;
 }
 [data-layout="focus"] .path-home-card {
@@ -12433,4 +12425,70 @@ html.dark .layout-choices input:checked + .layout-option {
 }
 .desk-wrap[data-layout] .desk-plate-secondary {
   flex-wrap: wrap;
+}
+
+/* Accessibility skip link, error boundary, and PDF truncation notice */
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 9999;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 0.14s ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+.error-boundary {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.error-boundary-card {
+  width: min(460px, 100%);
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  display: grid;
+  gap: 14px;
+}
+
+.error-boundary-card h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 430;
+}
+
+.error-boundary-card p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.error-boundary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.notes-trunc-notice {
+  color: var(--warn, var(--ink-2));
+  font-weight: 500;
 }

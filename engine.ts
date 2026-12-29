@@ -323,6 +323,12 @@ export function onQuota(
   quotaListener = fn;
 }
 
+let lastPagesTotal = 0;
+
+export function getLastPagesTotal() {
+  return lastPagesTotal;
+}
+
 export async function api(path: string, data?: any) {
   const byok = getByok();
   const r = await fetch(
@@ -350,6 +356,10 @@ export async function api(path: string, data?: any) {
   const lim = r.headers.get("X-RateLimit-Limit");
   const rem = r.headers.get("X-RateLimit-Remaining");
   const scope = r.headers.get("X-RateLimit-Scope") || "";
+  if (path === "pages") {
+    const total = Number(r.headers.get("X-Tark-Total-Pages"));
+    lastPagesTotal = Number.isFinite(total) && total > 0 ? total : 0;
+  }
   if (path !== "state" && quotaListener && lim !== null && rem !== null) {
     const nLim = Number(lim);
     const nRem = Number(rem);

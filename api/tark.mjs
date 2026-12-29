@@ -655,7 +655,11 @@ export default {
                   .slice(0, 6000),
               })),
               200,
-              quotaHeaders,
+              {
+                ...quotaHeaders,
+                "X-Tark-Total-Pages": String(docPages.length),
+                "X-Tark-Pages-Truncated": docPages.length > 20 ? "1" : "0",
+              },
             );
           }
           if (["failed", "rejected"].includes(status)) break;
