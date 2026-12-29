@@ -1307,6 +1307,14 @@ function hint() {
     });
 }
 
+const NON_ANSWER_RE =
+  /^(idk|i\s*don'?t\s*know|dunno|no\s*idea|not\s*sure|guess(?:ing)?|random|nothing|none|n\/?a|skip|pass|idk\s*bro|hmm+|ok(?:ay)?|yes|no|true|false|nah|nope|pata\s*nahi|\?+|[-.\s]+)$/i;
+
+function isNonAnswerText(s: string) {
+  const t = s.trim();
+  return !t || NON_ANSWER_RE.test(t);
+}
+
 const claim = () => (g.correct ? g.q.right : g.q.wrong);
 
 function submit() {
@@ -1332,8 +1340,27 @@ function submit() {
     finish(false, false, false, "Confidence check");
     return;
   }
-  if (m === 0 && !input.trim()) {
-    finish(false, false, false, "Verdict check • Explain next time for up to 100 XP.", true);
+  const combinedText = [first, input].filter(Boolean).join(" ").trim();
+  if (m === 0 && isNonAnswerText(input)) {
+    finish(
+      false,
+      false,
+      false,
+      input.trim()
+        ? "No reasoning credit • Review the reference below."
+        : "Verdict check • Explain next time for up to 100 XP.",
+      true,
+    );
+    return;
+  }
+  if (isNonAnswerText(combinedText)) {
+    finish(
+      false,
+      false,
+      false,
+      "No reasoning provided • Review the reference below.",
+      false,
+    );
     return;
   }
   const reviewFallback = () => {
@@ -3466,6 +3493,14 @@ function result() {
                       stop();
                       wait("Explaining…", async () => {
                         const lang = style === "Hindi" ? "हिन्दी" : langs[p.lang];
+                        const styleTasks: Record<string, string> = {
+                          Simpler: "Give ONLY one plain-language analogy in 2 short sentences. No other styles.",
+                          Mnemonic: "Give ONLY one crisp memory hook in 1-2 short lines. No steps, no diagram, no Hindi.",
+                          Example: "Give ONLY one concrete real-world example in 2 short sentences. No other styles.",
+                          Hindi: "Write ONLY in Hindi (Devanagari, keeping standard ML terms readable) in 2 short sentences.",
+                          Diagram: "Give ONLY a 3-line text diagram using Unicode arrows (→). No prose paragraph, no other styles.",
+                          Steps: "Give ONLY 3 short numbered steps (1. 2. 3.), one line each. No other styles.",
+                        };
                         const key = `${activeIdx}:${style}:${lang}`;
                         g.versions[key] ??=
                           demoExample(q, style) ||
@@ -3474,8 +3509,8 @@ function result() {
                               "explain",
                               {
                                 style,
-                                q,
-                                task: "Give ONLY the selected style. Use a maximum of three short lines. Skip every other style.",
+                                q: { ask: q.ask, right: q.right, why: q.why },
+                                task: styleTasks[style] || `Give ONLY the ${style} style.`,
                               },
                               lang,
                             )

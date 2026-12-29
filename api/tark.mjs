@@ -820,6 +820,26 @@ export default {
       ) {
         return fail(502, quotaHeaders);
       }
+      if (t.action === "grade") {
+        let studentText = "";
+        try {
+          const parsedData = JSON.parse(t.data);
+          const arr = Array.isArray(parsedData?.student) ? parsedData.student : [];
+          studentText = arr.filter(Boolean).join(" ").trim();
+        } catch {}
+        const isNonAnswer =
+          !studentText ||
+          /^(idk|i\s*don'?t\s*know|dunno|no\s*idea|not\s*sure|guess(?:ing)?|random|nothing|none|n\/?a|skip|pass|hmm+|ok(?:ay)?|yes|no|true|false|nah|nope|pata\s*nahi|\?+|[-.\s]+)$/i.test(
+            studentText,
+          );
+        if (isNonAnswer) {
+          obj.reason = false;
+          obj.answer = false;
+          obj.clear = false;
+          obj.certain = true;
+          obj.text = "No reasoning provided. Review the reference below.";
+        }
+      }
       return reply(obj, 200, quotaHeaders);
     } catch (e) {
       if (e?.status === 503) return fail(503);
