@@ -219,8 +219,8 @@ function speakLatex(expr: string): string {
 function speakCodeIdentifiers(s: string): string {
   return (
     s
-      // Strip inline Python comments into a natural pause
-      .replace(/\s+#\s*/g, ", ")
+      // Strip inline Python comments into a natural pause (keep #1 / #2 labels intact)
+      .replace(/\s+#(?!\d)\s*/g, ", ")
       // Common PyTorch / ML calls & dotted attributes
       .replace(/\btorch\.no_grad\(\)/g, "torch no grad")
       .replace(/\btorch\.softmax\b/g, "torch softmax")

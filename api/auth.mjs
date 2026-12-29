@@ -130,7 +130,7 @@ async function supa(cfg, path, { method = "POST", body, token } = {}) {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(6000),
   });
   let data = null;
   try {
@@ -187,10 +187,12 @@ export default {
             );
           }
         }
+        let refreshStatus = 0;
         if (rt) {
           const refreshed = await supa(cfg, "/token?grant_type=refresh_token", {
             body: { refresh_token: rt },
           });
+          refreshStatus = refreshed.status;
           if (refreshed.ok && refreshed.data?.access_token) {
             return reply(
               {
@@ -207,6 +209,10 @@ export default {
               vary,
             );
           }
+        }
+        // Only wipe session cookies on definitive auth rejection; keep them on transient upstream failures.
+        if (rt && refreshStatus && ![400, 401, 403].includes(refreshStatus)) {
+          return reply({ error: "Auth service temporarily unavailable." }, 503, [], vary);
         }
         return reply(
           { configured: true, authenticated: false, user: null },

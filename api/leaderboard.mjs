@@ -63,9 +63,11 @@ export function getSeasonInfo(nowMs = Date.now()) {
     ist.getUTCDate() - daysSinceMon,
   );
   const nextResetMs = monStartIstMs + WEEK_MS - IST_OFFSET_MS;
-  const jan1IstMs = Date.UTC(ist.getUTCFullYear(), 0, 1);
-  const weekNum = Math.floor((monStartIstMs - jan1IstMs) / WEEK_MS) + 1;
-  const seasonId = `${ist.getUTCFullYear()}-W${String(Math.max(1, weekNum)).padStart(2, "0")}`;
+  const thuIstMs = monStartIstMs + 3 * 86400000;
+  const thuYear = new Date(thuIstMs).getUTCFullYear();
+  const jan1IstMs = Date.UTC(thuYear, 0, 1);
+  const weekNum = Math.floor((thuIstMs - jan1IstMs) / WEEK_MS) + 1;
+  const seasonId = `${thuYear}-W${String(Math.max(1, weekNum)).padStart(2, "0")}`;
   return {
     seasonId,
     nextResetIso: new Date(nextResetMs).toISOString(),
@@ -289,6 +291,24 @@ export async function GET(req) {
     });
   }
 
+  try {
+    const ip = req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const burst = await consumeQuotas([
+      {
+        key: hashBucket("lb_get_ip", ip),
+        windowId: String(Math.floor(Date.now() / 60000)),
+        limit: 60,
+        cost: 1,
+        ttlSec: 70,
+      },
+    ]);
+    if (!burst.ok) {
+      return reply({ error: "Too many requests." }, 429);
+    }
+  } catch (e) {
+    if (e?.status === 503) return reply({ error: "Service unavailable." }, 503);
+  }
+
   const user = await resolveVerifiedUser(req, cfg);
   const meId = user ? hashId(user.id) : "";
 
@@ -379,110 +399,139 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  if (req.headers.get("x-tark") !== "1") {
-    return reply({ error: "Forbidden." }, 403);
-  }
-  const cfg = getSupabaseConfig();
-  if (!cfg) {
-    return reply({ ok: false, configured: false }, 200);
-  }
-  const user = await resolveVerifiedUser(req, cfg);
-  if (!user) {
-    return reply({ error: "Sign in to join the leaderboard." }, 401);
-  }
-
-  const meId = hashId(user.id);
-  const hourWin = String(Math.floor(Date.now() / (3600 * 1000)));
-  const q = await consumeQuotas([
-    {
-      key: hashBucket("lb_sync", meId),
-      windowId: hourWin,
-      limit: 30,
-      cost: 1,
-      ttlSec: 3610,
-    },
-  ]);
-  if (!q.ok) {
-    return reply({ error: "Too many leaderboard updates." }, 429);
-  }
-
-  let body;
   try {
-    const raw = await req.text();
-    if (Buffer.byteLength(raw) > 4096) return reply({ error: "Payload too large." }, 413);
-    body = JSON.parse(raw);
-  } catch {
-    return reply({ error: "Invalid request." }, 422);
-  }
-
-  const { seasonId } = getSeasonInfo();
-  const existingRes = await sbFetch(
-    cfg,
-    `tark_leaderboard?user_id=eq.${encodeURIComponent(meId)}&select=*&limit=1`,
-  );
-  if (!existingRes.ok) {
-    const txt = await existingRes.text();
-    if (isMissingTable(existingRes.status, txt)) {
+    const url = new URL(req.url);
+    const fetchSite = req.headers.get("sec-fetch-site");
+    const origin = req.headers.get("origin");
+    if (
+      req.headers.get("x-tark") !== "1" ||
+      (fetchSite && fetchSite !== "same-origin") ||
+      (origin && origin !== url.origin)
+    ) {
+      return reply({ error: "Forbidden." }, 403);
+    }
+    const cfg = getSupabaseConfig();
+    if (!cfg) {
       return reply({ ok: false, configured: false }, 200);
+    }
+    const user = await resolveVerifiedUser(req, cfg);
+    if (!user) {
+      return reply({ error: "Sign in to join the leaderboard." }, 401);
+    }
+
+    const meId = hashId(user.id);
+    const hourWin = String(Math.floor(Date.now() / (3600 * 1000)));
+    const q = await consumeQuotas([
+      {
+        key: hashBucket("lb_sync", meId),
+        windowId: hourWin,
+        limit: 30,
+        cost: 1,
+        ttlSec: 3610,
+      },
+    ]);
+    if (!q.ok) {
+      return reply({ error: "Too many leaderboard updates." }, 429);
+    }
+
+    let body;
+    try {
+      const raw = await req.text();
+      if (Buffer.byteLength(raw) > 4096) return reply({ error: "Payload too large." }, 413);
+      body = JSON.parse(raw);
+    } catch {
+      return reply({ error: "Invalid request." }, 422);
+    }
+
+    const { seasonId } = getSeasonInfo();
+    const existingRes = await sbFetch(
+      cfg,
+      `tark_leaderboard?user_id=eq.${encodeURIComponent(meId)}&select=*&limit=1`,
+    );
+    if (!existingRes.ok) {
+      const txt = await existingRes.text();
+      if (isMissingTable(existingRes.status, txt)) {
+        return reply({ ok: false, configured: false }, 200);
+      }
+      return reply({ error: "Leaderboard unavailable." }, 502);
+    }
+    const existingRows = await existingRes.json();
+    const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+
+    const handle =
+      typeof body?.handle === "string" && body.handle.trim()
+        ? sanitizeHandle(body.handle)
+        : existing?.handle || user.defaultHandle;
+
+    const totalXpIn = clampInt(body?.totalXp, 0, existing ? 1000000 : 50000, existing?.total_xp || 0);
+    const seasonXpIn = clampInt(body?.seasonXp, 0, 250000, existing?.season_id === seasonId ? existing.season_xp : 0);
+    const attemptsIn = clampInt(body?.attempts, 0, existing ? 20000 : 500, existing?.attempts || 0);
+    const streakIn = clampInt(body?.streak, 0, existing ? 365 : 120, existing?.streak || 0);
+    const hunterNIn = clampInt(body?.hunterN, 0, attemptsIn, 0);
+    const calibNIn = clampInt(body?.calibN, 0, attemptsIn, 0);
+    const teacherNIn = clampInt(body?.teacherN, 0, attemptsIn, 0);
+    const hunterScoreIn = Number(clampNum(body?.hunterScore, 0, 100, 0).toFixed(2));
+    const calibScoreIn = Number(clampNum(body?.calibScore, 0, 100, 0).toFixed(2));
+    const teacherScoreIn = Number(clampNum(body?.teacherScore, 0, 100, 0).toFixed(2));
+
+    // Guard against sudden single-request stat inflation and second-device wipes.
+    const prevTotalXp = Number(existing?.total_xp || 0);
+    const prevSeasonXp = existing?.season_id === seasonId ? Number(existing.season_xp || 0) : 0;
+    const prevAttempts = Number(existing?.attempts || 0);
+    const prevStreak = Number(existing?.streak || 0);
+    if (existing) {
+      const xpJump = totalXpIn - prevTotalXp;
+      const attJump = attemptsIn - prevAttempts;
+      const streakJump = streakIn - prevStreak;
+      if (xpJump > 2500 || attJump > 50 || streakJump > 2) {
+        return reply({ error: "Score jump exceeds sync limit." }, 422);
+      }
+    }
+    const isSmallerDevice =
+      !!existing && (attemptsIn < prevAttempts - 1 || totalXpIn < prevTotalXp - 140);
+    const totalXp = isSmallerDevice ? prevTotalXp : totalXpIn;
+    const seasonXp = Math.min(isSmallerDevice ? prevSeasonXp : seasonXpIn, totalXp);
+    const attempts = isSmallerDevice ? prevAttempts : attemptsIn;
+    const streak = isSmallerDevice ? prevStreak : streakIn;
+    const hunterN = isSmallerDevice && hunterNIn < Number(existing?.hunter_n || 0) ? Number(existing.hunter_n || 0) : hunterNIn;
+    const calibN = isSmallerDevice && calibNIn < Number(existing?.calib_n || 0) ? Number(existing.calib_n || 0) : calibNIn;
+    const teacherN = isSmallerDevice && teacherNIn < Number(existing?.teacher_n || 0) ? Number(existing.teacher_n || 0) : teacherNIn;
+    const hunterScore = isSmallerDevice && hunterNIn < Number(existing?.hunter_n || 0) ? Number(existing.hunter_score || 0) : hunterScoreIn;
+    const calibScore = isSmallerDevice && calibNIn < Number(existing?.calib_n || 0) ? Number(existing.calib_score || 0) : calibScoreIn;
+    const teacherScore = isSmallerDevice && teacherNIn < Number(existing?.teacher_n || 0) ? Number(existing.teacher_score || 0) : teacherScoreIn;
+
+    const row = {
+      user_id: meId,
+      handle,
+      season_id: seasonId,
+      season_xp: seasonXp,
+      total_xp: totalXp,
+      streak,
+      attempts,
+      hunter_score: hunterScore,
+      hunter_n: hunterN,
+      calib_score: calibScore,
+      calib_n: calibN,
+      teacher_score: teacherScore,
+      teacher_n: teacherN,
+      updated_at: new Date().toISOString(),
+    };
+
+    const upsertRes = await sbFetch(cfg, "tark_leaderboard?on_conflict=user_id", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify(row),
+    });
+    if (!upsertRes.ok) {
+      return reply({ error: "Could not save leaderboard score." }, 502);
+    }
+    return reply({ ok: true, configured: true, handle, seasonId });
+  } catch (e) {
+    if (e?.status === 503) {
+      return reply({ error: "Leaderboard temporarily unavailable." }, 503);
     }
     return reply({ error: "Leaderboard unavailable." }, 502);
   }
-  const existingRows = await existingRes.json();
-  const existing = Array.isArray(existingRows) ? existingRows[0] : null;
-
-  const handle =
-    typeof body?.handle === "string" && body.handle.trim()
-      ? sanitizeHandle(body.handle)
-      : existing?.handle || user.defaultHandle;
-
-  const totalXp = clampInt(body?.totalXp, 0, existing ? 1000000 : 50000, existing?.total_xp || 0);
-  const seasonXpRaw = clampInt(body?.seasonXp, 0, 250000, existing?.season_id === seasonId ? existing.season_xp : 0);
-  const seasonXp = Math.min(seasonXpRaw, totalXp);
-  const attempts = clampInt(body?.attempts, 0, existing ? 20000 : 500, existing?.attempts || 0);
-  const streak = clampInt(body?.streak, 0, existing ? 365 : 120, existing?.streak || 0);
-  const hunterN = clampInt(body?.hunterN, 0, attempts, 0);
-  const calibN = clampInt(body?.calibN, 0, attempts, 0);
-  const teacherN = clampInt(body?.teacherN, 0, attempts, 0);
-  const hunterScore = Number(clampNum(body?.hunterScore, 0, 100, 0).toFixed(2));
-  const calibScore = Number(clampNum(body?.calibScore, 0, 100, 0).toFixed(2));
-  const teacherScore = Number(clampNum(body?.teacherScore, 0, 100, 0).toFixed(2));
-
-  // Guard against sudden single-request stat inflation.
-  if (existing) {
-    const xpJump = totalXp - Number(existing.total_xp || 0);
-    const attJump = attempts - Number(existing.attempts || 0);
-    const streakJump = streak - Number(existing.streak || 0);
-    if (xpJump > 2500 || attJump > 50 || streakJump > 2) {
-      return reply({ error: "Score jump exceeds sync limit." }, 422);
-    }
-  }
-
-  const row = {
-    user_id: meId,
-    handle,
-    season_id: seasonId,
-    season_xp: seasonXp,
-    total_xp: totalXp,
-    streak,
-    attempts,
-    hunter_score: hunterScore,
-    hunter_n: hunterN,
-    calib_score: calibScore,
-    calib_n: calibN,
-    teacher_score: teacherScore,
-    teacher_n: teacherN,
-    updated_at: new Date().toISOString(),
-  };
-
-  const upsertRes = await sbFetch(cfg, "tark_leaderboard?on_conflict=user_id", {
-    method: "POST",
-    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify(row),
-  });
-  if (!upsertRes.ok) {
-    return reply({ error: "Could not save leaderboard score." }, 502);
-  }
-  return reply({ ok: true, configured: true, handle, seasonId });
 }
 
 export default { fetch: (req) => (req.method === "POST" ? POST(req) : GET(req)) };

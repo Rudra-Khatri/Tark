@@ -53,7 +53,7 @@ async def guard(req:Request,call_next):
         hits[addr].append(now)
         if req.url.path!="/api/state":
             byok=(req.headers.get("x-sarvam-key") or "").strip()
-            active_key=byok if 16<=len(byok)<=256 and byok.isascii() else key
+            active_key=byok if 16<=len(byok)<=256 and all(33<=ord(c)<=126 for c in byok) else key
             if not active_key:return Response(status_code=503)
             sid=req.cookies.get("guest")
             if not sid:return Response(status_code=401)
@@ -92,7 +92,7 @@ def save(req:Request,data:dict):
 
 def req_key(req:Request):
     byok=(req.headers.get("x-sarvam-key") or "").strip()
-    if 16<=len(byok)<=256 and byok.isascii():
+    if 16<=len(byok)<=256 and all(33<=ord(c)<=126 for c in byok):
         return byok
     return key
 
@@ -144,13 +144,21 @@ def ai(t:Task, req:Request):
     if t.action=="grade":
         grade=Grade(**obj)
         fields=json.loads(t.data)
-        if isinstance(fields,dict) and "reference" in fields:
-            verdict=compare(fields["reference"]["right"],fields["student"][-1])
+        student_list=fields.get("student") if isinstance(fields,dict) else None
+        student_text=" ".join(str(s) for s in student_list if s).strip() if isinstance(student_list,list) else ""
+        import re as _re
+        if not student_text or _re.match(r"^(idk|i\s*don'?t\s*know|dunno|no\s*idea|not\s*sure|guess(?:ing)?|random|nothing|none|n/?a|skip|pass|hmm+|ok(?:ay)?|yes|no|true|false|nah|nope|pata\s*nahi|\?+|[-.\s]+)$", student_text, _re.I):
+            grade.reason=False; grade.answer=False; grade.clear=False; grade.certain=True
+            grade.text="No reasoning provided. Review the reference below."
+            return grade
+        ref=fields.get("reference") if isinstance(fields,dict) else None
+        if isinstance(ref,dict) and isinstance(ref.get("right"),str) and isinstance(student_list,list) and student_list:
+            verdict=compare(ref["right"],str(student_list[-1]))
             if verdict is not None and grade.answer!=verdict:grade.certain=False
         return grade
     if t.action in ("question","translate"):
         q=Question(**obj)
-        if q.right.strip().lower()==q.wrong.strip().lower() or not all(0<len(s)<=800 for s in q.model_dump().values()):raise HTTPException(422)
+        if q.right.strip().lower()==q.wrong.strip().lower() or not all(0<len(s.strip()) and len(s)<=1800 for s in q.model_dump().values()):raise HTTPException(422)
         return q
     if not isinstance(obj["text"],str):raise HTTPException(422)
     return {"text":obj["text"][:1800]}

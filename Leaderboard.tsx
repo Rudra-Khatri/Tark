@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Pencil, RefreshCw } from "lucide-react";
 
 export type BoardId = "season" | "overall" | "streak" | "hunter" | "calib" | "teacher";
@@ -263,20 +263,26 @@ export function LeaderboardView({
   const [draftHandle, setDraftHandle] = useState(savedHandle);
   const [tick, setTick] = useState(0);
 
-  const fetchBoard = async (target: BoardId) => {
+  const reqSeqRef = useRef(0);
+
+  const fetchBoard = async (target: BoardId, preserveErr = false) => {
+    const seq = ++reqSeqRef.current;
     setLoading(true);
-    setErr("");
+    if (!preserveErr) setErr("");
     try {
       const r = await fetch(`/api/leaderboard?board=${target}`, {
         credentials: "same-origin",
         cache: "no-store",
       });
       if (!r.ok) throw new Error("Unavailable");
-      setData((await r.json()) as LeaderboardPayload);
+      const json = (await r.json()) as LeaderboardPayload;
+      if (seq === reqSeqRef.current) setData(json);
     } catch {
-      setErr(L("Rankings unavailable.", "रैंकिंग लोड नहीं हुई।", "Rankings load nahi hui."));
+      if (seq === reqSeqRef.current) {
+        setErr(L("Rankings unavailable.", "रैंकिंग लोड नहीं हुई।", "Rankings load nahi hui."));
+      }
     } finally {
-      setLoading(false);
+      if (seq === reqSeqRef.current) setLoading(false);
     }
   };
 
@@ -284,6 +290,7 @@ export function LeaderboardView({
     if (!userEmail) return;
     setSyncing(true);
     setErr("");
+    let failed = false;
     try {
       const r = await fetch("/api/leaderboard", {
         method: "POST",
@@ -293,12 +300,13 @@ export function LeaderboardView({
       });
       const json = await r.json().catch(() => ({}));
       if (!r.ok) {
+        failed = true;
         setErr(json?.error || L("Sync failed.", "सिंक विफल।", "Sync fail hua."));
       } else if (json?.handle) {
         onSaveHandle(json.handle);
         setDraftHandle(json.handle);
       }
-      await fetchBoard(board);
+      await fetchBoard(board, failed);
     } catch {
       setErr(L("Sync failed.", "सिंक विफल।", "Sync fail hua."));
     } finally {
@@ -308,7 +316,7 @@ export function LeaderboardView({
 
   useEffect(() => {
     fetchBoard(board);
-  }, [board]);
+  }, [board, userEmail]);
 
   useEffect(() => {
     const t = setInterval(() => setTick((x) => x + 1), 60000);
@@ -684,14 +692,14 @@ export function LeaderboardView({
                 </div>
               )}
 
-              {data?.me && data.me.rank > 0 && data.me.rank <= 3 && (
+              {data?.me && data.me.rank > 0 && (data.me.rank <= 3 || data.me.rank > 25) && (
                 <p className="lb-inline-note">
                   {data.me.rank === 1
                     ? L("You hold #1.", "आप #1 पर हैं।", "Tum #1 par ho.")
                     : L(
-                        `${formatDelta(board, Number(data.me.gapToAbove || 0))} to pass #${data.me.aboveRank} ${data.me.aboveHandle}.`,
-                        `#${data.me.aboveRank} ${data.me.aboveHandle} से आगे बढ़ने को ${formatDelta(board, Number(data.me.gapToAbove || 0))}।`,
-                        `#${data.me.aboveRank} ${data.me.aboveHandle} ko pass karne ke liye ${formatDelta(board, Number(data.me.gapToAbove || 0))}.`,
+                        `${data.me.rank > 25 ? `You are #${data.me.rank}. ` : ""}${formatDelta(board, Number(data.me.gapToAbove || 0))} to pass #${data.me.aboveRank} ${data.me.aboveHandle}.`,
+                        `${data.me.rank > 25 ? `आप #${data.me.rank} पर हैं। ` : ""}#${data.me.aboveRank} ${data.me.aboveHandle} से आगे बढ़ने को ${formatDelta(board, Number(data.me.gapToAbove || 0))}।`,
+                        `${data.me.rank > 25 ? `Tum #${data.me.rank} par ho. ` : ""}#${data.me.aboveRank} ${data.me.aboveHandle} ko pass karne ke liye ${formatDelta(board, Number(data.me.gapToAbove || 0))}.`,
                       )}
                 </p>
               )}

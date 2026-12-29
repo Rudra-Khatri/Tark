@@ -385,7 +385,14 @@ export async function api(path: string, data?: any) {
         "Your Sarvam API key was rejected. Check or clear it in Settings.",
       );
     }
-    throw Error("Service unavailable. Please try again in a moment.");
+    let msg = "";
+    try {
+      const j = await r.json();
+      if (typeof j?.error === "string" && j.error.trim() && j.error !== "Request unavailable") {
+        msg = j.error.trim();
+      }
+    } catch {}
+    throw Error(msg || "Service unavailable. Please try again in a moment.");
   }
   return r.json();
 }

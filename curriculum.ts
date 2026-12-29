@@ -533,7 +533,7 @@ export function pathState(history: any[]) {
 
   return {
     statuses,
-    current: currentIdx >= 0 ? statuses[currentIdx] : statuses.at(-1) || null,
+    current: currentIdx >= 0 ? statuses[currentIdx] : null,
     completedCount,
     totalLessons,
     overallPct: totalLessons ? completedCount / totalLessons : 0,

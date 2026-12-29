@@ -461,6 +461,7 @@ function finishSignedIn(email: string, isNew = false) {
   userEmail = email.toLowerCase();
   setSessionHint(true);
   stopAuthTimer();
+  resetUiViewState();
   authPassword = "";
   authConfirm = "";
   authOtp = ["", "", "", "", "", ""];
@@ -634,18 +635,22 @@ async function handleResendCode() {
   authError = "";
   authBusy = true;
   render();
-  const res = await authCall("resend", {
-    email: authEmail.trim().toLowerCase(),
-  });
-  authBusy = false;
-  if (!res.ok) {
-    authError = res.data?.error || "Could not resend code.";
+  try {
+    const res = await authCall("resend", {
+      email: authEmail.trim().toLowerCase(),
+    });
+    if (!res.ok) {
+      authError = res.data?.error || "Could not resend code.";
+      return;
+    }
+    authInfo = "A new 6-digit code has been sent.";
+    startResendCooldown(60);
+  } catch {
+    authError = "Network error. Please check your connection and try again.";
+  } finally {
+    authBusy = false;
     render();
-    return;
   }
-  authInfo = "A new 6-digit code has been sent.";
-  startResendCooldown(60);
-  render();
 }
 
 function save() {
@@ -688,10 +693,31 @@ function openAuth(nextMode: "signin" | "register" = "signin") {
   go("Auth");
 }
 
+function resetUiViewState() {
+  nbShowNotes = false;
+  nbSelected = 0;
+  homeMode = 0;
+  homeOffset = 0;
+  homeTab = "topics";
+  mode = 0;
+  pageIndex = 0;
+  notesSideTab = "topics";
+  notesScope = "all";
+  notesEditing = false;
+  statsTopicTab = "attempted";
+  statsBarIdx = -1;
+  tourMode = null;
+  showByokDrawer = false;
+  byokDraft = "";
+  error = "";
+}
+
 async function signOut() {
   showSignOut = false;
   resetAuthState("signin");
   await authCall("logout", {}).catch(() => {});
+  setByok("");
+  resetUiViewState();
   userEmail = "";
   setSessionHint(false);
   try {
@@ -936,6 +962,7 @@ function speak(
       const next = new Audio();
       next.preload = "auto";
       next.src = src;
+      next.defaultPlaybackRate = p.speed;
       next.playbackRate = p.speed;
       audio = next;
       next.onended = () => {
@@ -974,6 +1001,7 @@ function speak(
         revokeAudioUrl();
         return;
       }
+      next.playbackRate = p.speed;
       await next.play();
       if (alignTargets?.length && token === serial && pcm) {
         const plan = buildAlignmentPlan(pcm, r.timings, alignTargets, hindi);
@@ -1031,10 +1059,12 @@ async function record() {
     const r = (rec = new MediaRecorder(stream));
     const parts: Blob[] = [];
     const current = g;
+    const base = g?.base;
+    const turn = g?.first;
     r.ondataavailable = (e) => parts.push(e.data);
     r.onstop = () => {
       stream?.getTracks().forEach((t) => t.stop());
-      if (g !== current || screenName !== "game") return;
+      if (g !== current || g?.base !== base || g?.first !== turn || screenName !== "game") return;
       wait("Saaras • Transcribing…", async () => {
         const f = new FormData();
         f.append(
@@ -1044,6 +1074,7 @@ async function record() {
         );
         const { text } = await api("listen", f);
         if (!text) throw Error("No speech detected. Try again.");
+        if (g !== current || g?.base !== base || g?.first !== turn || screenName !== "game") return;
         g.input = text;
         g.recorded = true;
       });
@@ -1092,7 +1123,7 @@ function stats() {
     queue,
     due: queue.filter((x) => x.due <= Date.now()),
     by,
-    xp: h.reduce((s, x) => s + x.score, 0),
+    xp: h.reduce((s, x) => s + (Number(x.score) || 0) + (Number(x.bonusXp) || 0), 0),
     acc: mean(h.map((x) => 100 * +x.ok)),
     master: by.filter((x) => x.rate >= 80 && x.n >= 2).length,
   };
@@ -1223,16 +1254,25 @@ function next() {
     );
   if (p.lang && live() && !q.steps && !q.page && !q.localized) {
     const key = "review2-" + q.id + "-" + p.lang;
+    const reqSession = g;
+    const reqBase = q;
+    const reqLang = p.lang;
     if (p.translations[key]) {
       g.q = { ...q, ...p.translations[key] };
+      g.qLang = reqLang;
       render();
     } else
       wait("Translating…", async () => {
         const tr = await ai("translate", q);
         p.translations[key] = tr;
-        g.q = { ...q, ...tr };
         save();
+        if (g === reqSession && g?.base === reqBase && p.lang === reqLang) {
+          g.q = { ...q, ...tr };
+          g.qLang = reqLang;
+        }
       });
+  } else {
+    g.qLang = p.lang;
   }
 }
 
@@ -1320,6 +1360,9 @@ function isNonAnswerText(s: string) {
 const claim = () => (g.correct ? g.q.right : g.q.wrong);
 
 function submit() {
+  if (!g || busy || rec?.state === "recording") return;
+  const reqSession = g;
+  const reqBase = g.base;
   const { q, m, input, first } = g;
   stop();
   if (m === 2 && !first) {
@@ -1340,10 +1383,17 @@ function submit() {
       "दूसरे उदाहरण में इसे कैसे जाँचेंगे?",
       "Ek aur example mein kaise check karoge?",
     );
+    saveSession(true);
     if (live())
       wait(
         "Tark is thinking…",
-        async () => (g.follow = (await ai("follow", { q, input })).text),
+        async () => {
+          const text = (await ai("follow", { q, input })).text;
+          if (g === reqSession && g?.base === reqBase) {
+            g.follow = text;
+            saveSession(true);
+          }
+        },
       );
     else render();
     return;
@@ -1353,14 +1403,12 @@ function submit() {
     return;
   }
   const combinedText = [first, input].filter(Boolean).join(" ").trim();
-  if (m === 0 && isNonAnswerText(input)) {
+  if (m === 0 && !input.trim()) {
     finish(
       false,
       false,
       false,
-      input.trim()
-        ? "No reasoning credit • Review the reference below."
-        : "Verdict check • Explain next time for up to 100 XP.",
+      "Verdict check • Explain next time for up to 100 XP.",
       true,
     );
     return;
@@ -1375,7 +1423,10 @@ function submit() {
     );
     return;
   }
+  const reqChoice = g.choice;
+  const reqFirst = g.first;
   const reviewFallback = () => {
+    if (g !== reqSession || g?.base !== reqBase) return;
     g.review = true;
     g.checks = [false, false, false];
     render();
@@ -1393,8 +1444,9 @@ function submit() {
         student: [first, input],
         follow: g.follow,
         task: modes[m],
-        selected: g.choice,
+        selected: reqChoice,
       });
+      if (g !== reqSession || g?.base !== reqBase || g?.first !== reqFirst) return;
       if (!a.certain) {
         reviewFallback();
         error = "Tark is unsure. Compare with the reference.";
@@ -1410,6 +1462,7 @@ function submit() {
         )
         .slice(0, 2)
         .join(" ");
+      g.choice = reqChoice;
       finish(a.reason, a.answer, a.clear, "Sarvam • " + concise);
     } catch (e: any) {
       reviewFallback();
@@ -1435,8 +1488,11 @@ function finish(
         ? [+hit * 30, 0, 0, 0]
         : [+hit * 30, +reason * 35, +answer * 25, +clear * 10];
   const score = parts.reduce((a, b) => a + b, 0);
+  const prevCombo = Number(g.combo) || 0;
+  const prevGD = g.d;
+  const prevPD = p.d;
   const ok = hit && (m === 3 || verdictOnly || (reason && answer));
-  const nextCombo = ok ? (Number(g.combo) || 0) + 1 : 0;
+  const nextCombo = verdictOnly ? prevCombo : ok ? prevCombo + 1 : 0;
   const bonusXp =
     !verdictOnly && ok && nextCombo >= 2
       ? Math.min(40, (nextCombo - 1) * 10)
@@ -1455,6 +1511,9 @@ function finish(
     score,
     bonusXp,
     combo: nextCombo,
+    prevCombo,
+    prevGD,
+    prevPD,
     conf,
     text,
     correct,
@@ -1467,22 +1526,26 @@ function finish(
   g.results.push(x);
   history().push(x);
   g.review = false;
-  const recent = history().slice(-3);
-  g.d = Math.min(
-    2,
-    Math.max(
-      0,
-      g.d +
-        (!x.ok || hs.length >= 2
-          ? -1
-          : recent.every((r) => r.ok && !r.hints)
-            ? 1
-            : 0),
-    ),
-  );
-  if (g.kind === "Practice") p.d = g.d;
+  if (!verdictOnly) {
+    const recent = history().slice(-3);
+    g.d = Math.min(
+      2,
+      Math.max(
+        0,
+        g.d +
+          (!x.ok || hs.length >= 2
+            ? -1
+            : recent.every((r) => r.ok && !r.hints)
+              ? 1
+              : 0),
+      ),
+    );
+    if (g.kind === "Practice") p.d = g.d;
+  }
   g.viewIdx = -1;
   g.extraFor = -1;
+  g.extra = "";
+  g.extraStyle = "";
   save();
   saveSession(true);
   if (userEmail) syncLeaderboardQuiet();
@@ -1504,16 +1567,25 @@ function returnToActiveQuestion() {
   if (!g) return;
   stop();
   g.viewIdx = -1;
+  g.extraFor = -1;
+  g.extra = "";
+  g.extraStyle = "";
   go(g.results.length < g.total ? "game" : "report");
 }
 
 function dispute() {
   const x = g.results.pop();
   p.h = history().filter((r) => r.time !== x.time);
+  if (typeof x?.prevCombo === "number") g.combo = x.prevCombo;
+  if (typeof x?.prevGD === "number") g.d = x.prevGD;
+  if (typeof x?.prevPD === "number" && g.kind === "Practice") p.d = x.prevPD;
   save();
+  if (userEmail) syncLeaderboardQuiet();
   g.review = true;
   g.viewIdx = -1;
   g.extraFor = -1;
+  g.extra = "";
+  g.extraStyle = "";
   g.checks = [false, false, false];
   saveSession(true);
   go("game");
@@ -2259,6 +2331,8 @@ function landing() {
                 className="link-btn"
                 onClick={() => {
                   p.t = sample.topic;
+                  p.subject = sample.topic < 8 ? 0 : sample.topic < 12 ? 1 : 2;
+                  save();
                   start(sample.mode);
                 }}
               >
@@ -3220,8 +3294,12 @@ function friendly(x: any) {
           x.correct
             ? "Good call. Always verify the metric against the data distribution."
             : "Exact catch. Accuracy hides missed rare cases.",
-          "बढ़िया पकड़ा! दुर्लभ मामलों में एक्यूरेसी छूटे हुए केस छिपा देती है।",
-          "Sahi pakda! Rare cases mein accuracy misses ko chhupa deti hai.",
+          x.correct
+            ? "सही फ़ैसला! हमेशा डेटा वितरण के साथ मेट्रिक जाँचें।"
+            : "बढ़िया पकड़ा! दुर्लभ मामलों में एक्यूरेसी छूटे हुए केस छिपा देती है।",
+          x.correct
+            ? "Sahi call! Hamesha data split ke saath metric check karo."
+            : "Sahi pakda! Rare cases mein accuracy misses ko chhupa deti hai.",
         )
       : L(
           "Ask what score a dummy model predicting only the majority class would get.",
@@ -3389,7 +3467,7 @@ function result() {
               )}
               {(q.fix || [q.right]).map((s: string, i: number) => (
                 <div className="nb-comp-row is-ref" key={i}>
-                  <small>
+                  <small data-sw-cue={i === 0 ? "result:ref" : undefined}>
                     <Check /> {L("Reference", "सही संदर्भ", "Reference")}
                   </small>
                   <p>{formula(s)}</p>
@@ -3406,19 +3484,20 @@ function result() {
                 </span>
                 {listen(
                   [
-                    { text: q.right, pauseMs: 380 },
-                    { text: q.why, pauseMs: friendly(x) ? 320 : 0 },
-                    ...(friendly(x) ? [{ text: friendly(x) }] : []),
+                    { text: q.right, pauseMs: friendly(x) ? 380 : 380 },
+                    ...(friendly(x) ? [{ text: friendly(x), pauseMs: 320 }] : []),
+                    { text: q.why },
                   ],
                   "result",
                   !!p.lang,
                   [
                     { key: "ref", text: q.right, cue: true },
+                    ...(friendly(x) ? [{ key: "friendly", text: friendly(x) }] : []),
                     { key: "why", text: q.why },
                   ],
                 )}
               </div>
-              {friendly(x) && <h3>{richMath(friendly(x))}</h3>}
+              {friendly(x) && <h3>{spoken(friendly(x), "result", "friendly")}</h3>}
               <p>{spoken(q.why, "result", "why")}</p>
             </div>
 
@@ -4565,7 +4644,7 @@ function profile() {
                   onSubmit={(e) => {
                     e.preventDefault();
                     const val = byokDraft.trim();
-                    if (val.length < 16 || !/^[\x21-\x7e]+$/.test(val)) {
+                    if (val.length < 16 || val.length > 256 || !/^[\x21-\x7e]+$/.test(val)) {
                       error = "Enter a valid Sarvam API key.";
                       render();
                       return;
@@ -5360,6 +5439,8 @@ function home() {
 
   const launchActive = () => {
     p.t = t;
+    p.subject = t < 8 ? 0 : t < 12 ? 1 : 2;
+    save();
     mode = homeMode;
     if (homeMode === 0) {
       start(0, "Practice", [
@@ -6425,10 +6506,10 @@ function analytics() {
 
   const achievementList = [
     { label: "First review", ok: wins.length >= 1 },
-    { label: "Well calibrated", ok: h.filter((x) => x.ok && x.correct).length >= 3 },
+    { label: "Well calibrated", ok: h.filter((x) => x.m === 3 && x.ok).length >= 3 },
     {
       label: "Pipeline debugger",
-      ok: by.some((x) => [6, 8, 9, 10].includes(x.t) && x.n >= 3 && x.rate >= 90),
+      ok: h.filter((x) => x.m === 1).length >= 3 && mean(h.filter((x) => x.m === 1).map((x) => +x.ok * 100)) >= 80,
     },
     { label: "Error analysis", ok: new Set(wins.map((x) => x.q.kind)).size >= 4 },
     { label: "Clear explanation", ok: a.some((x) => x.score === 100) },
@@ -7007,9 +7088,19 @@ function handleNotesFile(file: File | undefined) {
   if (!file || !live()) return;
   const maxBytes = hosted ? 4194304 : 5242880;
   const maxMb = hosted ? 4 : 5;
+  const okExt = /\.(pdf|png|jpe?g)$/i.test(file.name || "");
+  const okMime = ["application/pdf", "image/png", "image/jpeg", ""].includes(file.type || "");
+  if (!okExt && !okMime) {
+    error = "Upload a PDF, PNG, or JPG file.";
+    render();
+    return;
+  }
+  if (file.size === 0 || file.size > maxBytes) {
+    error = file.size === 0 ? "File is empty." : `Choose a file under ${maxMb} MB.`;
+    render();
+    return;
+  }
   wait("Document AI • Reading pages…", async () => {
-    if (file.size > maxBytes)
-      throw Error(`Choose a file under ${maxMb} MB.`);
     const f = new FormData();
     f.append("file", file);
     const pages = await api("pages", f);
@@ -7087,10 +7178,14 @@ function notes() {
 
   const runExtract = () => {
     if (!page || !live()) return;
-    const payload =
+    const rawLimit = 9500;
+    let payload =
       effectiveScope === "all"
-        ? buildDocumentSample(p.notes, 10500)
-        : cleanOcrText(page.text).slice(0, 10500);
+        ? buildDocumentSample(p.notes, rawLimit)
+        : cleanOcrText(page.text).slice(0, rawLimit);
+    while (payload.length > 500 && JSON.stringify(payload).length > 11800) {
+      payload = payload.slice(0, Math.floor(payload.length * 0.8));
+    }
     if (!payload.trim()) return;
     wait(
       effectiveScope === "all"
@@ -7114,15 +7209,20 @@ function notes() {
 
   const generateForTopic = (topicName: string) => {
     if (!page || !live()) return;
-    const { source, label } = buildTopicSource(topicName, p.notes, page, effectiveScope);
+    const { source: rawSource, label } = buildTopicSource(topicName, p.notes, page, effectiveScope);
+    let source = rawSource;
+    const buildPayload = (src: string) => ({
+      topic: topicName,
+      source: src,
+      level: levels[p.d],
+      grade: p.grade,
+      goal: p.goal,
+    });
+    while (source.length > 400 && JSON.stringify(buildPayload(source)).length > 11800) {
+      source = source.slice(0, Math.floor(source.length * 0.8));
+    }
     wait("Creating question…", async () => {
-      const q = await ai("question", {
-        topic: topicName,
-        source,
-        level: levels[p.d],
-        grade: p.grade,
-        goal: p.goal,
-      });
+      const q = await ai("question", buildPayload(source));
       const savedQ = saveNoteQuestion(q, topicName, label);
       start(0, "My notes", [savedQ]);
     });
@@ -7613,10 +7713,12 @@ function currentSeasonId(nowMs = Date.now()) {
   const dow = ist.getUTCDay();
   const daysSinceMon = (dow + 6) % 7;
   const monStart = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() - daysSinceMon);
-  const jan1 = Date.UTC(ist.getUTCFullYear(), 0, 1);
-  const weekNum = Math.floor((monStart - jan1) / (7 * 86400 * 1000)) + 1;
+  const thuIstMs = monStart + 3 * 86400 * 1000;
+  const thuYear = new Date(thuIstMs).getUTCFullYear();
+  const jan1 = Date.UTC(thuYear, 0, 1);
+  const weekNum = Math.floor((thuIstMs - jan1) / (7 * 86400 * 1000)) + 1;
   return {
-    seasonId: `${ist.getUTCFullYear()}-W${String(Math.max(1, weekNum)).padStart(2, "0")}`,
+    seasonId: `${thuYear}-W${String(Math.max(1, weekNum)).padStart(2, "0")}`,
     weekStartMs: monStart - 5.5 * 3600 * 1000,
   };
 }
@@ -7996,6 +8098,7 @@ function render() {
           <aside
             className="sidebar"
             aria-label="Primary navigation"
+            inert={!!busy}
           >
             <div className="sidebar-top">
               <button
@@ -8053,7 +8156,13 @@ function render() {
                       (active ? " is-active" : "") +
                       (hideSm ? " sb-link-hide-sm" : "")
                     }
-                    onClick={() => go(key)}
+                    onClick={() => {
+                      if (key === "Notebook") {
+                        nbShowNotes = false;
+                        nbSelected = 0;
+                      }
+                      go(key);
+                    }}
                   >
                     <span className="sb-icon-slot" aria-hidden="true">
                       <Icon active={active} />
@@ -8327,10 +8436,12 @@ window.addEventListener("keydown", (e) => {
   }
   const tag = (e.target as HTMLElement | null)?.tagName;
   const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  const recording = rec?.state === "recording";
   if (
     screenName === "game" &&
     g &&
     !g.review &&
+    !busy &&
     !e.metaKey &&
     !e.ctrlKey &&
     !e.altKey &&
@@ -8351,7 +8462,7 @@ window.addEventListener("keydown", (e) => {
       render();
       return;
     }
-    if (k === "h" && g.hint.length < 3 && !g.hintBusy && g.m !== 3) {
+    if (k === "h" && !recording && g.hint.length < 3 && !g.hintBusy && g.m !== 3) {
       e.preventDefault();
       hint();
       return;
@@ -8361,6 +8472,8 @@ window.addEventListener("keydown", (e) => {
     screenName === "game" &&
     g &&
     !g.review &&
+    !busy &&
+    !recording &&
     (e.metaKey || e.ctrlKey) &&
     e.key === "Enter"
   ) {
