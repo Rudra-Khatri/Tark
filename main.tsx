@@ -5405,18 +5405,29 @@ function home() {
                 {g.lessonTitle ? `${g.kind}: ${g.lessonTitle}` : g.kind}
               </strong>
               <div className="resume-progress-row">
-                <span className="resume-track" aria-hidden="true">
-                  <i
-                    style={{
-                      width:
-                        Math.round(
-                          (g.results.length / Math.max(1, g.total)) * 100,
-                        ) + "%",
-                    }}
-                  />
-                </span>
+                {g.total <= 12 ? (
+                  <span className="resume-pips" aria-hidden="true">
+                    {Array.from({ length: g.total }, (_, idx) => (
+                      <i
+                        key={idx}
+                        className={idx < g.results.length ? "is-done" : ""}
+                      />
+                    ))}
+                  </span>
+                ) : (
+                  <span className="resume-track" aria-hidden="true">
+                    <i
+                      style={{
+                        width:
+                          Math.round(
+                            (g.results.length / Math.max(1, g.total)) * 100,
+                          ) + "%",
+                      }}
+                    />
+                  </span>
+                )}
                 <span className="resume-meta">
-                  {g.results.length} of {g.total} answered
+                  {g.results.length} / {g.total}
                 </span>
               </div>
             </div>
@@ -5435,7 +5446,7 @@ function home() {
             </button>
             <button
               type="button"
-              className="pill-pri desk-resume-btn"
+              className="desk-resume-btn"
               onClick={() => {
                 const last = g.results.at(-1);
                 const onResult =
@@ -5445,18 +5456,29 @@ function home() {
                 go(onResult ? "result" : "game");
               }}
             >
-              {L("Resume", "जारी रखें", "Resume")} <ArrowRight />
+              <span>{L("Resume", "जारी रखें", "Resume")}</span>
+              <ArrowRight />
             </button>
           </div>
         </div>
       )}
 
       {ps.current && (
-        <section className="path-home-card" aria-label={L("Path", "क्रम", "Path")}>
-          <div className="path-home-lead">
-            <span className={"path-home-emblem is-t" + activeChapter.track} aria-hidden="true">
-              {Number(activeChapter.code)}
-            </span>
+        <section
+          className={"path-home-card is-t" + activeChapter.track}
+          aria-label={L("Path", "क्रम", "Path")}
+        >
+          <div className="path-home-plate" aria-hidden="true">
+            <svg className="path-plate-arcs" viewBox="0 0 120 120" preserveAspectRatio="xMaxYMax slice">
+              <circle cx="110" cy="112" r="38" />
+              <circle cx="110" cy="112" r="64" />
+              <circle cx="110" cy="112" r="92" />
+              <circle cx="110" cy="112" r="122" />
+            </svg>
+            <span className="path-home-num">{activeChapter.code}</span>
+          </div>
+
+          <div className="path-home-body">
             <div className="path-home-meta">
               <span className="path-home-chapter">{L(...activeChapter.title)}</span>
               <h2 className="path-home-title">{L(...ps.current.lesson.title)}</h2>
@@ -5469,55 +5491,55 @@ function home() {
                 </div>
               )}
             </div>
-          </div>
 
-          <div className="path-step-trail" role="list" aria-label={L("Lessons", "पाठ", "Lessons")}>
-            {chapterSlice.map((st, idx) => (
-              <React.Fragment key={st.lesson.id}>
-                {idx > 0 && (
-                  <span
-                    className={"path-step-line" + (chapterSlice[idx - 1].done ? " is-done" : "")}
-                    aria-hidden="true"
-                  />
-                )}
-                <button
-                  type="button"
-                  role="listitem"
-                  title={L(...st.lesson.title)}
-                  aria-label={`${L(...st.lesson.title)}${st.done ? " (done)" : st.isCurrent ? " (up next)" : ""}`}
-                  className={
-                    "path-step-dot" +
-                    (st.done ? " is-done" : st.isCurrent ? " is-current" : "")
-                  }
-                  onClick={() => startLesson(st.lesson)}
-                >
-                  {st.done ? <Check /> : idx + 1}
-                </button>
-              </React.Fragment>
-            ))}
-          </div>
+            <div className="path-step-trail" role="list" aria-label={L("Lessons", "पाठ", "Lessons")}>
+              {chapterSlice.map((st, idx) => (
+                <React.Fragment key={st.lesson.id}>
+                  {idx > 0 && (
+                    <span
+                      className={"path-step-line" + (chapterSlice[idx - 1].done ? " is-done" : "")}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    role="listitem"
+                    title={L(...st.lesson.title)}
+                    aria-label={`${L(...st.lesson.title)}${st.done ? " (done)" : st.isCurrent ? " (up next)" : ""}`}
+                    className={
+                      "path-step-dot" +
+                      (st.done ? " is-done" : st.isCurrent ? " is-current" : "")
+                    }
+                    onClick={() => startLesson(st.lesson)}
+                  >
+                    {st.done ? <Check /> : idx + 1}
+                  </button>
+                </React.Fragment>
+              ))}
+            </div>
 
-          <div className="path-home-cta">
-            <button
-              type="button"
-              className="pill-pri path-cta-btn"
-              onClick={() => startLesson(ps.current!.lesson)}
-            >
-              <span>
-                {ps.completedCount === 0
-                  ? L("Start", "शुरू करें", "Start")
-                  : L("Continue", "जारी रखें", "Continue")}
-              </span>
-              <ArrowRight />
-            </button>
-            <button
-              type="button"
-              className="path-browse-link"
-              onClick={() => go("Path")}
-            >
-              {L("Curriculum", "पाठ्यक्रम", "Curriculum")}
-              <ChevronRight size={14} />
-            </button>
+            <div className="path-home-cta">
+              <button
+                type="button"
+                className="pill-pri path-cta-btn"
+                onClick={() => startLesson(ps.current!.lesson)}
+              >
+                <span>
+                  {ps.completedCount === 0
+                    ? L("Start", "शुरू करें", "Start")
+                    : L("Continue", "जारी रखें", "Continue")}
+                </span>
+                <ArrowRight />
+              </button>
+              <button
+                type="button"
+                className="path-browse-link"
+                onClick={() => go("Path")}
+              >
+                {L("Curriculum", "पाठ्यक्रम", "Curriculum")}
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
         </section>
       )}
