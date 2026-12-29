@@ -13133,7 +13133,8 @@ html.dark .lb-plinth.is-r1 .lb-rank-num {
 .is-mode-3 .learn-plate-band {
   background: transparent;
   color: var(--ink-2);
-  padding: 16px 26px;
+  min-height: 64px;
+  padding: 0 26px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -13237,7 +13238,10 @@ html.dark .learn-plate-band .ghost-btn.is-speaking {
   border-radius: 14px;
   border: 1px solid transparent;
   background: var(--surface-subtle);
-  padding: 14px 16px;
+  min-height: 50px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
   box-shadow: none;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
 }
@@ -13345,6 +13349,14 @@ html.dark .learn-verdict-card.is-trust.is-active .learn-verdict-icon {
   flex: 1;
 }
 
+.learn-work > .learn-card:first-child > .learn-card-head {
+  min-height: 64px;
+  margin: -22px -26px 4px;
+  padding: 0 26px;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+}
+
 .learn-work > .learn-card + .learn-card {
   border-top: 1px solid var(--line);
   flex: none;
@@ -13414,9 +13426,15 @@ html.dark .learn-verdict-card.is-trust.is-active .learn-verdict-icon {
   padding: 4px;
   border-radius: 999px;
   background: var(--surface-subtle);
+  align-items: center;
 }
 
 .learn-conf-btn {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
   min-height: 38px;
   padding: 0 10px;
   border: 0;
@@ -13424,10 +13442,16 @@ html.dark .learn-verdict-card.is-trust.is-active .learn-verdict-icon {
   background: transparent;
   color: var(--ink-2);
   box-shadow: none;
-  flex-direction: row;
-  justify-content: center;
   gap: 7px;
   font-size: 13px;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.learn-conf-btn .conf-bars {
+  flex: none;
+  align-self: center;
 }
 
 .learn-conf-btn:hover:enabled {
@@ -13495,6 +13519,10 @@ html.dark .learn-submit:hover:enabled {
   .learn-plate-body,
   .learn-work > .learn-card {
     padding: 20px;
+  }
+  .learn-work > .learn-card:first-child > .learn-card-head {
+    margin: -20px -20px 4px;
+    padding: 0 20px;
   }
   .learn-conf-btn {
     font-size: 11.5px;
