@@ -14,123 +14,59 @@ interface TourStep {
 const STEPS: TourStep[] = [
   {
     route: "Home",
-    tag: "HOME · STAGE",
+    tag: "HOME",
     target: '[data-tour="home-stage"]',
-    title: [
-      "Start with one live claim",
-      "एक लाइव दावे से शुरू करें",
-      "Ek live claim se shuru karo",
-    ],
-    body: [
-      "Read the claim, identify the error, and explain your reasoning, or debug a pipeline step.",
-      "दावा पढ़ें, गलती पकड़ें और कारण साबित करें, या टूटी पाइपलाइन सुधारें।",
-      "Claim padho, galti pakdo aur reasoning explain karo, ya pipeline debug karo.",
-    ],
+    title: ["Live claim", "लाइव दावा", "Live claim"],
+    body: ["Judge, explain, or debug.", "जाँचें, समझाएँ या सुधारें।", "Judge, explain ya debug karo."],
   },
   {
     route: "Home",
-    tag: "HOME · MODES",
+    tag: "MODES",
     target: '[data-tour="home-modes"]',
-    title: [
-      "Four ways to train",
-      "अभ्यास के चार तरीके",
-      "Practice ke chaar modes",
-    ],
-    body: [
-      "Critique claims, fix pipeline bugs step by step, teach Tark back, or test your confidence.",
-      "दावा जाँचें, पाइपलाइन सुधारें, तर्क को सिखाएँ या भरोसा परखें।",
-      "Claim check karo, pipeline bugs fix karo, Tark ko sikhao ya confidence test karo.",
-    ],
+    title: ["Four modes", "चार मोड", "Chaar modes"],
+    body: ["Claims, pipelines, dialogue, confidence.", "दावे, पाइपलाइन, संवाद, भरोसा।", "Claims, pipelines, dialogue, confidence."],
   },
   {
     route: "Home",
-    tag: "HOME · SPRINT",
+    tag: "DAILY 5",
     target: '[data-tour="home-daily"]',
-    title: [
-      "Daily 5 quick run",
-      "डेली 5 तेज़ अभ्यास",
-      "Daily 5 quick run",
-    ],
-    body: [
-      "Short on time? Launch five targeted questions from due reviews and weaker topics.",
-      "कम समय है? देय दोहराव और कमज़ोर विषयों से 5 तेज़ सवाल तुरंत चलाएँ।",
-      "Time kam hai? Due reviews aur weak topics se 5 fast questions start karo.",
-    ],
+    title: ["Daily 5", "डेली 5", "Daily 5"],
+    body: ["Five quick targeted reviews.", "पाँच तेज़ अभ्यास।", "Paanch quick reviews."],
   },
   {
     route: "Home",
-    tag: "HOME · TOPICS",
+    tag: "TOPICS",
     target: '[data-tour="home-topics"]',
-    title: [
-      "Switch between topics and history",
-      "विषय और इतिहास बदलें",
-      "Topics aur history switch karo",
-    ],
-    body: [
-      "Jump straight into any of the 16 ML topics below or switch to Recent to revisit your last checks.",
-      "नीचे किसी भी विषय पर क्लिक करें या हाल के सवाल देखने के लिए Recent चुनें।",
-      "Neeche kisi bhi topic par click karo ya Recent tab se last checks dekho.",
-    ],
+    title: ["Topics & history", "विषय और इतिहास", "Topics aur history"],
+    body: ["Pick any topic or Recent.", "कोई विषय या हाल के सवाल।", "Topic ya Recent chuno."],
   },
   {
     route: "Practice",
-    tag: "PRACTICE · STUDIO",
+    tag: "PRACTICE",
     target: '[data-tour="practice-panel"]',
-    title: [
-      "Configure any session",
-      "अपना अभ्यास सेट करें",
-      "Apna session set karo",
-    ],
-    body: [
-      "Pick a mode, track, topic, and Core to Frontier difficulty, or generate a fresh variation.",
-      "मोड, ट्रैक, विषय और कठिनाई चुनें, या नया सवाल तैयार करें।",
-      "Mode, track, topic aur Core se Frontier difficulty chuno, ya fresh variation banao.",
-    ],
+    title: ["Session setup", "सत्र सेटअप", "Session setup"],
+    body: ["Mode, topic, and level.", "मोड, विषय और स्तर।", "Mode, topic aur level."],
   },
   {
     route: "Notebook",
-    tag: "NOTEBOOK · MEMORY",
+    tag: "NOTEBOOK",
     target: '[data-tour="notebook-tabs"]',
-    title: [
-      "Notebook & Memory",
-      "नोटबुक और याददाश्त",
-      "Notebook aur Memory",
-    ],
-    body: [
-      "Missed questions return on Days 1, 3, 7, and 14 with high-confidence misses first. Saved corrections appear in Memory.",
-      "छूटे सवाल 1, 3, 7, 14 दिन बाद लौटते हैं। आपके सिखाए सुधार Memory में रहते हैं।",
-      "Misses Day 1, 3, 7 aur 14 par wapas aate hain. Tumhare fixes Memory mein rehte hain.",
-    ],
+    title: ["Notebook", "नोटबुक", "Notebook"],
+    body: ["Due reviews and saved notes.", "दोहराव और सहेजे सवाल।", "Reviews aur saved notes."],
   },
   {
     route: "Notes",
-    tag: "NOTES · OCR",
+    tag: "NOTES",
     target: '[data-tour="notes-panel"]',
-    title: [
-      "Turn your notes into checks",
-      "अपने नोट्स से सवाल बनाएँ",
-      "Apne notes se checks banao",
-    ],
-    body: [
-      "Upload PDFs, slides, or photos. Sarvam parses them so you can quiz yourself on your own material.",
-      "PDF, स्लाइड या फ़ोटो अपलोड करें। Sarvam उनसे अभ्यास सवाल बना देता है।",
-      "PDF, slides ya photos upload karo. Sarvam unse questions bana deta hai.",
-    ],
+    title: ["Study notes", "नोट्स", "Study notes"],
+    body: ["Quiz yourself from PDFs.", "PDF से सवाल बनाएँ।", "PDF se quiz banao."],
   },
   {
     route: "Progress",
-    tag: "PROGRESS · ANALYTICS",
+    tag: "PROGRESS",
     target: '[data-tour="progress-head"]',
-    title: [
-      "Track real mastery",
-      "अपनी असली प्रगति देखें",
-      "Apni real mastery dekho",
-    ],
-    body: [
-      "Accuracy, explanation scores, and topic progress appear here. Replay this tour anytime from Settings.",
-      "सटीकता, तर्क स्कोर और प्रगति यहाँ दिखते हैं। Settings से यह टूर कभी भी दोबारा चलाएँ।",
-      "Accuracy, explanation aur progress yahan milega. Settings se tour kabhi bhi replay karo.",
-    ],
+    title: ["Progress", "प्रगति", "Progress"],
+    body: ["Accuracy, scores, and mastery.", "सटीकता, स्कोर और प्रगति।", "Accuracy, score aur mastery."],
   },
 ];
 
@@ -341,11 +277,7 @@ export function Tutorial({
           </button>
         </div>
         <p>
-          {[
-            "8 quick stops across the real app, takes about 30 seconds.",
-            "असली ऐप के 8 मुख्य हिस्से, करीब 30 सेकंड।",
-            "Real app ke 8 stops, sirf 30 seconds lagenge.",
-          ][lang]}
+          {["8 stops · ~30s", "8 हिस्से · ~30 सेकंड", "8 stops · ~30s"][lang]}
         </p>
         <div className="tour-invite-actions">
           <button
@@ -409,13 +341,13 @@ export function Tutorial({
           </div>
 
           <div className="hud-actions">
-            <button
-              type="button"
-              className="hud-icon"
-              disabled={stepIdx === 0}
-              aria-label={["Previous step", "पिछला", "Peeche"][lang]}
-              onClick={() => setStepIdx(stepIdx - 1)}
-            >
+          <button
+            type="button"
+            className="hud-icon"
+            disabled={stepIdx === 0}
+            aria-label={["Prev", "पिछला", "Peeche"][lang]}
+            onClick={() => setStepIdx(stepIdx - 1)}
+          >
               <ArrowLeft />
             </button>
             {isLast ? (
@@ -440,7 +372,7 @@ export function Tutorial({
             <button
               type="button"
               className="hud-x"
-              aria-label={["Skip tour", "गाइड छोड़ें", "Tour skip karo"][lang]}
+              aria-label={["Skip", "छोड़ें", "Skip"][lang]}
               onClick={() => finishRef.current(false)}
             >
               <X />

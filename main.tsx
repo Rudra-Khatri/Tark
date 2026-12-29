@@ -123,10 +123,10 @@ const root = createRoot(document.getElementById("root")!);
 const langs = ["English", "हिन्दी", "Hinglish"];
 const modeIcons = [ScanSearch, Layers, GraduationCap, ShieldQuestion];
 const modeSummaries = [
-  "Evaluate whether an ML claim is accurate and explain why.",
-  "Find the first incorrect step in a training or data pipeline.",
-  "Explain a concept in your own words and answer a follow-up question.",
-  "Rate your confidence across five questions to measure calibration.",
+  "Spot flaw, explain why.",
+  "Flag first broken step.",
+  "Explain, answer follow-up.",
+  "Five claims, rated.",
 ];
 
 const THEME_VERSION = 5;
@@ -1529,9 +1529,9 @@ const landingSamples = [
     id: "metrics",
     label: ["Metrics", "मेट्रिक्स", "Metrics"],
     prompt: [
-      "Only 1% of transactions are fraudulent. A model gets 99% accuracy. Is it ready to ship?",
-      "केवल 1% लेनदेन फ्रॉड हैं। एक मॉडल की accuracy 99% है। क्या यह लॉन्च के लिए तैयार है?",
-      "Sirf 1% transactions fraud hain. Ek model ki accuracy 99% hai. Kya yeh ship karne layak hai?",
+      "1% fraud, 99% accuracy. Ship?",
+      "1% फ्रॉड, 99% accuracy। लॉन्च?",
+      "1% fraud, 99% accuracy. Ship?",
     ],
     lines: [
       "y_true = test_labels  # 1% fraud",
@@ -1541,9 +1541,9 @@ const landingSamples = [
     badLine: 3,
     fix: "ship = meets_precision_and_recall_targets(y_true, y_pred)",
     verdict: [
-      "A model that calls every transaction legitimate scores 99% accuracy and misses every fraud. Check recall and precision before shipping.",
-      "हर लेनदेन को सही बताने वाला मॉडल भी 99% accuracy पाता है और हर फ्रॉड छोड़ देता है। लॉन्च से पहले recall और precision जाँचें।",
-      "Har transaction ko legit bolne wala model bhi 99% accuracy dega aur saara fraud miss karega. Ship karne se pehle recall aur precision check karo.",
+      "Predicting legit always scores 99%. Check recall.",
+      "हमेशा सही कहने पर 99%। Recall देखें।",
+      "Hamesha legit par 99%. Recall dekho.",
     ],
     mode: 0,
     topic: 1,
@@ -1552,9 +1552,9 @@ const landingSamples = [
     id: "attention",
     label: ["Attention", "अटेंशन", "Attention"],
     prompt: [
-      "Future tokens are masked, but the attention weights no longer sum to one. Where did the probability go?",
-      "भविष्य के tokens को mask किया गया है, पर attention weights का योग अब 1 नहीं है। Probability कहाँ गई?",
-      "Future tokens mask kiye hain, par attention weights ka sum ab 1 nahi hai. Probability kahan gayi?",
+      "Weights don't sum to 1. Why?",
+      "Weights का योग 1 नहीं। क्यों?",
+      "Weights sum 1 nahi. Kyun?",
     ],
     lines: [
       "scores = (Q @ K.T) / math.sqrt(d_k)",
@@ -1564,9 +1564,9 @@ const landingSamples = [
     badLine: 3,
     fix: "weights = softmax(scores.masked_fill(future, -inf))",
     verdict: [
-      "Masking after softmax discards probability mass. Set future logits to negative infinity first so the remaining weights sum to one.",
-      "Softmax के बाद mask करने से probability घट जाती है। पहले भविष्य के logits को −∞ करें ताकि बाकी weights का योग 1 रहे।",
-      "Softmax ke baad mask karne se probability gayab ho jaati hai. Pehle future logits ko −∞ set karo taaki baaki weights ka sum 1 rahe.",
+      "Mask with −∞ before softmax.",
+      "Softmax से पहले −∞ mask करें।",
+      "Softmax se pehle −∞ mask karo.",
     ],
     mode: 1,
     topic: 8,
@@ -1575,9 +1575,9 @@ const landingSamples = [
     id: "pytorch",
     label: ["PyTorch", "PyTorch", "PyTorch"],
     prompt: [
-      "Each batch should update the model independently. Why are gradients from earlier batches affecting this update?",
-      "हर batch को मॉडल को स्वतंत्र रूप से update करना चाहिए। पिछले batches के gradients इस update पर असर क्यों डाल रहे हैं?",
-      "Har batch ko model independently update karna chahiye. Pichhle batches ke gradients is update ko affect kyun kar rahe hain?",
+      "Prior gradients leak in. Why?",
+      "पुराने gradients क्यों जुड़ रहे हैं?",
+      "Purane gradients kyun jud rahe?",
     ],
     lines: [
       "loss = F.cross_entropy(model(x), y)",
@@ -1587,9 +1587,9 @@ const landingSamples = [
     badLine: 2,
     fix: "optimizer.zero_grad()\nloss.backward()",
     verdict: [
-      "PyTorch adds each new gradient to the previous one. Clear the old gradients before calling backward on this batch.",
-      "PyTorch हर नए gradient को पुराने में जोड़ता जाता है। इस batch पर backward चलाने से पहले पुराने gradients साफ़ करें।",
-      "PyTorch naye gradient ko purane mein add karta hai. Is batch par backward call karne se pehle purane gradients clear karo.",
+      "PyTorch accumulates grads. Zero first.",
+      "Gradients जुड़ते हैं। पहले zero करें।",
+      "Grads add hote hain. Zero karo.",
     ],
     mode: 1,
     topic: 6,
@@ -1598,9 +1598,9 @@ const landingSamples = [
     id: "lora",
     label: ["LoRA", "LoRA", "LoRA"],
     prompt: [
-      "The adapter uses standard LoRA scaling. Why do the model’s predictions change when we merge the weights?",
-      "Adapter में मानक LoRA scaling है। Weights को merge करने पर मॉडल के predictions क्यों बदल जाते हैं?",
-      "Adapter mein standard LoRA scaling hai. Weights merge karte hi model ke predictions kyun badal jaate hain?",
+      "Merged output shifted. Why?",
+      "Merge पर output बदला। क्यों?",
+      "Merge par output badla. Kyun?",
     ],
     lines: [
       "W.requires_grad_(False)  # frozen base",
@@ -1610,9 +1610,9 @@ const landingSamples = [
     badLine: 3,
     fix: "merged = W + (alpha / r) * delta",
     verdict: [
-      "Standard LoRA scales the adapter update by α/r. The merged weights need the same factor to preserve the model’s output.",
-      "मानक LoRA में adapter update को α/r से scale किया जाता है। आउटपुट वैसा ही रखने के लिए merge करते समय वही गुणक लगाएँ।",
-      "Standard LoRA adapter update ko α/r se scale karta hai. Output same rakhne ke liye merge karte waqt bhi wahi factor lagao.",
+      "Missing α/r scale on merge.",
+      "Merge में α/r छूटा।",
+      "Merge mein α/r chhoota.",
     ],
     mode: 0,
     topic: 12,
@@ -1667,9 +1667,9 @@ const modePreviews = [
   {
     name: ["Catch the Glitch", "Catch the Glitch", "Catch the Glitch"],
     summary: [
-      "Decide whether you trust an ML claim and explain why. Your reasoning earns up to 35 of the 100 points.",
-      "तय करें कि ML दावे पर भरोसा है या नहीं और कारण बताएँ। आपके तर्क से 100 में से 35 अंक मिलते हैं।",
-      "Decide karo ML claim par bharosa hai ya nahi aur reason batao. Reasoning ke 100 mein se 35 points milte hain.",
+      "Spot flaw, explain why.",
+      "गलती पकड़ें, कारण बताएँ।",
+      "Flaw pakdo, reason batao.",
     ],
     bars: [
       { label: ["Detection", "पहचान", "Detection"], val: 30, max: 35 },
@@ -1681,35 +1681,35 @@ const modePreviews = [
   {
     name: ["Broken Solution", "गलत चरण", "Step sudharo"],
     summary: [
-      "Step through PyTorch loops, causal attention blocks, DPO setups, and data pipelines. Flag the earliest line that corrupts training or eval.",
-      "PyTorch loops, causal attention, DPO और डेटा पाइपलाइन के चरण जाँचें। सबसे पहले बिगड़ने वाली लाइन पकड़ें।",
-      "PyTorch loops, causal attention, DPO aur data pipelines step-by-step check karo. Pehli galat line pakdo.",
+      "Flag first broken step.",
+      "पहली गलत लाइन।",
+      "Pehli galat line.",
     ],
     steps: [
       {
         code: "01",
         text: [
-          "Load raw CSV (10k rows)",
-          "कच्चा CSV लोड करें (10k पंक्तियाँ)",
-          "Raw CSV load karo (10k rows)",
+          "Load CSV",
+          "CSV लोड करें",
+          "CSV load",
         ],
         bad: false,
       },
       {
         code: "02",
         text: [
-          "Fit StandardScaler on all 10k rows",
-          "सभी 10k पंक्तियों पर StandardScaler फ़िट करें",
-          "Saari 10k rows par StandardScaler fit karo",
+          "Fit scaler on all rows",
+          "सभी rows पर scaler",
+          "All rows par scaler",
         ],
         bad: true,
       },
       {
         code: "03",
         text: [
-          "Split 80% train / 20% test",
-          "80% train / 20% test में बाँटें",
-          "80% train / 20% test split karo",
+          "Split 80/20",
+          "80/20 बाँटें",
+          "80/20 split",
         ],
         bad: false,
       },
@@ -1718,25 +1718,25 @@ const modePreviews = [
   {
     name: ["Teach the AI", "तर्क को सिखाओ", "Tark ko sikhao"],
     summary: [
-      "Explain an ML concept in your own words, answer a follow-up question from Sarvam-105B, and save the correction for future reviews.",
-      "अपने शब्दों में ML अवधारणा समझाएँ, Sarvam-105B के अगले सवाल का जवाब दें और सुधार को आगे के लिए सहेजें।",
-      "Apne words mein ML concept samjhao, Sarvam-105B ke follow-up ka jawab do aur correction save karo.",
+      "Explain, then follow up.",
+      "समझाएँ, फॉलो-अप दें।",
+      "Samjhao, follow-up do.",
     ],
     turns: [
       {
         role: ["You", "आप", "Aap"],
         text: [
-          "GRPO removes the critic network by normalizing rewards across a group of rollouts.",
-          "GRPO कई rollouts के समूह में rewards को normalize करके अलग critic नेटवर्क हटा देता है।",
-          "GRPO rollouts ke ek group mein rewards normalize karke alag critic network hata deta hai.",
+          "GRPO normalizes per group.",
+          "GRPO समूह में normalize करता है।",
+          "GRPO group mein normalize karta.",
         ],
       },
       {
         role: ["Tark", "तर्क", "Tark"],
         text: [
-          "What breaks when every rollout in a group scores identically?",
-          "अगर समूह के सभी rollouts को एक जैसा स्कोर मिले तो क्या टूटता है?",
-          "Agar ek group ke saare rollouts ko identical score mile toh kya break hoga?",
+          "If all rewards tie?",
+          "सब स्कोर समान हों तो?",
+          "Sab rewards same hon?",
         ],
       },
     ],
@@ -1744,14 +1744,14 @@ const modePreviews = [
   {
     name: ["Trust or Doubt", "भरोसा या शक", "Bharosa ya shak"],
     summary: [
-      "Five short claims with confidence ratings to measure how well your certainty matches your accuracy.",
-      "आत्मविश्वास रेटिंग के साथ पाँच छोटे दावे, देखें आपका भरोसा वास्तविक सटीकता से कितना मेल खाता है।",
-      "Confidence rating ke saath paanch short claims, dekho certainty accuracy se kitni match karti hai.",
+      "5 claims, rated.",
+      "5 दावे, भरोसा।",
+      "5 claims, rated.",
     ],
     calib: [
       { label: ["Unsure", "पक्का नहीं", "Unsure"], pct: 48 },
-      { label: ["Fairly sure", "कुछ भरोसा", "Kaafi sure"], pct: 74 },
-      { label: ["Very sure", "पूरा भरोसा", "Bilkul sure"], pct: 92 },
+      { label: ["Fair", "कुछ भरोसा", "Fair"], pct: 74 },
+      { label: ["Sure", "पूरा भरोसा", "Sure"], pct: 92 },
     ],
   },
 ];
@@ -1929,14 +1929,6 @@ function landing() {
               )}
             </h1>
 
-            <p className="hero-poster-lead">
-              {L(
-                "Inspect ML claims, debug broken PyTorch pipelines, and explain what went wrong in English, Hindi, or Hinglish.",
-                "ML दावे जाँचें, टूटी PyTorch पाइपलाइन सुधारें और कारण समझाएँ, English, हिन्दी या Hinglish में।",
-                "ML claims check karo, broken PyTorch pipelines debug karo aur reason explain karo, English, Hindi ya Hinglish mein.",
-              )}
-            </p>
-
             <div className="hero-poster-actions">
               {authBooting ? (
                 ctaPlaceholder("hero")
@@ -1950,8 +1942,8 @@ function landing() {
                   }
                 >
                   {userEmail
-                    ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
-                    : L("Start practicing", "अभ्यास शुरू करें", "Start practicing")}
+                    ? L("Dashboard", "डैशबोर्ड", "Dashboard")
+                    : L("Start", "शुरू करें", "Start")}
                   <ArrowRight />
                 </button>
               )}
@@ -1960,7 +1952,7 @@ function landing() {
                 onClick={() => start(0, "Demo", bank.slice(0, 2))}
               >
                 <Play />
-                {L("Try quick demo", "छोटा डेमो", "Quick demo")}
+                {L("Demo", "डेमो", "Demo")}
               </button>
             </div>
           </div>
@@ -1969,11 +1961,7 @@ function landing() {
             <div className="hero-sculpture-glow" aria-hidden="true" />
             <img
               src="/brand/hero-stack-light.webp"
-              alt={L(
-                "Stacked emerald glass neural layers with one misaligned terracotta layer",
-                "सात काँच की न्यूरल परतें जिनमें एक टेराकोटा परत अलग खिसकी है",
-                "7 emerald glass neural layers jisme ek terracotta layer alag hai",
-              )}
+              alt={L("Tark sculpture", "तर्क मूर्ति", "Tark sculpture")}
               className={"hero-sculpture hero-sculpture-light" + (p.motion ? " is-still" : "")}
               width={714}
               height={736}
@@ -1982,11 +1970,7 @@ function landing() {
             />
             <img
               src="/brand/hero-stack-dark.webp"
-              alt={L(
-                "Stacked emerald glass neural layers with one misaligned terracotta layer",
-                "सात काँच की न्यूरल परतें जिनमें एक टेराकोटा परत अलग खिसकी है",
-                "7 emerald glass neural layers jisme ek terracotta layer alag hai",
-              )}
+              alt={L("Tark sculpture", "तर्क मूर्ति", "Tark sculpture")}
               className={"hero-sculpture hero-sculpture-dark" + (p.motion ? " is-still" : "")}
               width={714}
               height={736}
@@ -1999,13 +1983,13 @@ function landing() {
         <section className="example-section" id="examples" aria-labelledby="example-title">
           <div className="example-intro">
             <h2 id="example-title">
-              {L("Pick the faulty line", "गलत लाइन चुनें", "Galat line chuno")}
+              {L("Faulty line", "गलत लाइन", "Galat line")}
             </h2>
             <p aria-live="polite">{sample.prompt[p.lang]}</p>
             <div
               className="bench-tabs"
               role="group"
-              aria-label={L("Code examples", "कोड उदाहरण", "Code examples")}
+              aria-label={L("Examples", "उदाहरण", "Examples")}
             >
               {landingSamples.map((item, i) => (
                 <button
@@ -2035,7 +2019,7 @@ function landing() {
               data-anim={sample.id}
               key={sample.id}
               role="group"
-              aria-label={L("Choose the faulty line", "गलत लाइन चुनें", "Galat line chuno")}
+              aria-label={L("Faulty line", "गलत लाइन", "Galat line")}
             >
               <span className="bench-scan-beam" aria-hidden="true" />
               <span className="bench-rail-fx" aria-hidden="true" />
@@ -2095,9 +2079,9 @@ function landing() {
               ) : landingPicked > 0 ? (
                 <p key={"m-" + landingPicked}>
                   {L(
-                    `Line ${landingPicked} is fine. Try another line.`,
-                    `लाइन ${landingPicked} सही है। कोई दूसरी लाइन चुनें।`,
-                    `Line ${landingPicked} sahi hai. Dusri line try karo.`,
+                    `Line ${landingPicked} looks fine.`,
+                    `लाइन ${landingPicked} सही है।`,
+                    `Line ${landingPicked} sahi hai.`,
                   )}
                 </p>
               ) : null}
@@ -2113,10 +2097,10 @@ function landing() {
               >
                 {showFix ? (
                   <>
-                    <RotateCcw /> {L("Try again", "फिर कोशिश करें", "Dobara try karo")}
+                    <RotateCcw /> {L("Retry", "फिर कोशिश", "Retry")}
                   </>
                 ) : (
-                  L("Reveal fix", "सही समाधान देखें", "Fix dikhao")
+                  L("Fix", "समाधान", "Fix")
                 )}
               </button>
               <button
@@ -2126,7 +2110,7 @@ function landing() {
                   start(sample.mode);
                 }}
               >
-                {L("Open challenge", "चुनौती खोलें", "Challenge kholo")}{" "}
+                {L("Open", "खोलें", "Open")}{" "}
                 <ArrowRight />
               </button>
             </div>
@@ -2136,22 +2120,18 @@ function landing() {
         <section
           className="band-section"
           id="modes"
-          aria-label={L("Practice modes", "अभ्यास के तरीके", "Practice modes")}
+          aria-label={L("Modes", "मोड", "Modes")}
         >
           <div className="band-head">
             <h2>
-              {L(
-                "Four ways to practice",
-                "अभ्यास के चार तरीके",
-                "Practice ke chaar tarike",
-              )}
+              {L("Modes", "मोड", "Modes")}
             </h2>
           </div>
           <div className="modes-split">
             <div
               className="mode-list"
               role="group"
-              aria-label={L("Practice modes", "अभ्यास के तरीके", "Practice modes")}
+              aria-label={L("Modes", "मोड", "Modes")}
             >
               {modePreviews.map((mp, i) => (
                 <button
@@ -2267,7 +2247,7 @@ function landing() {
               )}
             </h2>
             <button className="link-btn" onClick={() => go("Home")}>
-              {L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")}{" "}
+              {L("Dashboard", "डैशबोर्ड", "Dashboard")}{" "}
               <ArrowRight />
             </button>
           </div>
@@ -2320,23 +2300,15 @@ function landing() {
             (revealedBands.has("retention") ? " is-in" : "")
           }
           data-reveal="retention"
-          aria-label={L("Retention and models", "दोहराव और मॉडल", "Retention aur models")}
+          aria-label={L("Engine", "इंजन", "Engine")}
         >
           <div className="two-col-ledger">
             <div className="ledger-left">
               <h2>
-                {L(
-                  "Spaced review by confidence",
-                  "आत्मविश्वास के आधार पर दोहराव",
-                  "Confidence ke hisab se review",
-                )}
+                {L("Spaced review", "दोहराव", "Spaced review")}
               </h2>
               <p>
-                {L(
-                  "Missed questions return after 1, 3, 7, and 14 days. Questions answered wrong with high confidence move to the front of the queue.",
-                  "छूटे सवाल 1, 3, 7 और 14 दिन बाद लौटते हैं। ज़्यादा भरोसे पर गलत हुए सवाल पहले दिखाए जाते हैं।",
-                  "Misses 1, 3, 7 aur 14 din baad wapas aate hain. High confidence par galat hue questions pehle aate hain.",
-                )}
+                {L("1 · 3 · 7 · 14d", "1 · 3 · 7 · 14 दिन", "1 · 3 · 7 · 14d")}
               </p>
               <figure className="retention-figure" aria-hidden="true">
                 <svg className="retention-svg" viewBox="0 0 380 128" fill="none">
@@ -2366,52 +2338,28 @@ function landing() {
 
             <div className="ledger-right">
               <h2>
-                {L(
-                  "Built with Sarvam AI",
-                  "Sarvam AI के साथ निर्मित",
-                  "Sarvam AI ke saath built",
-                )}
+                {L("Sarvam AI", "Sarvam AI", "Sarvam AI")}
               </h2>
               <p>
-                {L(
-                  "Use the hosted daily quota with no client-side key exposure, or add your own key in Settings.",
-                  "होस्टेड दैनिक कोटा उपयोग करें या Settings में अपनी key जोड़ें। कोई key क्लाइंट पर उजागर नहीं होती।",
-                  "Hosted daily quota use karo ya Settings mein apni key lagao. Client side par koi key expose nahi hoti.",
-                )}
+                {L("Quota · BYOK", "कोटा · BYOK", "Quota · BYOK")}
               </p>
               <div className="engine-ledger">
                 {[
                   {
                     n: "Sarvam-105B",
-                    d: [
-                      "Grading, hints & follow-up questions",
-                      "ग्रेडिंग, संकेत और अगले सवाल",
-                      "Grading, hints aur follow-up questions",
-                    ],
+                    d: ["Grading & hints", "ग्रेडिंग और संकेत", "Grading & hints"],
                   },
                   {
                     n: "Saaras v4",
-                    d: [
-                      "Multilingual speech-to-text",
-                      "बहुभाषी स्पीच-टू-टेक्स्ट",
-                      "Multilingual speech-to-text",
-                    ],
+                    d: ["Speech-to-text", "स्पीच-टू-टेक्स्ट", "Speech-to-text"],
                   },
                   {
                     n: "Bulbul v4",
-                    d: [
-                      "Read-aloud prompts & feedback",
-                      "सवाल और फ़ीडबैक सुनने की सुविधा",
-                      "Read-aloud prompts aur feedback",
-                    ],
+                    d: ["Voice playback", "वॉइस प्लेबैक", "Voice playback"],
                   },
                   {
                     n: "Document AI",
-                    d: [
-                      "PDF & image notes parsing",
-                      "PDF और इमेज नोट्स से पाठ निकालना",
-                      "PDF aur image notes parsing",
-                    ],
+                    d: ["PDF & image OCR", "PDF और इमेज OCR", "PDF & image OCR"],
                   },
                 ].map((e, i) => (
                   <div
@@ -2434,23 +2382,12 @@ function landing() {
             (revealedBands.has("close") ? " is-in" : "")
           }
           data-reveal="close"
-          aria-label={L("Get started", "शुरू करें", "Shuru karo")}
+          aria-label={L("Start", "शुरू", "Start")}
         >
           <div className="close-copy">
             <h2>
-              {L(
-                "Start practicing.",
-                "अभ्यास शुरू करें।",
-                "Practice shuru karo.",
-              )}
+              {L("Start.", "शुरू करें।", "Start.")}
             </h2>
-            <p>
-              {L(
-                "Try two short sample questions or go straight to any of the 16 topics.",
-                "दो छोटे उदाहरण देखें या सीधे 16 में से किसी विषय पर जाएँ।",
-                "Do short examples try karo ya seedha 16 mein se kisi topic par jaao.",
-              )}
-            </p>
             <div className="close-actions">
               {authBooting ? (
                 ctaPlaceholder("close")
@@ -2464,8 +2401,8 @@ function landing() {
                   }
                 >
                   {userEmail
-                    ? L("Open dashboard", "डैशबोर्ड खोलें", "Dashboard kholo")
-                    : L("Start learning", "सीखना शुरू करें", "Shuru karo")}
+                    ? L("Dashboard", "डैशबोर्ड", "Dashboard")
+                    : L("Start", "शुरू करें", "Start")}
                   <ArrowRight />
                 </button>
               )}
@@ -2473,7 +2410,7 @@ function landing() {
                 className="close-sec"
                 onClick={() => start(0, "Demo", bank.slice(0, 2))}
               >
-                {L("Play 60s demo", "60-सेकंड डेमो", "60s demo")}
+                {L("Demo", "डेमो", "Demo")}
               </button>
             </div>
           </div>
@@ -2662,15 +2599,8 @@ function game() {
         <div className="learn-memory-banner">
           <Brain />
           <span>
-            <strong>{L("You taught Tark", "आपने सिखाया", "Tumne sikhaya")}:</strong>{" "}
-            {memory.shown.why}{" "}
-            {kind === "Demo"
-              ? L(
-                  "Applied that baseline check on a 98/2 churn dataset. Now check this next claim.",
-                  "98/2 डेटा पर एक्यूरेसी की जगह रिकॉल जाँचा। अब अगला दावा देखें।",
-                  "98/2 dataset par accuracy ki jagah recall check kiya. Ab agla claim dekho.",
-                )
-              : "Apply that lesson here."}
+            <strong>{L("Saved lesson", "आपका पाठ", "Saved lesson")}:</strong>{" "}
+            {memory.shown.why}
           </span>
         </div>
       )}
@@ -2706,8 +2636,7 @@ function game() {
           <div className="learn-plate-body">
             {(q.page || kind === "AI variation") && (
               <div className="learn-notice">
-                AI-generated wording, verify against{" "}
-                {q.page || "the reference after answering"}.
+                Verify with {q.page || "reference"}.
               </div>
             )}
 
@@ -2723,7 +2652,7 @@ function game() {
                     {step1Done ? "✓" : "1"}
                   </span>
                   <span className="studio-kicker">
-                    {L("Pick the faulty step", "गलत चरण चुनें", "Galat step chuno")}
+                    {L("Faulty step", "गलत चरण", "Galat step")}
                   </span>
                 </div>
                 <div className="learn-steps" role="group" aria-label="Pipeline steps">
@@ -2785,10 +2714,7 @@ function game() {
                     <span className="learn-verdict-icon" aria-hidden="true">
                       <X />
                     </span>
-                    <span>
-                      <strong>{L("Doubt", "गलत", "Galat")}</strong>
-                      <small>{L("Spot a flaw", "गलती है", "Flaw hai")}</small>
-                    </span>
+                    <strong>{L("Doubt", "गलत", "Galat")}</strong>
                     <kbd className="learn-kbd">1</kbd>
                   </button>
                   <button
@@ -2805,10 +2731,7 @@ function game() {
                     <span className="learn-verdict-icon" aria-hidden="true">
                       <Check />
                     </span>
-                    <span>
-                      <strong>{L("Trust", "सही", "Sahi")}</strong>
-                      <small>{L("Reasoning holds", "तर्क सही है", "Logic sahi hai")}</small>
-                    </span>
+                    <strong>{L("Trust", "सही", "Sahi")}</strong>
                     <kbd className="learn-kbd">2</kbd>
                   </button>
                 </div>
@@ -2900,11 +2823,7 @@ function game() {
                     saveSession(false);
                     render();
                   }}
-                  placeholder={L(
-                    "Explain why in English, Hindi, or Hinglish…",
-                    "कारण समझाएँ: हिन्दी, अंग्रेज़ी या Hinglish में…",
-                    "Reason samjhao: English, Hindi ya Hinglish mein…",
-                  )}
+                  placeholder={L("Explain why…", "कारण लिखें…", "Reason likho…")}
                 />
                 <div className="learn-composer-bar">
                   {live() ? (
@@ -2932,8 +2851,8 @@ function game() {
                           <Mic />
                           <span>
                             {g.recorded
-                              ? L("Record again", "फिर बोलें", "Phir bolo")
-                              : L("Speak answer", "बोलें", "Bol kar batao")}
+                              ? L("Re-record", "फिर बोलें", "Phir bolo")
+                              : L("Speak", "बोलें", "Bolo")}
                           </span>
                         </>
                       )}
@@ -3027,14 +2946,14 @@ function game() {
                   {step3Done ? "✓" : trust ? "2" : teaching ? "2" : "3"}
                 </span>
                 <span className="studio-kicker">
-                  {L("How confident are you?", "कितना भरोसा है?", "Kitna confidence hai?")}
+                  {L("Confidence", "भरोसा", "Confidence")}
                 </span>
               </span>
               <div className="learn-conf-row" role="group" aria-label="Confidence">
                 {[
-                  L("Unsure", "पक्का नहीं", "Pata nahi"),
-                  L("Fairly sure", "कुछ भरोसा", "Kaafi sure"),
-                  L("Very sure", "पूरा भरोसा", "Bilkul sure"),
+                  L("Unsure", "पक्का नहीं", "Unsure"),
+                  L("Fair", "कुछ भरोसा", "Fair"),
+                  L("Sure", "पूरा भरोसा", "Sure"),
                 ].map((label, i) => (
                   <button
                     key={label}
@@ -3069,7 +2988,7 @@ function game() {
                 <span>
                   {teaching && !first
                     ? "Ask Tark"
-                    : L("Submit answer", "जवाब भेजें", "Submit karo")}
+                    : L("Submit", "जवाब भेजें", "Submit")}
                 </span>
                 <ArrowRight />
               </button>
@@ -3088,21 +3007,21 @@ function demoExample(q: any, style: string) {
     "हर बार 'सुरक्षित' कहने पर भी स्कोर 96–99% आ सकता है।\n" +
     "इसलिए हमेशा रिकॉल और छूटे हुए केस पहले जाँचें।";
   if (style === "Hindi") return hi;
-  if (p.lang === 1 && style === "Memory trick") return hi;
-  if (p.lang === 2 && style === "Memory trick")
+  if (p.lang === 1 && style === "Mnemonic") return hi;
+  if (p.lang === 2 && style === "Mnemonic")
     return "Rare events mein accuracy jhooth bolti hai.\nPehle recall aur false negatives check karo, phir headline score.";
   if (p.lang) return "";
   return (
     {
-      "Memory trick":
+      Mnemonic:
         "High accuracy hides rare failures.\nAlways ask: what score would a constant majority baseline get?",
       Simpler:
         "If only 1 in 100 emails is spam, a filter that never flags spam is still 99% accurate, and completely useless.",
-      "Real-life example":
+      Example:
         "A smoke alarm that is permanently unplugged is right 99.9% of days because there is rarely a fire, yet fails the one day it matters.",
-      "Visual diagram":
+      Diagram:
         "99 legit + 1 fraud\nPredict 'legit' for all → 99% acc\nFraud caught → 0/1 (0% recall)",
-      "Step by step":
+      Steps:
         "1. Check the class split.\n2. Compute the majority-class baseline.\n3. Read recall and PR-AUC before trusting accuracy.",
     }[style] || ""
   );
@@ -3198,8 +3117,8 @@ function result() {
                   {x.ok
                     ? correct
                       ? L("Well reasoned", "सही तर्क", "Sahi logic")
-                      : L("You taught Tark", "तर्क ने सीख लिया", "Tark seekh gaya")
-                    : L("Revisit this one", "फिर से समझें", "Dobara dekho")}
+                      : L("Strong", "मज़बूत", "Strong")
+                    : L("Revisit", "दोहराएँ", "Revisit")}
                 </h2>
               </div>
             </div>
@@ -3265,7 +3184,7 @@ function result() {
             )}
             {q.page && (
               <div className="learn-notice" style={{ marginTop: 14 }}>
-                Check against {q.page} (AI-generated, verify with your notes).
+                Verify with {q.page}.
               </div>
             )}
             {x.response && (
@@ -3282,7 +3201,7 @@ function result() {
         <aside className="learn-work">
           <div className="learn-card">
             <span className="studio-kicker">
-              {L("Score breakdown", "स्कोर विवरण", "Score breakdown")}
+              {L("Score", "स्कोर", "Score")}
             </span>
             <div className="res-bars">
               {x.parts.map((n: number, i: number) => {
@@ -3311,16 +3230,16 @@ function result() {
           {live() && (
             <div className="learn-card">
               <span className="studio-kicker">
-                {L("Explain differently", "दूसरे तरीके से समझाएँ", "Alag tarah se samjhao")}
+                {L("Other view", "अन्य रूप", "Other view")}
               </span>
               <div className="res-style-grid">
                 {[
                   "Simpler",
-                  "Memory trick",
-                  "Real-life example",
+                  "Mnemonic",
+                  "Example",
                   "Hindi",
-                  "Visual diagram",
-                  "Step by step",
+                  "Diagram",
+                  "Steps",
                 ].map((style) => (
                   <button
                     key={style}
@@ -3364,7 +3283,7 @@ function result() {
                       g.extraStyle === "Hindi" || !!p.lang,
                     )}
                   </div>
-                  <p className={g.extraStyle === "Visual diagram" ? "diagram" : ""}>
+                  <p className={g.extraStyle === "Diagram" ? "diagram" : ""}>
                     {g.extra}
                   </p>
                 </div>
@@ -3376,8 +3295,8 @@ function result() {
             <button type="button" className="pill-pri res-next-btn" onClick={next}>
               <span>
                 {rs.length === g.total
-                  ? L("See report", "रिपोर्ट देखें", "Report dekho")
-                  : L("Next challenge", "अगला सवाल", "Agla question")}
+                  ? L("Report", "रिपोर्ट", "Report")
+                  : L("Next", "अगला", "Next")}
               </span>
               <ArrowRight />
             </button>
@@ -3387,7 +3306,7 @@ function result() {
                 className="desk-ghost-btn res-dispute-btn"
                 onClick={dispute}
               >
-                {L("Challenge evaluation", "फिर से जाँचें", "Dobara check karo")}
+                {L("Dispute", "चुनौती दें", "Dispute")}
               </button>
             )}
           </div>
@@ -3414,13 +3333,12 @@ function report() {
     <div className="studio-wrap studio-reveal" key="session-report">
       <header className="studio-head">
         <div>
-          <span className="desk-eyebrow">{g.kind} complete</span>
           <h1 className="desk-title">
             {g.m === 3
-              ? "Confidence calibration"
+              ? "Confidence report"
               : g.m === 2
                 ? "Teaching report"
-                : "Session report"}
+                : "Report"}
           </h1>
         </div>
       </header>
@@ -3469,7 +3387,7 @@ function report() {
 
         {g.m === 3 && (
           <section className="stats-topics-card">
-            <span className="studio-kicker">Calibration by confidence</span>
+            <span className="studio-kicker">Calibration</span>
             <div className="rep-calib-grid">
               {["Unsure", "Fairly confident", "Very confident"].map((s, i) => {
                 const b = a.filter((x: any) => x.conf === i);
@@ -3489,8 +3407,7 @@ function report() {
         <section className="stats-topics-card">
           <div className="stats-card-head">
             <div>
-              <span className="studio-kicker">Summary</span>
-              <h3>{L("Question breakdown", "प्रश्नों का सारांश", "Question breakdown")}</h3>
+              <h3>{L("Breakdown", "सारांश", "Breakdown")}</h3>
             </div>
           </div>
           <div className="rep-list">
@@ -3643,7 +3560,7 @@ function auth() {
             height={736}
             decoding="async"
           />
-          <p>{L("Check claims. Explain why.", "दावे जाँचें। कारण बताएँ।", "Claims check karo. Reason batao.")}</p>
+          <p>{L("ML reasoning.", "ML तर्क।", "ML reasoning.")}</p>
         </div>
         <div className="auth-left-credit">
           <span>Powered by</span>
@@ -3665,13 +3582,13 @@ function auth() {
             <>
               <h1>
                 {isReg
-                  ? L("Create your account", "अपना अकाउंट बनाएँ", "Account banao")
-                  : L("Welcome back", "फिर से स्वागत है", "Welcome back")}
+                  ? L("Sign up", "साइन अप", "Sign up")
+                  : L("Sign in", "साइन इन", "Sign in")}
               </h1>
               <p className="auth-sub">
                 {isReg
-                  ? L("Already have an account?", "पहले से अकाउंट है?", "Pehle se account hai?")
-                  : L("New to Tark?", "Tark पर नए हैं?", "Tark par naye ho?")}{" "}
+                  ? L("Have an account?", "अकाउंट है?", "Account hai?")
+                  : L("New?", "नए हैं?", "Naye ho?")}{" "}
                 <button
                   className="auth-inline-link"
                   disabled={authBusy || authSuccess}
@@ -3685,15 +3602,14 @@ function auth() {
                   }}
                 >
                   {isReg
-                    ? L("Sign in", "साइन इन करें", "Sign in")
-                    : L("Create account", "अकाउंट बनाएँ", "Account banao")}
+                    ? L("Sign in", "साइन इन", "Sign in")
+                    : L("Sign up", "साइन अप", "Sign up")}
                 </button>
               </p>
 
               {!authConfigured && (
                 <div className="auth-banner">
-                  Accounts are finishing setup on the server. Continue as guest
-                  to use Tark right now.
+                  Continue as guest for now.
                 </div>
               )}
 
@@ -3772,7 +3688,7 @@ function auth() {
                     </div>
 
                     <div className="field-group">
-                      <label htmlFor="tark-confirm">{L("Confirm password", "पासवर्ड दोहराएँ", "Password confirm karo")}</label>
+                      <label htmlFor="tark-confirm">{L("Confirm", "दोहराएँ", "Confirm")}</label>
                       <input
                         id="tark-confirm"
                         type={authShowPw ? "text" : "password"}
@@ -3817,15 +3733,15 @@ function auth() {
                   ) : (
                     <>
                       {isReg
-                        ? L("Create account", "अकाउंट बनाएँ", "Account banao")
-                        : L("Sign in", "साइन इन करें", "Sign in")}
+                        ? L("Sign up", "साइन अप", "Sign up")
+                        : L("Sign in", "साइन इन", "Sign in")}
                       <ArrowRight />
                     </>
                   )}
                 </button>
                 {isReg && (
                   <p className="auth-hint">
-                    {L("We’ll email you a 6-digit verification code.", "हम आपके ईमेल पर 6 अंकों का कोड भेजेंगे।", "Email par 6-digit code aayega.")}
+                    {L("Email code.", "ईमेल कोड।", "Email code.")}
                   </p>
                 )}
               </form>
@@ -4025,109 +3941,51 @@ function profile() {
   const activeTrack = Math.min(2, Math.max(0, p.subject));
   const activeLevel = Math.min(2, Math.max(0, p.grade));
   const goals = [
-    {
-      id: "Core intuition",
-      label: L("Core intuition", "मूल समझ", "Core intuition"),
-      sub: L("Spot hidden assumptions", "छिपी मान्यताएँ पकड़ें", "Chhupi ghaltiyan pakdo"),
-      icon: Compass,
-    },
-    {
-      id: "ML interviews",
-      label: L("ML interviews", "ML इंटरव्यू", "ML interviews"),
-      sub: L("Defend your reasoning", "तर्क मज़बूत रखें", "Reasoning clear rakho"),
-      icon: Target,
-    },
-    {
-      id: "Shipping systems",
-      label: L("Shipping systems", "सिस्टम बिल्डिंग", "Shipping systems"),
-      sub: L("Catch silent prod bugs", "असली बग पकड़ें", "Real prod bugs pakdo"),
-      icon: Cpu,
-    },
+    { id: "Core intuition", label: L("Core intuition", "मूल समझ", "Core intuition"), icon: Compass },
+    { id: "ML interviews", label: L("ML interviews", "ML इंटरव्यू", "ML interviews"), icon: Target },
+    { id: "Shipping systems", label: L("Shipping systems", "सिस्टम बिल्डिंग", "Shipping systems"), icon: Cpu },
   ];
   const activeGoalIdx = Math.max(
     0,
     goals.findIndex((x) => x.id === p.goal),
   );
   const langMeta = [
-    { glyph: "Aa", sub: "Questions & feedback" },
-    { glyph: "अ", sub: "सवाल और फ़ीडबैक" },
-    { glyph: "Hi", sub: "Mixed, simple tone" },
-  ];
-  const levelSubs = [
-    L("Start with plain intuition", "आसान भाषा से शुरुआत", "Simple intuition se start"),
-    L("Debug real training runs", "असली ट्रेनिंग बग सुधारें", "Real training runs debug karo"),
-    L("Jump to harder edge cases", "कठिन सवालों से शुरुआत", "Harder edge cases direct"),
+    { glyph: "Aa" },
+    { glyph: "अ" },
+    { glyph: "Hi" },
   ];
   const trackMeta = [
     {
       kind: "foundations" as const,
-      sub: L(
-        "Splits, metrics, loss, regularization, debugging.",
-        "डेटा स्प्लिट, मेट्रिक्स, लॉस और डिबगिंग।",
-        "Splits, metrics, loss aur debugging.",
-      ),
-      short: L("Splits, metrics, loss", "स्प्लिट, मेट्रिक्स, लॉस", "Splits, metrics, loss"),
       topics: topics.filter((_, i) => subject(i) === subjects[0]).length,
     },
     {
       kind: "llms" as const,
-      sub: L(
-        "Attention, scaling, alignment, and RAG systems.",
-        "अटेंशन, स्केलिंग, अलाइनमेंट और RAG।",
-        "Attention, scaling, alignment aur RAG.",
-      ),
-      short: L("Attention, scaling, RAG", "अटेंशन, स्केलिंग, RAG", "Attention, scaling, RAG"),
       topics: topics.filter((_, i) => subject(i) === subjects[1]).length,
     },
     {
       kind: "frontier" as const,
-      sub: L(
-        "LoRA, multimodal models, agents, and safety.",
-        "LoRA, मल्टीमॉडल, एजेंट और सेफ्टी।",
-        "LoRA, multimodal, agents aur safety.",
-      ),
-      short: L("LoRA, agents, safety", "LoRA, एजेंट, सेफ्टी", "LoRA, agents, safety"),
       topics: topics.filter((_, i) => subject(i) === subjects[2]).length,
     },
   ];
   const chosenTrack = trackMeta[activeTrack];
   const quotaStatusShort = hasByok
-    ? L("Your API key is active in this tab", "इस टैब में आपकी की सक्रिय है", "Is tab mein aapki key active hai")
+    ? L("BYOK", "BYOK", "BYOK")
     : configured && hosted && dailyLimit && (!userEmail || quotaScope === "account")
-      ? L(
-          `Hosted AI ready (${dailyRemaining} of ${dailyLimit} left today)`,
-          `होस्टेड AI तैयार (${dailyRemaining}/${dailyLimit} शेष)`,
-          `Hosted AI ready (${dailyRemaining}/${dailyLimit} bache hain)`,
-        )
+      ? `${dailyRemaining}/${dailyLimit} left`
       : configured && hosted && userEmail && quotaScope !== "account"
-        ? L("Syncing your account daily quota", "अकाउंट कोटा सिंक हो रहा है", "Account quota sync ho raha hai")
+        ? L("Syncing", "सिंक", "Syncing")
         : configured
-          ? L("Hosted Sarvam AI active", "Sarvam AI सक्रिय है", "Sarvam AI active hai")
-          : L("Add a Sarvam key to enable AI", "AI के लिए Sarvam की जोड़ें", "AI ke liye Sarvam key add karo");
+          ? L("Hosted", "होस्टेड", "Hosted")
+          : L("No key", "की नहीं", "No key");
   const prefItems: {
     key: "light" | "motion" | "mute";
     label: string;
-    sub: string;
     on: boolean;
   }[] = [
-    {
-      key: "light",
-      label: L("Light mode", "लाइट मोड", "Light mode"),
-      sub: L("Warm alabaster paper canvas", "हल्का पेपर थीम", "Light paper theme"),
-      on: !!p.light,
-    },
-    {
-      key: "motion",
-      label: L("Reduce motion", "कम एनीमेशन", "Reduce motion"),
-      sub: L("Keep transitions quiet", "एनीमेशन शांत रखें", "Transitions minimal rakho"),
-      on: !!p.motion,
-    },
-    {
-      key: "mute",
-      label: L("Mute Tark", "साउंड बंद", "Mute Tark"),
-      sub: L("Silence clicks and voice playback", "आवाज़ और इफ़ेक्ट बंद रखें", "Clicks aur voice band rakho"),
-      on: !!p.mute,
-    },
+    { key: "light", label: L("Light", "लाइट", "Light"), on: !!p.light },
+    { key: "motion", label: L("Less motion", "कम गति", "Less motion"), on: !!p.motion },
+    { key: "mute", label: L("Mute", "म्यूट", "Mute"), on: !!p.mute },
   ];
   const speeds = [0.75, 1, 1.25, 1.5];
 
@@ -4135,38 +3993,19 @@ function profile() {
     <div className="studio-wrap studio-reveal onboard-wrap" key={setup ? "onboard" : "settings"}>
       <header className="studio-head onboard-head">
         <div>
-          <span className="desk-eyebrow">
-            {setup
-              ? L("First-time setup", "पहली बार सेटअप", "Pehli baar setup")
-              : L("Preferences", "प्राथमिकताएँ", "Preferences")}
-          </span>
           <h1 className="desk-title">
             {setup
-              ? L("Make Tark fit how you learn", "तर्क को अपने अनुसार सेट करें", "Tark ko apne hisab se set karo")
+              ? L("Setup", "सेटअप", "Setup")
               : L("Settings", "सेटिंग्स", "Settings")}
           </h1>
-          <p className="onboard-sub">
-            {setup
-              ? L(
-                  "Takes under 30 seconds. You can change any choice later in Settings.",
-                  "30 सेकंड से भी कम। बाद में सेटिंग्स में कुछ भी बदल सकते हैं।",
-                  "30 second se kam. Baad mein Settings mein kuch bhi badal sakte ho.",
-                )
-              : L(
-                  "Language, starting track, playback, account, and your Sarvam key.",
-                  "भाषा, ट्रैक, प्लेबैक, अकाउंट और आपकी Sarvam की।",
-                  "Language, track, playback, account aur aapki Sarvam key.",
-                )}
-          </p>
         </div>
       </header>
 
       <div className="onboard-grid">
         <div className="onboard-tray">
-          <section className="onboard-card" aria-label={L("Language and level", "भाषा और स्तर", "Language aur level")}>
+          <section className="onboard-card" aria-label={L("Basics", "बुनियादी", "Basics")}>
             <div className="onboard-section">
               <div className="onboard-sec-head">
-                <span className="onboard-step-num" aria-hidden="true">01</span>
                 <span className="studio-kicker">{L("Language", "भाषा", "Language")}</span>
               </div>
               <div className="onboard-lang-grid" role="group" aria-label={L("Language", "भाषा", "Language")}>
@@ -4187,7 +4026,6 @@ function profile() {
                     </span>
                     <span className="onboard-opt-copy">
                       <strong>{name}</strong>
-                      <span>{langMeta[i].sub}</span>
                     </span>
                     {p.lang === i && <Check className="onboard-opt-check" aria-hidden="true" />}
                   </button>
@@ -4199,10 +4037,9 @@ function profile() {
 
             <div className="onboard-section">
               <div className="onboard-sec-head">
-                <span className="onboard-step-num" aria-hidden="true">02</span>
-                <span className="studio-kicker">{L("Experience level", "अनुभव स्तर", "Experience level")}</span>
+                <span className="studio-kicker">{L("Experience", "अनुभव", "Level")}</span>
               </div>
-              <div className="onboard-opt-grid" role="group" aria-label={L("Experience level", "अनुभव स्तर", "Experience level")}>
+              <div className="onboard-opt-grid" role="group" aria-label={L("Level", "स्तर", "Level")}>
                 {learnerLevels.map((name, i) => (
                   <button
                     key={name}
@@ -4222,7 +4059,6 @@ function profile() {
                     </span>
                     <span className="onboard-opt-copy">
                       <strong>{name}</strong>
-                      <span>{levelSubs[i]}</span>
                     </span>
                   </button>
                 ))}
@@ -4230,13 +4066,12 @@ function profile() {
             </div>
           </section>
 
-          <section className="onboard-card" aria-label={L("Focus track and goal", "फोकस ट्रैक और लक्ष्य", "Track aur goal")}>
+          <section className="onboard-card" aria-label={L("Track", "ट्रैक", "Track")}>
             <div className="onboard-section">
               <div className="onboard-sec-head">
-                <span className="onboard-step-num" aria-hidden="true">03</span>
-                <span className="studio-kicker">{L("Focus track", "फोकस ट्रैक", "Focus track")}</span>
+                <span className="studio-kicker">{L("Track", "ट्रैक", "Track")}</span>
               </div>
-              <div className="onboard-opt-grid" role="group" aria-label={L("Focus track", "फोकस ट्रैक", "Focus track")}>
+              <div className="onboard-opt-grid" role="group" aria-label={L("Track", "ट्रैक", "Track")}>
                 {subjects.map((sub, i) => (
                   <button
                     key={sub}
@@ -4254,11 +4089,10 @@ function profile() {
                       <span className="onboard-emblem-wrap" aria-hidden="true">
                         <TrackEmblem track={i} size={17} />
                       </span>
-                      <span className="onboard-topic-count">{trackMeta[i].topics} topics</span>
+                      <span className="onboard-topic-count">{trackMeta[i].topics}</span>
                     </span>
                     <span className="onboard-opt-copy">
                       <strong>{sub}</strong>
-                      <span>{trackMeta[i].short}</span>
                     </span>
                   </button>
                 ))}
@@ -4269,10 +4103,9 @@ function profile() {
 
             <div className="onboard-section">
               <div className="onboard-sec-head">
-                <span className="onboard-step-num" aria-hidden="true">04</span>
-                <span className="studio-kicker">{L("Learning goal", "सीखने का लक्ष्य", "Learning goal")}</span>
+                <span className="studio-kicker">{L("Goal", "लक्ष्य", "Goal")}</span>
               </div>
-              <div className="onboard-opt-grid" role="group" aria-label={L("Learning goal", "सीखने का लक्ष्य", "Learning goal")}>
+              <div className="onboard-opt-grid" role="group" aria-label={L("Goal", "लक्ष्य", "Goal")}>
                 {goals.map((goal, i) => {
                   const Icon = goal.icon;
                   const on = activeGoalIdx === i;
@@ -4294,7 +4127,6 @@ function profile() {
                       </span>
                       <span className="onboard-opt-copy">
                         <strong>{goal.label}</strong>
-                        <span>{goal.sub}</span>
                       </span>
                     </button>
                   );
@@ -4310,7 +4142,6 @@ function profile() {
                 <div className="onboard-pref-row" key={item.key}>
                   <div className="onboard-pref-copy">
                     <strong>{item.label}</strong>
-                    <span>{item.sub}</span>
                   </div>
                   <button
                     type="button"
@@ -4332,10 +4163,9 @@ function profile() {
 
               <div className="onboard-pref-row onboard-speed-row">
                 <div className="onboard-pref-copy">
-                  <strong>{L("Playback speed", "प्लेबैक गति", "Playback speed")}</strong>
-                  <span>{L("Voice narration pace", "आवाज़ पढ़ने की रफ़्तार", "Voice narration speed")}</span>
+                  <strong>{L("Speed", "गति", "Speed")}</strong>
                 </div>
-                <div className="onboard-seg" role="group" aria-label={L("Playback speed", "प्लेबैक गति", "Playback speed")}>
+                <div className="onboard-seg" role="group" aria-label={L("Speed", "गति", "Speed")}>
                   {speeds.map((sp) => (
                     <button
                       key={sp}
@@ -4361,7 +4191,7 @@ function profile() {
               <div className="onboard-util-row">
                 <div className="onboard-pref-copy">
                   <strong>{L("Account", "अकाउंट", "Account")}</strong>
-                  <span>{userEmail || L("Guest session (not signed in)", "गेस्ट सत्र (साइन इन नहीं)", "Guest session (signed in nahi)")}</span>
+                  <span>{userEmail || L("Guest", "गेस्ट", "Guest")}</span>
                 </div>
                 {userEmail ? (
                   <button
@@ -4381,8 +4211,7 @@ function profile() {
               </div>
               <div className="onboard-util-row">
                 <div className="onboard-pref-copy">
-                  <strong>{L("Interactive tour", "गाइड टूर", "Interactive tour")}</strong>
-                  <span>{L("Revisit Tark's workspace and practice loop.", "वर्कस्पेस और अभ्यास लूप फिर से देखें।", "Workspace aur practice loop phir se dekho.")}</span>
+                  <strong>{L("Tour", "टूर", "Tour")}</strong>
                 </div>
                 <button
                   type="button"
@@ -4391,7 +4220,7 @@ function profile() {
                     render();
                   }}
                 >
-                  <Play /> {L("Replay tour", "टूर दोहराएँ", "Replay tour")}
+                  <Play /> {L("Replay", "दोहराएँ", "Replay")}
                 </button>
               </div>
             </section>
@@ -4412,12 +4241,12 @@ function profile() {
                 <KeyRound />
               </span>
               <span className="onboard-pref-copy">
-                <strong>{L("Sarvam API key", "Sarvam API की", "Sarvam API key")}</strong>
+                <strong>{L("API key", "API की", "API key")}</strong>
                 <span>{quotaStatusShort}</span>
               </span>
               {!(hasByok || !live()) && (
                 <span className="onboard-byok-action">
-                  <span>{byokOpen ? L("Hide", "छुपाएँ", "Hide") : L("Use own key", "अपनी की लगाएँ", "Own key")}</span>
+                  <span>{byokOpen ? L("Hide", "छुपाएँ", "Hide") : L("BYOK", "BYOK", "BYOK")}</span>
                   <ChevronDown aria-hidden="true" />
                 </span>
               )}
@@ -4427,14 +4256,14 @@ function profile() {
               <div className="onboard-byok-body">
                 <p className="onboard-byok-desc">
                   {hasByok
-                    ? "Active in this browser tab. Requests use your key and bypass the shared daily limit."
+                    ? "Active in this tab."
                     : configured && hosted && dailyLimit && (!userEmail || quotaScope === "account")
-                      ? `Using hosted Tark AI (${dailyRemaining} of ${dailyLimit} units left today for this ${quotaScope === "account" ? "account" : "guest session"}, resets 00:00 IST).${quotaScope === "guest" ? " Sign in for a higher daily limit or paste your own key for unlimited runs." : " Paste your own key for unlimited runs."}`
+                      ? `${dailyRemaining}/${dailyLimit} left today (00:00 IST reset).`
                       : configured && hosted && userEmail && quotaScope !== "account"
-                        ? "Signed in, syncing your account daily quota. Paste your own key for unlimited runs."
+                        ? "Syncing account quota."
                         : configured
-                          ? "Using server SARVAM_API_KEY. Paste a key here to override for this tab."
-                          : "No server key configured. Paste your own Sarvam API key to enable live AI."}
+                          ? "Override server key for this tab."
+                          : "Add a Sarvam key to enable AI."}
                 </p>
                 <form
                   className="byok-row onboard-byok-form"
@@ -4464,7 +4293,7 @@ function profile() {
                     }}
                   />
                   <button type="submit" className="primary">
-                    {L("Save key", "सेव करें", "Save key")}
+                    {L("Save", "सेव", "Save")}
                   </button>
                   {hasByok && (
                     <button
@@ -4480,7 +4309,7 @@ function profile() {
                   )}
                 </form>
                 <span className="byok-note">
-                  Stored only in sessionStorage for this browser tab. Never saved on our server.
+                  Tab-only (sessionStorage). Never saved on our server.
                 </span>
               </div>
             )}
@@ -4489,7 +4318,7 @@ function profile() {
 
         <aside
           className={"onboard-poster is-track-" + activeTrack}
-          aria-label={L("Your setup summary", "आपका सेटअप सारांश", "Setup summary")}
+          aria-label={L("Summary", "सारांश", "Summary")}
         >
           <div className="onboard-poster-stage" aria-hidden="true">
             <StudioPosterArt key={chosenTrack.kind} kind={chosenTrack.kind} />
@@ -4507,7 +4336,6 @@ function profile() {
             </div>
 
             <h2 className="onboard-poster-title">{subjects[activeTrack]}</h2>
-            <p className="onboard-poster-desc">{chosenTrack.sub}</p>
 
             <dl className="onboard-ledger">
               <div>
@@ -4540,8 +4368,8 @@ function profile() {
               >
                 <span>
                   {setup
-                    ? L("Start practicing", "अभ्यास शुरू करें", "Practice shuru karo")
-                    : L("Save & continue", "सेव करें और आगे बढ़ें", "Save & continue")}
+                    ? L("Start", "शुरू करें", "Start")
+                    : L("Save", "सेव करें", "Save")}
                 </span>
                 <ArrowRight />
               </button>
@@ -4555,17 +4383,13 @@ function profile() {
                     start(0, "Diagnostic", [choose(p.t, 0)]);
                   }}
                 >
-                  {L("Try quick diagnostic", "डायग्नोस्टिक आज़माएँ", "Quick diagnostic try karo")}
+                  {L("Diagnostic", "डायग्नोस्टिक", "Diagnostic")}
                 </button>
               )}
             </div>
 
             <p className="onboard-ai-note">
-              {live()
-                ? hasByok
-                  ? L("Powered by your Sarvam key", "आपकी Sarvam की सक्रिय", "Aapki Sarvam key active")
-                  : L("Powered by Sarvam AI", "Sarvam AI द्वारा संचालित", "Powered by Sarvam AI")
-                : L("Add a Sarvam key to enable live AI", "लाइव AI के लिए Sarvam की जोड़ें", "Live AI ke liye Sarvam key add karo")}
+              {live() ? "Sarvam AI" : L("Add key", "की जोड़ें", "Key add karo")}
             </p>
           </div>
         </aside>
@@ -4607,11 +4431,8 @@ function picker() {
     <div className="studio-wrap studio-reveal" key="practice-studio">
       <header className="studio-head">
         <div>
-          <span className="desk-eyebrow">
-            {L("Practice studio", "अभ्यास स्टूडियो", "Practice studio")}
-          </span>
           <h1 className="desk-title">
-            {L("Configure session", "सत्र सेटअप", "Session setup")}
+            {L("Practice", "अभ्यास", "Practice")}
           </h1>
         </div>
       </header>
@@ -4651,16 +4472,12 @@ function picker() {
                 <div className="studio-pipe-panel">
                   <div className="studio-section-head">
                     <span className="studio-kicker">
-                      {L("Included scenarios", "शामिल परिदृश्य", "Included scenarios")}
+                      {L("Scenarios", "परिदृश्य", "Scenarios")}
                     </span>
                     <span className="studio-count-chip">{pipelineCount}</span>
                   </div>
                   <p className="studio-pipe-desc">
-                    {L(
-                      "Real broken training and inference pipelines. Identify the first faulty step and explain why it breaks.",
-                      "असली टूटी हुई ट्रेनिंग और डेटा पाइपलाइन। पहला गलत चरण पहचानें और कारण बताएँ।",
-                      "Real broken training aur inference pipelines. Pehla galat step pakdo aur reason batao.",
-                    )}
+                    {L("First broken step.", "पहला गलत चरण।", "Pehla galat step.")}
                   </p>
                   <div className="studio-tag-cloud">
                     {pipeTags.map((tag) => (
@@ -4731,17 +4548,11 @@ function picker() {
 
             <div className="studio-diff-bar">
               <span className="studio-kicker">
-                {mode === 3
-                  ? L("Difficulty", "कठिनाई", "Difficulty")
-                  : L("Starting difficulty", "शुरुआती स्तर", "Starting level")}
+                {L("Level", "स्तर", "Level")}
               </span>
               {mode === 3 ? (
                 <span className="studio-mixed-note">
-                  {L(
-                    "Mixed across Core, Applied, and Frontier",
-                    "Core, Applied और Frontier का मिश्रण",
-                    "Core, Applied aur Frontier ka mix",
-                  )}
+                  {L("Mixed", "मिश्रित", "Mixed")}
                 </span>
               ) : (
                 <div className="studio-diff-seg">
@@ -4770,7 +4581,7 @@ function picker() {
 
         <aside
           className={"studio-poster " + posterTone}
-          aria-label={L("Session preview", "सत्र पूर्वावलोकन", "Session preview")}
+          aria-label={L("Preview", "पूर्वावलोकन", "Preview")}
         >
           <div className={"studio-poster-stage is-kind-" + posterKind} aria-hidden="true">
             <StudioPosterArt key={posterKind} kind={posterKind} />
@@ -4805,7 +4616,7 @@ function picker() {
                   start();
                 }}
               >
-                <span>{L("Start session", "शुरू करें", "Shuru karo")}</span>
+                <span>{L("Start", "शुरू", "Start")}</span>
                 <ArrowRight />
               </button>
               <button
@@ -4819,7 +4630,7 @@ function picker() {
                 onClick={generate}
               >
                 <Zap />
-                <span>{L("Generate AI variation", "AI नया प्रश्न बनाएँ", "AI variation banao")}</span>
+                <span>{L("New AI", "नया AI", "New AI")}</span>
               </button>
             </div>
           </div>
@@ -4837,16 +4648,16 @@ const dashboardLayout = () =>
 function DashboardPicker() {
   const options = [
     ["compact", L("Compact", "संक्षिप्त", "Compact"),
-      L("Tighter spacing to fit more topics in view.", "कम स्पेस, ज़्यादा विषय एक साथ।", "Kam space, zyada topics ek saath.")],
+      L("Dense.", "कम स्पेस।", "Kam space.")],
     ["classic", L("Classic", "क्लासिक", "Classic"),
-      L("Balanced layout with challenge and progress side by side.", "संतुलित लेआउट जिसमें सवाल और प्रगति साथ दिखते हैं।", "Balanced layout jisme challenge aur progress saath dikhte hain.")],
+      L("Balanced.", "संतुलित।", "Balanced.")],
     ["focus", L("Focus", "फ़ोकस", "Focus"),
-      L("Wider question stage with progress tucked underneath.", "बड़ा सवाल और प्रगति नीचे खुलने वाला विकल्प।", "Bada question stage, progress neeche open kar sakte ho.")],
+      L("Wide.", "बड़ा।", "Wide.")],
   ];
   const current = dashboardLayout();
   return (
     <fieldset className="layout-picker">
-      <legend>{L("Dashboard layout", "डैशबोर्ड लेआउट", "Dashboard layout")}</legend>
+      <legend>{L("Layout", "लेआउट", "Layout")}</legend>
       <div className="layout-choices">
         {options.map(([id, name]) => (
           <label key={id}>
@@ -4878,7 +4689,7 @@ function DashboardProgress({ children }: React.PropsWithChildren) {
   return (
     <details className="focus-progress">
       <summary>
-        {L("Progress summary", "प्रगति सारांश", "Progress summary")}
+        {L("Progress", "प्रगति", "Progress")}
         <ChevronDown size={16} aria-hidden="true" />
       </summary>
       {children}
@@ -5001,11 +4812,8 @@ function pathView() {
     <div className="studio-wrap studio-reveal atlas-wrap" key="path-view">
       <header className="studio-head atlas-head">
         <div>
-          <span className="desk-eyebrow">
-            {L("Guided curriculum", "क्रमबद्ध पाठ्यक्रम", "Guided curriculum")}
-          </span>
           <h1 className="desk-title">
-            {L("Learning path", "सीखने का क्रम", "Learning path")}
+            {L("Path", "क्रम", "Path")}
           </h1>
         </div>
         <div className="atlas-dial-pill" aria-label={`${ps.completedCount} of ${ps.totalLessons} lessons done`}>
@@ -5025,14 +4833,12 @@ function pathView() {
           </svg>
           <div>
             <strong>
-              {ps.completedCount === 0
-                ? L("Begin at Chapter 1", "अध्याय 1 से शुरू", "Chapter 1 se shuru")
-                : `${ps.completedCount} of ${ps.totalLessons} done`}
+              {ps.completedCount} / {ps.totalLessons}
             </strong>
             <span>
               {ps.totalXp > 0
-                ? `${ps.totalXp} XP · ${L(...ps.xp.current.name)}`
-                : L("Intuition before math", "गणित से पहले समझ", "Math se pehle samajh")}
+                ? `${ps.totalXp} XP`
+                : L("Ch 1–7", "अध्याय 1–7", "Ch 1–7")}
             </span>
           </div>
         </div>
@@ -5041,28 +4847,20 @@ function pathView() {
       <section className="atlas-hero">
         <div className="atlas-hero-left">
           <span className="atlas-hero-kicker">
-            {L(
-              `Chapter ${Number(activeChapter.code)} of ${curriculum.length}`,
-              `अध्याय ${Number(activeChapter.code)} / ${curriculum.length}`,
-              `Chapter ${Number(activeChapter.code)} of ${curriculum.length}`,
-            )}
+            {L(`Ch ${Number(activeChapter.code)}`, `अध्याय ${Number(activeChapter.code)}`, `Ch ${Number(activeChapter.code)}`)}
           </span>
           <h2>
             {ps.current
               ? L(...ps.current.lesson.title)
-              : L("Every chapter complete", "सभी अध्याय पूर्ण", "Sab complete")}
+              : L("Complete", "पूर्ण", "Complete")}
           </h2>
-          <p>
-            {ps.completedCount === 0
-              ? L(
-                  "Seven progressive chapters taking you from everyday ML intuition to real systems engineering.",
-                  "सात क्रमबद्ध अध्याय जो आसान समझ से वास्तविक सिस्टम इंजीनियरिंग तक ले जाते हैं।",
-                  "Saat ordered chapters: simple intuition se real systems engineering tak.",
-                )
-              : ps.xp.next
-                ? `${L(...ps.xp.current.name)} · ${ps.xp.toNext} XP to ${L(...ps.xp.next.name)}`
+          {ps.completedCount > 0 && (
+            <p>
+              {ps.xp.next
+                ? `${L(...ps.xp.current.name)} · ${ps.xp.toNext} XP left`
                 : L(...ps.xp.current.name)}
-          </p>
+            </p>
+          )}
           <div className="atlas-hero-actions">
             {ps.current && (
               <button
@@ -5072,7 +4870,7 @@ function pathView() {
               >
                 <span>
                   {ps.completedCount === 0
-                    ? L("Start lesson", "पाठ शुरू करें", "Start lesson")
+                    ? L("Start", "शुरू करें", "Start")
                     : L("Continue", "जारी रखें", "Continue")}
                 </span>
                 <ArrowRight />
@@ -5094,7 +4892,7 @@ function pathView() {
         <AtlasElevationMap nodes={elevNodes} onJump={jumpToChapter} />
       </section>
 
-      <nav className="atlas-jump-rail" aria-label={L("Jump to chapter", "अध्याय चुनें", "Chapter chuno")}>
+      <nav className="atlas-jump-rail" aria-label={L("Chapters", "अध्याय", "Chapters")}>
         {curriculum.map((ch) => {
           const isNow = activeChapter.id === ch.id;
           const chDone = ch.lessons.filter((l) => byId.get(l.id)?.done).length;
@@ -5143,7 +4941,6 @@ function pathView() {
                 </div>
                 <div className="atlas-poster-copy">
                   <h3>{L(...ch.title)}</h3>
-                  <p>{L(...ch.desc)}</p>
                 </div>
               </aside>
 
@@ -5163,8 +4960,8 @@ function pathView() {
                     ? L("Done", "पूर्ण", "Done")
                     : st.isCurrent
                       ? ps.completedCount === 0
-                        ? L("Start here", "यहाँ से शुरू", "Start here")
-                        : L("Up next", "अगला", "Up next")
+                        ? L("Start", "शुरू", "Start")
+                        : L("Next", "अगला", "Next")
                       : isPipe
                         ? "Pipeline"
                         : "";
@@ -5204,7 +5001,6 @@ function pathView() {
                             <span className="atlas-stop-tag">{tagText}</span>
                           )}
                         </div>
-                        <p>{L(...lesson.sub)}</p>
                         <div className="atlas-stop-foot">
                           <span>
                             {st.total}{" "}
@@ -5283,23 +5079,21 @@ function home() {
   };
 
   const launchLabel = [
-    L("Review claim", "दावा जाँचें", "Claim check karo"),
-    L("Debug pipeline", "पाइपलाइन सुधारें", "Pipeline debug karo"),
-    L("Explain concept", "अवधारणा समझाएँ", "Concept samjhao"),
-    L("Start 5-claim check", "5-दावा जाँच शुरू करें", "5-claim check shuru karo"),
+    L("Review", "जाँचें", "Review"),
+    L("Debug", "सुधारें", "Debug"),
+    L("Explain", "समझाएँ", "Explain"),
+    L("Start", "शुरू", "Start"),
   ][homeMode];
 
   return (
     <div key="home-ready" data-layout={dashboardLayout()} className="desk-wrap home-reveal">
       <header className="desk-head">
         <div className="desk-head-copy">
-          <span className="desk-eyebrow">
-            {h.length === 0
-              ? L("First session · ML reasoning", "पहला सत्र · ML तर्क", "Pehla session · ML reasoning")
-              : `${greetingName()} · ${levels[p.d]} · ${streak}d streak`}
-          </span>
+          {streak > 0 && (
+            <span className="desk-eyebrow">{streak}d streak</span>
+          )}
           <h1 className="desk-title">
-            {L("Review desk", "अभ्यास डेस्क", "Review desk")}
+            {L("Home", "होम", "Home")}
           </h1>
         </div>
         <div className="desk-head-actions">
@@ -5384,7 +5178,7 @@ function home() {
       )}
 
       {ps.current && (
-        <section className="path-home-card" aria-label={L("Guided learning path", "क्रमबद्ध पाठ्यक्रम", "Guided learning path")}>
+        <section className="path-home-card" aria-label={L("Path", "क्रम", "Path")}>
           <div className="path-home-lead">
             <span className={"path-home-emblem is-t" + activeChapter.track} aria-hidden="true">
               {Number(activeChapter.code)}
@@ -5392,15 +5186,6 @@ function home() {
             <div className="path-home-meta">
               <span className="path-home-chapter">{L(...activeChapter.title)}</span>
               <h2 className="path-home-title">{L(...ps.current.lesson.title)}</h2>
-              <p className="path-home-sub">
-                {ps.completedCount === 0
-                  ? L(
-                      "Three quick intuition checks, no math required.",
-                      "तीन आसान सवाल, बिना गणित की शुरुआत।",
-                      "Teen simple intuition checks, bina math ke.",
-                    )
-                  : L(...ps.current.lesson.sub)}
-              </p>
               {ps.todayXp > 0 && (
                 <div className="path-home-xp">
                   <div className="path-xp-track">
@@ -5412,7 +5197,7 @@ function home() {
             </div>
           </div>
 
-          <div className="path-step-trail" role="list" aria-label={L("Lessons in this chapter", "इस अध्याय के पाठ", "Chapter lessons")}>
+          <div className="path-step-trail" role="list" aria-label={L("Lessons", "पाठ", "Lessons")}>
             {chapterSlice.map((st, idx) => (
               <React.Fragment key={st.lesson.id}>
                 {idx > 0 && (
@@ -5446,7 +5231,7 @@ function home() {
             >
               <span>
                 {ps.completedCount === 0
-                  ? L("Start lesson", "शुरू करें", "Start lesson")
+                  ? L("Start", "शुरू करें", "Start")
                   : L("Continue", "जारी रखें", "Continue")}
               </span>
               <ArrowRight />
@@ -5467,7 +5252,7 @@ function home() {
         <section
           className={"desk-specimen is-mode-" + homeMode}
           data-tour="home-stage"
-          aria-label={L("Active challenge preview", "सक्रिय चुनौती पूर्वावलोकन", "Active challenge preview")}
+          aria-label={L("Challenge", "चुनौती", "Challenge")}
         >
           <div className="desk-modes" role="tablist" aria-label="Practice mode" data-tour="home-modes">
             {modes.map((_, i) => (
@@ -5514,28 +5299,14 @@ function home() {
               ) : homeMode === 2 ? (
                 <div className="desk-specimen-body">
                   <p className="desk-specimen-ask">{pickedQ.ask}</p>
-                  <p className="desk-specimen-note">
-                    {L(
-                      "Explain this concept in your own words, then defend your reasoning under a follow-up question.",
-                      "इसे अपने शब्दों में समझाएँ, फिर एक फॉलो-अप सवाल का जवाब दें।",
-                      "Apne words mein samjhao, phir ek follow-up question answer karo.",
-                    )}
-                  </p>
                 </div>
               ) : homeMode === 3 ? (
                 <div className="desk-specimen-body">
                   <p className="desk-specimen-ask">
                     {L(
-                      "Five claims. Rate your confidence before seeing each verdict.",
-                      "पाँच दावे। हर जवाब से पहले अपना आत्मविश्वास चुनें।",
-                      "Paanch claims. Har verdict se pehle apna confidence rate karo.",
-                    )}
-                  </p>
-                  <p className="desk-specimen-note">
-                    {L(
-                      "Measures how well your certainty matches your actual accuracy across topics.",
-                      "मापता है कि आपका भरोसा आपकी वास्तविक सटीकता से कितना मेल खाता है।",
-                      "Track karta hai ki tumhara confidence actual accuracy se kitna match karta hai.",
+                      "5 claims · confidence",
+                      "5 दावे · भरोसा",
+                      "5 claims · confidence",
                     )}
                   </p>
                 </div>
@@ -5565,7 +5336,7 @@ function home() {
                       }}
                     >
                       <RotateCcw />
-                      <span>{L("Next sample", "अगला उदाहरण", "Next sample")}</span>
+                      <span>{L("Next", "अगला", "Next")}</span>
                     </button>
                   )}
                   <button
@@ -5585,7 +5356,7 @@ function home() {
         </section>
 
         <DashboardProgress>
-          <aside className="desk-snapshot" aria-label={L("Progress summary", "प्रगति सारांश", "Progress summary")}>
+          <aside className="desk-snapshot" aria-label={L("Summary", "सारांश", "Summary")}>
             {h.length === 0 ? (
               <>
                 <div className="desk-snap-stage is-empty">
@@ -5603,13 +5374,9 @@ function home() {
                   />
                 </div>
                 <div className="desk-empty-snap">
-                  <h3>{L("Calibration awaits", "कैलिब्रेशन शुरू करें", "Start calibrating")}</h3>
+                  <h3>{L("Empty", "खाली", "Empty")}</h3>
                   <p>
-                    {L(
-                      "Complete one review to track accuracy, streaks, and topic mastery.",
-                      "सटीकता और प्रगति देखने के लिए एक अभ्यास पूरा करें।",
-                      "Accuracy aur mastery track karne ke liye ek review poora karo.",
-                    )}
+                    {L("Complete one review.", "एक अभ्यास करें।", "Ek review karo.")}
                   </p>
                   <button
                     type="button"
@@ -5619,7 +5386,7 @@ function home() {
                       render();
                     }}
                   >
-                    {L("Take 30s tour", "30-सेकंड टूर", "30s tour")} <ArrowRight />
+                    {L("Tour", "टूर", "Tour")} <ArrowRight />
                   </button>
                 </div>
               </>
@@ -5648,7 +5415,7 @@ function home() {
                         {master}
                         <small>/{topics.length}</small>
                       </strong>
-                      <span>{L("Topics mastered", "मास्टर विषय", "Topics mastered")}</span>
+                      <span>{L("Mastered", "मास्टर", "Mastered")}</span>
                     </div>
                   </div>
                 </div>
@@ -5664,7 +5431,7 @@ function home() {
                       <dd>{h.length}</dd>
                     </div>
                     <div>
-                      <dt>{L("Due review", "देय दोहराव", "Due review")}</dt>
+                      <dt>{L("Due", "देय", "Due")}</dt>
                       <dd>
                         {due.length > 0 ? (
                           <button
@@ -5880,39 +5647,13 @@ function notebook() {
     <div className="studio-wrap studio-reveal" key={showSavedNotes ? "notes-saved-view" : mem ? "memory-view" : "notebook-view"}>
       <header className="studio-head">
         <div>
-          <span className="desk-eyebrow">
-            {showSavedNotes
-              ? L("Study materials", "अध्ययन सामग्री", "Study materials")
-              : mem
-                ? L("Saved lessons", "सहेजे गए पाठ", "Saved lessons")
-                : L("Spaced repetition", "नियमित दोहराव", "Spaced review")}
-          </span>
           <h1 className="desk-title">
             {showSavedNotes
-              ? L("Saved note checks", "नोट्स से सहेजे सवाल", "Saved note checks")
+              ? L("From notes", "नोट्स से", "From notes")
               : mem
-                ? L("Saved corrections", "सहेजे गए सुधार", "Saved corrections")
-                : L("Mistake notebook", "गलतियों की नोटबुक", "Mistake notebook")}
+                ? L("Memory", "मेमोरी", "Memory")
+                : L("Notebook", "नोटबुक", "Notebook")}
           </h1>
-          <p className="studio-sub">
-            {showSavedNotes
-              ? L(
-                  "Questions generated from your PDFs and notes stay here even after you clear a file.",
-                  "आपकी PDF और नोट्स से बने सवाल फ़ाइल हटाने के बाद भी यहाँ सहेजे रहते हैं।",
-                  "PDF aur notes se bane questions file delete karne ke baad bhi yahan saved rehte hain.",
-                )
-              : mem
-                ? L(
-                    "Corrections you explained well appear on related questions later.",
-                    "अच्छे से समझाए गए सुधार आगे जुड़े सवालों में दिखेंगे।",
-                    "Achhe se samjhaye gaye corrections aage related questions mein aayenge.",
-                  )
-                : L(
-                    "Missed questions return on Days 1, 3, 7, and 14.",
-                    "छूटे सवाल दिन 1, 3, 7 और 14 पर लौटते हैं।",
-                    "Missed questions Day 1, 3, 7 aur 14 par lautte hain.",
-                  )}
-          </p>
         </div>
       </header>
 
@@ -5962,41 +5703,29 @@ function notebook() {
           <div className="studio-empty-copy">
             <h3>
               {showSavedNotes
-                ? L("No saved note checks yet", "नोट्स से कोई सवाल नहीं है", "Abhi koi saved note check nahi")
+                ? L("Empty", "खाली", "Empty")
                 : mem
-                  ? L("No saved corrections yet", "अभी कोई सुधार सहेजा नहीं", "Abhi koi correction saved nahi")
-                  : L("Your mistake log is clear", "कोई गलती बाकी नहीं", "Mistake log clear hai")}
+                  ? L("Empty", "खाली", "Empty")
+                  : L("Clear", "साफ़", "Clear")}
             </h3>
             <p>
               {showSavedNotes
-                ? L(
-                    "Upload a PDF or slide in Study materials and generate a question. Every question saves here automatically.",
-                    "अध्ययन सामग्री में PDF अपलोड करके सवाल बनाएँ। हर सवाल अपने आप यहाँ सहेजा जाएगा।",
-                    "Study materials mein PDF upload karke question banao. Har question automatically yahan save hoga.",
-                  )
+                ? L("From Notes.", "नोट्स से।", "Notes se.")
                 : mem
-                  ? L(
-                      "Explain a flaw clearly during practice and the lesson will stay archived here for transfer review.",
-                      "अभ्यास में किसी गलती का सही कारण बताएँ, वह यहाँ सहेजा जाएगा।",
-                      "Practice mein kisi flaw ka reason clearly explain karo, lesson yahan save ho jaayega.",
-                    )
-                  : L(
-                      "Missed claims and pipelines automatically enter your Day 1, 3, 7, and 14 spaced review queue.",
-                      "गलत जवाब अपने आप दिन 1, 3, 7 और 14 की दोहराव सूची में जुड़ जाते हैं।",
-                      "Galat jawab automatically Day 1, 3, 7 aur 14 review queue mein aa jaate hain.",
-                    )}
+                  ? L("Saved appear here.", "सहेजे यहाँ दिखेंगे।", "Saved yahan.")
+                  : L("1 · 3 · 7 · 14d", "1 · 3 · 7 · 14 दिन", "1 · 3 · 7 · 14d")}
             </p>
             <button className="pill-pri" onClick={() => go(showSavedNotes ? "Notes" : "Home")}>
               {showSavedNotes
-                ? L("Open Study materials", "अध्ययन सामग्री खोलें", "Study materials kholo")
-                : L("Practice now", "अभ्यास शुरू करें", "Practice karo")}{" "}
+                ? L("Notes", "नोट्स", "Notes")
+                : L("Practice", "अभ्यास", "Practice")}{" "}
               <ArrowRight />
             </button>
           </div>
         </div>
       ) : showSavedNotes ? (
         <div className="nb-layout">
-          <div className="nb-list" role="listbox" aria-label={L("Saved note checks", "सहेजे गए नोट्स सवाल", "Saved note checks")}>
+          <div className="nb-list" role="listbox" aria-label={L("Saved", "सहेजे", "Saved")}>
             {noteQs.map((q: any, idx: number) => {
               const selected = idx === activeIdx;
               return (
@@ -6050,7 +5779,7 @@ function notebook() {
               <div className="nb-compare">
                 {active.wrong && (
                   <div className="nb-comp-row">
-                    <small>{L("Common trap", "आम गलती", "Common trap")}</small>
+                    <small>{L("Trap", "गलती", "Trap")}</small>
                     <p>{active.wrong}</p>
                   </div>
                 )}
@@ -6070,7 +5799,7 @@ function notebook() {
                   className="pill-pri nb-retry-btn"
                   onClick={() => start(0, "My notes", [active])}
                 >
-                  <span>{L("Practice question", "सवाल का अभ्यास करें", "Question practice karo")}</span>
+                  <span>{L("Practice", "अभ्यास", "Practice")}</span>
                   <ArrowRight />
                 </button>
                 <button
@@ -6193,8 +5922,8 @@ function notebook() {
                   >
                     <span>
                       {mem && !q.page
-                        ? L("Apply this lesson", "इस पाठ का अभ्यास", "Lesson apply karo")
-                        : L("Retry challenge", "फिर से प्रयास करें", "Dobara try karo")}
+                        ? L("Apply", "लागू करें", "Apply")
+                        : L("Retry", "दोहराएँ", "Retry")}
                     </span>
                     <ArrowRight />
                   </button>
@@ -6244,11 +5973,8 @@ function analytics() {
     <div className="studio-wrap studio-reveal" key="progress-view">
       <header className="studio-head" data-tour="progress-head">
         <div>
-          <span className="desk-eyebrow">
-            {L("Calibration & mastery", "सटीकता और प्रगति", "Calibration & mastery")}
-          </span>
           <h1 className="desk-title">
-            {L("Learning analytics", "प्रगति विश्लेषण", "Learning analytics")}
+            {L("Progress", "प्रगति", "Progress")}
           </h1>
         </div>
         {h.length > 0 && (
@@ -6276,16 +6002,12 @@ function analytics() {
             />
           </div>
           <div className="studio-empty-copy">
-            <h3>{L("No completed sessions yet", "अभी कोई सत्र पूरा नहीं हुआ", "Abhi koi session poora nahi hua")}</h3>
+            <h3>{L("No data", "डेटा नहीं", "No data")}</h3>
             <p>
-              {L(
-                "Finish one review to unlock accuracy, explanation scores, recent trends, and topic mastery.",
-                "सटीकता, व्याख्या स्कोर और विषय प्रगति देखने के लिए एक अभ्यास पूरा करें।",
-                "Accuracy, explanation score aur mastery unlock karne ke liye ek review poora karo.",
-              )}
+              {L("Finish one review.", "एक अभ्यास करें।", "Ek review karo.")}
             </p>
             <button className="pill-pri" onClick={() => go("Practice")}>
-              {L("Start a session", "सत्र शुरू करें", "Session shuru karo")} <ArrowRight />
+              {L("Practice", "अभ्यास", "Practice")} <ArrowRight />
             </button>
           </div>
         </div>
@@ -6316,7 +6038,7 @@ function analytics() {
                     {master}
                     <small>/{topics.length}</small>
                   </strong>
-                  <span>{L("Topics mastered", "मास्टर विषय", "Topics mastered")}</span>
+                  <span>{L("Mastered", "मास्टर", "Mastered")}</span>
                 </div>
               </div>
               <div className="stats-hero-tiles">
@@ -6353,7 +6075,7 @@ function analytics() {
                 </div>
               )}
               <div className="stats-focus-row">
-                <span className="studio-kicker">{L("Review next", "अगला दोहराव", "Review next")}</span>
+                <span className="studio-kicker">{L("Next", "अगला", "Next")}</span>
                 {weakest ? (
                   <div className="stats-focus-item">
                     <TopicDeckBadge
@@ -6375,11 +6097,7 @@ function analytics() {
                   </div>
                 ) : (
                   <p className="stats-focus-empty">
-                    {L(
-                      "Try a second topic to compare weak spots.",
-                      "तुलना के लिए एक और विषय आज़माएँ।",
-                      "Compare karne ke liye ek aur topic try karo.",
-                    )}
+                    {L("Try another.", "एक और विषय।", "Ek aur topic.")}
                   </p>
                 )}
               </div>
@@ -6397,7 +6115,7 @@ function analytics() {
                   }
                 }}
               >
-                <span>{L("Drill this topic", "इस विषय का अभ्यास", "Topic practice karo")}</span>
+                <span>{L("Drill", "अभ्यास", "Drill")}</span>
                 <ArrowRight />
               </button>
             </aside>
@@ -6406,8 +6124,8 @@ function analytics() {
           <section className="stats-chart-card">
             <div className="stats-card-head">
               <div>
-                <span className="studio-kicker">{L("Recent scores", "हालिया स्कोर", "Recent scores")}</span>
-                <h3>{L("Last 20 attempts", "पिछले 20 प्रयास", "Last 20 attempts")}</h3>
+                <span className="studio-kicker">{L("Scores", "स्कोर", "Scores")}</span>
+                <h3>{L("Last 20", "पिछले 20", "Last 20")}</h3>
               </div>
               <div className="stats-legend" aria-hidden="true">
                 <span><i className="is-good" /> 80%+</span>
@@ -6438,7 +6156,7 @@ function analytics() {
             <div className="stats-card-head">
               <div>
                 <span className="studio-kicker">{L("Breakdown", "विवरण", "Breakdown")}</span>
-                <h3>{L("Topic mastery", "विषय पकड़", "Topic mastery")}</h3>
+                <h3>{L("Topics", "विषय", "Topics")}</h3>
               </div>
             </div>
             <div className="stats-topics-grid">
@@ -6764,17 +6482,8 @@ function notes() {
       <header className="notes-head">
         <div className="notes-head-title">
           <h1 className="notes-title">
-            {L("Study materials", "अध्ययन सामग्री", "Study materials")}
+            {L("Notes", "नोट्स", "Notes")}
           </h1>
-          {!page && (
-            <p className="notes-sub">
-              {L(
-                `PDF, PNG, or JPG (${maxMb} MB max). Up to 20 pages parsed; extract from the whole file or a single page.`,
-                `PDF, PNG या JPG (${maxMb} MB तक)। अधिकतम 20 पन्ने; पूरी फ़ाइल या एक पन्ने से विषय निकालें।`,
-                `PDF, PNG ya JPG (${maxMb} MB tak). 20 pages tak parsed; poori file ya ek page se topics nikalo.`,
-              )}
-            </p>
-          )}
         </div>
         {page && (
           <div className="notes-head-actions">
@@ -6791,7 +6500,7 @@ function notes() {
                 }}
               >
                 <Upload aria-hidden="true" />
-                <span>{L("Upload new", "नई फ़ाइल", "Nayi file")}</span>
+                <span>{L("Upload", "अपलोड", "Upload")}</span>
                 <input {...fileInputProps} />
               </label>
             )}
@@ -6808,7 +6517,7 @@ function notes() {
               }}
             >
               <Trash2 aria-hidden="true" />
-              <span>{L("Clear file", "फ़ाइल हटाएँ", "Clear file")}</span>
+              <span>{L("Clear", "हटाएँ", "Clear")}</span>
             </button>
           </div>
         )}
@@ -6830,15 +6539,11 @@ function notes() {
                 </span>
                 <h2>
                   {notesDragOver
-                    ? L("Drop to parse pages", "पन्ने पढ़ने के लिए छोड़ें", "Pages parse karne ke liye chhodo")
-                    : L("Drop a PDF, slide, or photo", "PDF, स्लाइड या फ़ोटो छोड़ें", "PDF, slide ya photo drop karo")}
+                    ? L("Drop", "छोड़ें", "Drop")
+                    : L("PDF / image", "PDF / इमेज", "PDF / image")}
                 </h2>
                 <p>
-                  {L(
-                    `PDF, PNG, or JPG up to ${maxMb} MB. Up to 20 pages parsed by Sarvam OCR.`,
-                    `PDF, PNG या JPG (${maxMb} MB तक)। Sarvam OCR पहले 20 पन्ने पढ़ता है।`,
-                    `PDF, PNG ya JPG (${maxMb} MB tak). Sarvam OCR pehle 20 pages padhta hai.`,
-                  )}
+                  {L(`${maxMb} MB · 20p`, `${maxMb} MB · 20 पन्ने`, `${maxMb} MB · 20p`)}
                 </p>
                 {live() ? (
                   <label
@@ -6853,12 +6558,12 @@ function notes() {
                     }}
                   >
                     <Upload aria-hidden="true" />
-                    <span>{L("Choose file", "फ़ाइल चुनें", "File chuno")}</span>
+                    <span>{L("Browse", "चुनें", "Browse")}</span>
                     <input {...fileInputProps} />
                   </label>
                 ) : (
                   <button type="button" className="pill-pri" onClick={() => go("Settings")}>
-                    <span>{L("Add Sarvam key in Settings", "सेटिंग्स में Sarvam की जोड़ें", "Settings mein Sarvam key add karo")}</span>
+                    <span>{L("Key", "की", "Key")}</span>
                     <ArrowRight aria-hidden="true" />
                   </button>
                 )}
@@ -6867,13 +6572,13 @@ function notes() {
           </div>
 
           {noteQs.length > 0 && (
-            <section className="notes-saved-shelf" aria-label={L("Saved note checks", "सहेजे गए सवाल", "Saved note checks")}>
+            <section className="notes-saved-shelf" aria-label={L("Saved", "सहेजे", "Saved")}>
               <div className="notes-shelf-head">
                 <span className="studio-kicker">
-                  {L("Saved from your notes", "नोट्स से सहेजे सवाल", "Saved from notes")} ({noteQs.length})
+                  {L("Saved", "सहेजे", "Saved")} ({noteQs.length})
                 </span>
                 <button type="button" className="notes-link-btn" onClick={openSavedTab}>
-                  <span>{L("Open in Notebook", "नोटबुक में देखें", "Notebook mein dekho")}</span>
+                  <span>{L("Notebook", "नोटबुक", "Notebook")}</span>
                   <ArrowRight aria-hidden="true" />
                 </button>
               </div>
@@ -6926,7 +6631,7 @@ function notes() {
                     <button
                       type="button"
                       className="notes-page-btn"
-                      aria-label={L("Previous page", "पिछला पन्ना", "Previous page")}
+                      aria-label={L("Prev", "पिछला", "Prev")}
                       disabled={safeIdx <= 0}
                       onClick={() => {
                         pageIndex = Math.max(0, safeIdx - 1);
@@ -6940,7 +6645,7 @@ function notes() {
                       className="notes-page-jump"
                       min={1}
                       max={totalPages}
-                      aria-label={L("Page number", "पन्ना संख्या", "Page number")}
+                      aria-label={L("Page", "पन्ना", "Page")}
                       value={safeIdx + 1}
                       onChange={(e) => {
                         const n = parseInt(e.target.value, 10);
@@ -6954,7 +6659,7 @@ function notes() {
                     <button
                       type="button"
                       className="notes-page-btn"
-                      aria-label={L("Next page", "अगला पन्ना", "Next page")}
+                      aria-label={L("Next", "अगला", "Next")}
                       disabled={safeIdx >= totalPages - 1}
                       onClick={() => {
                         pageIndex = Math.min(totalPages - 1, safeIdx + 1);
@@ -6974,9 +6679,9 @@ function notes() {
               <textarea
                 className="notes-editor"
                 spellCheck={false}
-                aria-label={L("Extracted text", "निकाला गया टेक्स्ट", "Extracted text")}
+                aria-label={L("Text", "टेक्स्ट", "Text")}
                 value={page.text}
-                placeholder={L("Extracted page text will appear here…", "पन्ने का टेक्स्ट यहाँ दिखेगा…", "Page text yahan dikhega…")}
+                placeholder={L("Text…", "टेक्स्ट…", "Text…")}
                 onChange={(e) => {
                   page.text = e.target.value;
                   page.topics = [];
@@ -6990,7 +6695,7 @@ function notes() {
                   paragraphs.map((para, i) => <p key={i}>{para}</p>)
                 ) : (
                   <p className="notes-reader-empty">
-                    {L("No readable text on this page.", "इस पन्ने पर पढ़ने योग्य टेक्स्ट नहीं मिला।", "Is page par readable text nahi mila.")}
+                    {L("Empty.", "खाली।", "Empty.")}
                   </p>
                 )}
               </div>
@@ -7000,12 +6705,12 @@ function notes() {
               <span className="notes-word-count">
                 {wordCount} {wordCount === 1 ? L("word", "शब्द", "word") : L("words", "शब्द", "words")}
                 {" · "}
-                {L("Verify OCR formulas", "OCR फ़ॉर्मूले मिला लें", "OCR formulas check karein")}
+                {L("Verify OCR", "OCR जाँचें", "OCR check")}
               </span>
 
               <div className="notes-foot-actions">
                 {totalPages > 1 && (
-                  <div className="notes-scope-seg" role="group" aria-label={L("Extraction scope", "विषय स्रोत", "Extraction scope")}>
+                  <div className="notes-scope-seg" role="group" aria-label={L("Scope", "स्रोत", "Scope")}>
                     <button
                       type="button"
                       aria-pressed={effectiveScope === "page"}
@@ -7016,7 +6721,7 @@ function notes() {
                         render();
                       }}
                     >
-                      {L("This page", "यह पन्ना", "This page")}
+                      {L("Page", "पन्ना", "Page")}
                     </button>
                     <button
                       type="button"
@@ -7042,14 +6747,14 @@ function notes() {
                   <span>
                     {extractedTopics.length > 0
                       ? L("Refresh", "फिर निकालें", "Refresh")
-                      : L("Extract topics", "विषय निकालें", "Extract topics")}
+                      : L("Extract", "निकालें", "Extract")}
                   </span>
                 </button>
               </div>
             </div>
           </section>
 
-          <aside className="notes-side" aria-label={L("Topics and saved checks", "विषय और सहेजे सवाल", "Topics aur saved checks")}>
+          <aside className="notes-side" aria-label={L("Topics", "विषय", "Topics")}>
             <div className="notes-side-tabs" role="tablist">
               <button
                 type="button"
@@ -7086,13 +6791,9 @@ function notes() {
                     <span className="notes-side-empty-icon" aria-hidden="true">
                       <FileText />
                     </span>
-                    <h3>{L("No saved checks yet", "अभी कोई सवाल नहीं", "Abhi koi saved check nahi")}</h3>
+                    <h3>{L("Empty", "खाली", "Empty")}</h3>
                     <p>
-                      {L(
-                        "Any question generated from a topic saves here and in Notebook automatically.",
-                        "हर बनाया सवाल यहाँ और नोटबुक में अपने आप सहेजा जाता है।",
-                        "Har banaya hua question yahan aur Notebook mein auto-save hota hai.",
-                      )}
+                      {L("Checks save here.", "सवाल यहाँ सेव होंगे।", "Checks yahan save.")}
                     </p>
                   </div>
                 ) : (
@@ -7112,7 +6813,7 @@ function notes() {
                         <button
                           type="button"
                           className="notes-icon-btn"
-                          aria-label={L("Delete saved question", "सवाल हटाएँ", "Delete saved question")}
+                          aria-label={L("Delete", "हटाएँ", "Delete")}
                           onClick={() => {
                             p.noteQs = noteQs.filter((x: any) => x.id !== q.id);
                             save();
@@ -7130,13 +6831,9 @@ function notes() {
                   <span className="notes-side-empty-icon" aria-hidden="true">
                     <Sparkles />
                   </span>
-                  <h3>{L("Practice from your notes", "अपने नोट्स से अभ्यास करें", "Apne notes se practice karo")}</h3>
+                  <h3>{L("No topics", "विषय नहीं", "No topics")}</h3>
                   <p>
-                    {L(
-                      "Extract topics, then choose one to generate a practice question.",
-                      "विषय निकालें और अभ्यास के लिए किसी एक विषय पर सवाल बनाएँ।",
-                      "Topics nikalo, phir practice question banane ke liye ek chuno.",
-                    )}
+                    {L("Extract first.", "पहले निकालें।", "Pehle nikalo.")}
                   </p>
                 </div>
               ) : (
@@ -7176,8 +6873,8 @@ function notes() {
                           <button
                             type="button"
                             className="notes-icon-btn"
-                            title={L("Generate another question", "नया सवाल बनाएँ", "Naya question banao")}
-                            aria-label={L("Generate another question", "नया सवाल बनाएँ", "Naya question banao")}
+                            title={L("Regenerate", "नया बनाएँ", "Regenerate")}
+                            aria-label={L("Regenerate", "नया बनाएँ", "Regenerate")}
                             onClick={() => generateForTopic(s)}
                           >
                             <RotateCcw aria-hidden="true" />
@@ -7198,12 +6895,12 @@ function notes() {
                   </span>
                   {noteQs.length > 0 && (
                     <button type="button" className="notes-link-btn" onClick={openSavedTab}>
-                      <span>{L("In Notebook", "नोटबुक में", "In Notebook")}</span>
+                      <span>{L("Notebook", "नोटबुक", "Notebook")}</span>
                       <ArrowRight aria-hidden="true" />
                     </button>
                   )}
                 </div>
-                <div className="notes-diff-seg" role="group" aria-label={L("Question level", "सवाल स्तर", "Question level")}>
+                <div className="notes-diff-seg" role="group" aria-label={L("Level", "स्तर", "Level")}>
                   {levels.map((lv, i) => (
                     <button
                       key={lv}
@@ -7223,7 +6920,7 @@ function notes() {
               </div>
             ) : noteQs.length > 0 ? (
               <button type="button" className="notes-link-btn" onClick={openSavedTab}>
-                <span>{L("In Notebook", "नोटबुक में", "In Notebook")}</span>
+                <span>{L("Notebook", "नोटबुक", "Notebook")}</span>
                 <ArrowRight aria-hidden="true" />
               </button>
             ) : null}
@@ -7413,9 +7110,9 @@ function render() {
               <TarkLogo size={24} />
               <span>Tark</span>
             </button>
-            <nav className="site-links" aria-label={L("Explore Tark", "तर्क देखें", "Tark explore karo")}>
+            <nav className="site-links" aria-label={L("Nav", "नेव", "Nav")}>
               <a href="#examples">{L("Examples", "उदाहरण", "Examples")}</a>
-              <a href="#modes">{L("Practice modes", "अभ्यास के तरीके", "Practice modes")}</a>
+              <a href="#modes">{L("Modes", "मोड", "Modes")}</a>
               <a href="#topics">{L("Topics", "विषय", "Topics")}</a>
             </nav>
             <div className="site-nav-tools">
@@ -7423,7 +7120,7 @@ function render() {
                 <Languages />
                 {select(p.lang, langs, (i) => (p.lang = i))}
               </span>
-              {themeBtn(L("Switch theme", "थीम बदलें", "Theme badlo"))}
+              {themeBtn(L("Theme", "थीम", "Theme"))}
               {authBooting ? (
                 ctaPlaceholder("nav")
               ) : (
@@ -7461,7 +7158,7 @@ function render() {
                   <span>Tark</span>
                 </button>
                 <span className="demo-sep" aria-hidden="true">/</span>
-                <small className="demo-label">{L("60s demo", "60-सेकंड डेमो", "60s demo")}</small>
+                <small className="demo-label">{L("Demo", "डेमो", "Demo")}</small>
               </div>
               <div className="site-nav-tools">
                 <button
@@ -7479,7 +7176,7 @@ function render() {
                 </button>
                 {themeBtn("Switch theme")}
                 <button className="ghost-btn demo-exit" onClick={() => exitDemo()}>
-                  {L("Exit demo", "डेमो बंद करें", "Demo band karo")}
+                  {L("Exit", "बाहर", "Exit")}
                   <X />
                 </button>
               </div>
