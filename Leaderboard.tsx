@@ -335,6 +335,59 @@ export function LeaderboardView({
     else onStartDaily();
   };
 
+  const chaseBoard = () => {
+    if (board === "hunter") onOpenPractice(0);
+    else if (board === "calib") onOpenPractice(3);
+    else if (board === "teacher") onOpenPractice(2);
+    else onStartDaily();
+  };
+
+  const eligibility = (() => {
+    if (board === "season") {
+      return {
+        ok: localStats.seasonXp > 0,
+        note: L("Finish one session to enter this week.", "इस हफ़्ते जुड़ने को एक सत्र पूरा करें।", "Is hafte enter karne ko ek session complete karo."),
+        cta: L("Start Daily 5", "Daily 5 शुरू करें", "Start Daily 5"),
+      };
+    }
+    if (board === "overall") {
+      return {
+        ok: localStats.totalXp > 0,
+        note: L("Earn XP from one session to rank.", "रैंक पाने को एक सत्र पूरा करें।", "Rank paane ko ek session complete karo."),
+        cta: L("Start Daily 5", "Daily 5 शुरू करें", "Start Daily 5"),
+      };
+    }
+    if (board === "streak") {
+      return {
+        ok: localStats.streak > 0,
+        note: L("Complete a check today to start your streak.", "लय शुरू करने को आज एक अभ्यास करें।", "Streak shuru karne ko aaj ek check karo."),
+        cta: L("Start Daily 5", "Daily 5 शुरू करें", "Start Daily 5"),
+      };
+    }
+    if (board === "hunter") {
+      const left = Math.max(0, 5 - localStats.hunterN);
+      return {
+        ok: left === 0,
+        note: `${localStats.hunterN}/5 ${L("checks · finish", "प्रयास ·", "checks ·")} ${left} ${L("more to enter.", "और पूरे करें।", "aur karo.")}`,
+        cta: L("Practice Glitch", "Glitch अभ्यास", "Practice Glitch"),
+      };
+    }
+    if (board === "calib") {
+      const left = Math.max(0, 5 - localStats.calibN);
+      return {
+        ok: left === 0,
+        note: `${localStats.calibN}/5 ${L("rated · finish", "दावे ·", "rated ·")} ${left} ${L("more to enter.", "और पूरे करें।", "aur karo.")}`,
+        cta: L("Practice Calibration", "Calibration अभ्यास", "Practice Calibration"),
+      };
+    }
+    const left = Math.max(0, 3 - localStats.teacherN);
+    return {
+      ok: left === 0,
+      note: `${localStats.teacherN}/3 ${L("sessions · finish", "सत्र ·", "sessions ·")} ${left} ${L("more to enter.", "और पूरे करें।", "aur karo.")}`,
+      cta: L("Practice Teach", "Teach अभ्यास", "Practice Teach"),
+    };
+  })();
+
   const activeCrest =
     board === "hunter"
       ? BADGE_MAP.get("hunter")!
@@ -498,16 +551,31 @@ export function LeaderboardView({
               />
               <h2>{L("Season open", "सीज़न खुला है", "Season open")}</h2>
               <p>
-                {activeTab.minNote
-                  ? activeTab.minNote[lang]
-                  : L("Claim #1 this week.", "इस हफ़्ते #1 बनें।", "Is hafte #1 bano.")}
+                {userEmail
+                  ? eligibility.ok
+                    ? L("Sync your score to claim #1.", "#1 पर आने को स्कोर सिंक करें।", "Score sync karke #1 pakdo.")
+                    : eligibility.note
+                  : activeTab.minNote
+                    ? activeTab.minNote[lang]
+                    : L("Claim #1 this week.", "इस हफ़्ते #1 बनें।", "Is hafte #1 bano.")}
               </p>
               <button
                 type="button"
                 className="pill-pri"
-                onClick={() => (userEmail ? syncNow() : onOpenAuth())}
+                disabled={syncing}
+                onClick={() => {
+                  if (!userEmail) onOpenAuth();
+                  else if (eligibility.ok) syncNow();
+                  else chaseBoard();
+                }}
               >
-                <span>{userEmail ? L("Claim #1", "#1 बनें", "Claim #1") : L("Sign in", "साइन इन", "Sign in")}</span>
+                <span>
+                  {!userEmail
+                    ? L("Sign in", "साइन इन", "Sign in")
+                    : eligibility.ok
+                      ? L("Claim #1", "#1 बनें", "Claim #1")
+                      : eligibility.cta}
+                </span>
                 <ArrowRight aria-hidden="true" />
               </button>
             </div>
