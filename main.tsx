@@ -62,7 +62,6 @@ import {
   IconPanel,
   IconGuide,
   TopicGlyph,
-  IconModeDot,
   ModeEmblem,
   TrackEmblem,
   AchievementSeal,
@@ -4838,9 +4837,9 @@ const dashboardLayout = () =>
 function DashboardPicker() {
   const options = [
     ["compact", L("Compact", "संक्षिप्त", "Compact"),
-      L("Tighter spacing, no artwork, more topics in view.", "कम स्पेस और बिना चित्र, ज़्यादा विषय एक साथ।", "Kam space, bina artwork, zyada topics ek saath.")],
+      L("Tighter spacing to fit more topics in view.", "कम स्पेस, ज़्यादा विषय एक साथ।", "Kam space, zyada topics ek saath.")],
     ["classic", L("Classic", "क्लासिक", "Classic"),
-      L("Balanced layout with artwork and progress side by side.", "संतुलित लेआउट जिसमें चित्र और प्रगति साथ दिखते हैं।", "Balanced layout jisme artwork aur progress saath dikhte hain.")],
+      L("Balanced layout with challenge and progress side by side.", "संतुलित लेआउट जिसमें सवाल और प्रगति साथ दिखते हैं।", "Balanced layout jisme challenge aur progress saath dikhte hain.")],
     ["focus", L("Focus", "फ़ोकस", "Focus"),
       L("Wider question stage with progress tucked underneath.", "बड़ा सवाल और प्रगति नीचे खुलने वाला विकल्प।", "Bada question stage, progress neeche open kar sakte ho.")],
   ];
@@ -4889,7 +4888,7 @@ function DashboardProgress({ children }: React.PropsWithChildren) {
 
 function homeSkeleton() {
   const layout = dashboardLayout();
-  const skelH = layout === "compact" ? 206 : layout === "focus" ? 268 : 374;
+  const skelH = layout === "compact" ? 206 : layout === "focus" ? 268 : 308;
   return (
     <div
       key="home-skel"
@@ -5483,7 +5482,6 @@ function home() {
                   render();
                 }}
               >
-                <IconModeDot mode={i} />
                 <span>{modeLabel(i)}</span>
               </button>
             ))}
@@ -5582,24 +5580,6 @@ function home() {
                   </button>
                 </div>
               </div>
-            </div>
-
-            <div className="desk-art-stage" aria-hidden="true">
-              <div className="desk-art-wash" />
-              <img
-                key={"art-" + homeMode}
-                className={"desk-art-obj is-mode-" + homeMode}
-                src={
-                  [
-                    "/brand/mode-glitch.webp",
-                    "/brand/mode-pipeline.webp",
-                    "/brand/mode-teach.webp",
-                    "/brand/mode-trust.webp",
-                  ][homeMode]
-                }
-                alt=""
-                decoding="async"
-              />
             </div>
           </div>
         </section>
