@@ -25,14 +25,34 @@ An interactive machine learning reasoning app covering core foundations through 
 
 ## Sarvam AI integration
 
-Tark uses 4 Sarvam AI products across the hosted Vercel backend (`api/tark.mjs`) and the local Python server (`server.py`):
+Tark integrates **4 Sarvam AI products** through both the hosted Vercel backend ([`api/tark.mjs`](api/tark.mjs)) and the local FastAPI server ([`server.py`](server.py)), using identical prompt schemas ([`api/_lib/prompts.json`](api/_lib/prompts.json) ↔ `server.py`).
 
-| Product | Model / Endpoint | What it powers |
-| --- | --- | --- |
-| **Sarvam-105B** | `sarvam-105b` (`v2/chat/completions`) | JSON-schema grading, hints, Socratic follow-ups, alternate explanations, translation, topic extraction, question generation |
-| **Saaras v4** | `saaras:v4` (`speech-to-text`, `mode: codemix`) | Voice transcription in English, Hindi, and Hinglish |
-| **Bulbul v4 Flash** | `bulbul:v4-flash` (`text-to-speech`) | Spoken prompts and feedback (`en-IN`, `hi-IN`) |
-| **Document AI** | `doc-ai/v1/job/parse` | PDF, PNG, and JPG notes/paper parsing (up to 20 pages) |
+| Product | Model / Endpoint | App route | Quota cost | How Tark uses it |
+| --- | --- | --- | --- | --- |
+| **Sarvam-105B** | `sarvam-105b` (`POST v2/chat/completions`, strict `json_schema`) | `POST /api/ai` | `1` | Structured grading, progressive hints, Socratic follow-ups, alternate explanations, translation, topic extraction, and question generation |
+| **Saaras v4** | `saaras:v4` (`POST speech-to-text`, `mode: codemix`) | `POST /api/listen` | `2` | Hands-free voice answers in English, Hindi, and Hinglish code-mixing (`WAV`, `WebM`, `Ogg`, up to 4 MB) |
+| **Bulbul v4 Flash** | `bulbul:v4-flash` (`POST text-to-speech`, `enable_preprocessing: true`) | `POST /api/speak` | `1` | Spoken prompts, `"Claim under review"` cues, and graded feedback in `en-IN` (`simran_en_customer`) and `hi-IN` (`ishita_hi_devotional`) |
+| **Document AI** | `doc-ai/v1/job/parse` (`/status` + `/results` polling; `SarvamAI.doc_ai` SDK locally) | `POST /api/pages` | `4` | Async parsing of `PDF`, `PNG`, and `JPG` notes, slides, and papers into page text blocks (up to 20 pages, 6,000 chars/page) |
+
+### How each tool is utilized
+
+- **Sarvam-105B (`POST /api/ai`)** — called with `reasoning_effort: "none"`, `temperature: 0.15`, `max_tokens: 650`, and strict JSON Schema validation for **7 structured actions**:
+  - `grade`: Scores the learner's reasoning against the verified reference (`reason`, `answer`, `clear`, `certain`, plus concise mentor feedback) in English, हिन्दी, or Hinglish. Paired with deterministic non-answer guards on both client and server so blank or filler responses (e.g. `"idk"`, `"guess"`) cannot receive unearned credit.
+  - `question`: Generates fresh ML challenges from parsed study notes or rephrased variations while preserving verified `right`/`wrong` strings.
+  - `hint`: Returns 3-level progressive clues (under 16 words each) that guide thinking without revealing the answer.
+  - `follow`: Generates one focused Socratic follow-up question in **Teach the AI** probing edge cases, intuition, or production trade-offs.
+  - `explain`: Rewrites the verified answer in a single requested style (`Simpler`, `Mnemonic`, `Example`, `Diagram`, `Steps`, or `Hindi`) under 40 words strictly matched to the requested language.
+  - `translate`: Translates all six question fields (`ask`, `right`, `wrong`, `why`, `hint`, `kind`) into Devanagari Hindi or Latin-script Hinglish while keeping math and ML terms (`AdamW`, `LoRA`, `RoPE`, `KV cache`, `PR-AUC`, `DPO`, `GRPO`, `FlashAttention`) intact.
+  - `topics`: Extracts up to 5 study topics (pipe-separated) from uploaded document excerpts.
+- **Saaras v4 (`POST /api/listen`)** — validates audio magic bytes (`WAV`/`WebM`/`Ogg`), transcribes spoken explanations with `mode: "codemix"` so English ML terminology inside Hindi/Hinglish speech transcribes naturally, and populates the reasoning box for grading.
+- **Bulbul v4 Flash (`POST /api/speak`)** — synthesizes single clips or multi-segment sequences (up to 8 segments, 1,200 chars total) with **server-side PCM WAV stitching** and configurable silent pauses (up to 1,500 ms) between the question, `"Claim under review"`, and the claim text. Returns per-segment `timings` (`startMs`, `endMs`) so Tark aligns smooth word-by-word highlighting directly to playback, backed by a bounded 48-entry cache for shared-key requests (15-min TTL on Vercel, `lru_cache(48)` locally).
+- **Document AI (`POST /api/pages`)** — validates file magic bytes (`PDF`/`PNG`/`JPG`, up to 4 MB), creates an async `output_format: "json"` parse job, polls until completion, and extracts up to 20 pages. On Vercel, responses include `X-Tark-Total-Pages` and `X-Tark-Pages-Truncated` so the UI discloses truncation when longer PDFs are uploaded.
+
+### End-to-end tool flow
+
+- **Practice & grading:** `Saaras v4` (optional voice input) → `Sarvam-105B` (`hint`, `follow`, `grade`, `explain`, `translate`) → `Bulbul v4 Flash` (spoken playback with synced highlights). In **Catch the Glitch**, skipping the optional explanation grades verdict-only without calling Sarvam-105B.
+- **Notes-to-practice:** `Document AI` parses uploaded PDFs/images into page blocks → Tark samples evenly across the parsed document → `Sarvam-105B` (`topics` + `question`) turns them into saved ML challenges.
+- **Bring Your Own Key (BYOK):** Users can enter their own key in **Settings** (`sessionStorage` only, sent via `X-Sarvam-Key`) to run all 4 tools without counting against the shared daily quota.
 
 ## How Tark works
 
