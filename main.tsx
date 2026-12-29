@@ -1440,18 +1440,93 @@ function dispute() {
   go("game");
 }
 
-function formula(s: string) {
-  if (!s || !/^[-+÷×−±0-9xya= .²/()]+$/.test(s)) return s;
-  return (
-    <span
-      dangerouslySetInnerHTML={{
-        __html: katex.renderToString(
-          s.replaceAll("²", "^2").replaceAll("±", "\\pm ").replaceAll("−", "-"),
-          { throwOnError: false },
-        ),
-      }}
-    />
+function toLatex(raw: string) {
+  let out = raw
+    .replaceAll("²", "^2")
+    .replaceAll("³", "^3")
+    .replaceAll("−", "-")
+    .replaceAll("×", "\\times ")
+    .replaceAll("÷", "\\div ")
+    .replaceAll("±", "\\pm ")
+    .replaceAll("≤", "\\le ")
+    .replaceAll("≥", "\\ge ")
+    .replaceAll("≠", "\\ne ")
+    .replaceAll("∞", "\\infty ")
+    .replaceAll("→", "\\to ")
+    .replaceAll("λ", "\\lambda ")
+    .replaceAll("η", "\\eta ")
+    .replaceAll("α", "\\alpha ")
+    .replaceAll("β", "\\beta ")
+    .replaceAll("γ", "\\gamma ")
+    .replaceAll("σ", "\\sigma ")
+    .replaceAll("θ", "\\theta ")
+    .replaceAll("μ", "\\mu ")
+    .replaceAll("ε", "\\varepsilon ")
+    .replaceAll("Δ", "\\Delta ");
+  // Convert compact parenthesized denominators like xy/(x^2+\lambda) into \frac{xy}{x^2+\lambda}
+  out = out.replace(
+    /([A-Za-z0-9\\]+)\/\(([^()]+)\)/g,
+    "\\frac{$1}{$2}",
   );
+  // Convert simple numeric fractions like 12/6 into \frac{12}{6} when inside math equations
+  if (out.includes("=")) {
+    out = out.replace(/\b(\d+)\/(\d+)\b/g, "\\frac{$1}{$2}");
+  }
+  return out;
+}
+
+const PURE_MATH_RE =
+  /^[-+÷×−±≤≥≠∞→0-9A-Za-zλαβγσθεμΔη= .²³/^()]+$/;
+const INLINE_MATH_RE =
+  /([−-]?\d*[A-Za-zλαβγσθεμΔη0-9²³()]+(?:[=+\-−*/÷×^≤≥≠<>][A-Za-zλαβγσθεμΔη0-9²³().,/]+)+)/g;
+
+function formula(s: string) {
+  if (!s) return s;
+  const trimmed = s.trim();
+  const hasMathOp = /[=+\-−*/÷×²³^≤≥≠<>λαβγσθεμΔη]/.test(trimmed);
+  if (hasMathOp && PURE_MATH_RE.test(trimmed) && !/[a-zA-Z]{4,}/.test(trimmed)) {
+    return (
+      <span
+        className="tark-math"
+        dangerouslySetInnerHTML={{
+          __html: katex.renderToString(toLatex(trimmed), { throwOnError: false }),
+        }}
+      />
+    );
+  }
+  return s;
+}
+
+function richMath(s: string) {
+  if (!s) return s;
+  const parts = s.split(INLINE_MATH_RE);
+  if (parts.length === 1) return formula(s);
+  return parts.map((seg, i) => {
+    if (i % 2 === 0 || !seg) return seg;
+    // Strip trailing sentence punctuation cleanly so KaTeX stays crisp.
+    const m = seg.match(/^(.*?)([.,;:?!]+)?$/);
+    const core = m?.[1] || seg;
+    const trail = m?.[2] || "";
+    const looksMath =
+      core.length >= 3 &&
+      (/[=²³λαβγσθεμΔη≤≥≠−±*/]/.test(core) ||
+        /\d+[A-Za-z]|[A-Za-z]\(/.test(core)) &&
+      !/[A-Za-z]{5,}/.test(core) &&
+      !/[A-Za-z]{2,}\/[A-Za-z]/.test(core) &&
+      !core.includes("http");
+    if (!looksMath) return seg;
+    return (
+      <React.Fragment key={i}>
+        <span
+          className="tark-math"
+          dangerouslySetInnerHTML={{
+            __html: katex.renderToString(toLatex(core), { throwOnError: false }),
+          }}
+        />
+        {trail}
+      </React.Fragment>
+    );
+  });
 }
 
 function select(value: number, items: string[], fn: (i: number) => void) {
@@ -1495,7 +1570,15 @@ function chips(items: any[], v: number, fn: (i: number) => void) {
 }
 
 function spoken(s: string, scope: string, key: string) {
-  if (!s || /^[-+÷×−±0-9xya= .²/()]+$/.test(s)) return formula(s);
+  if (!s) return s;
+  const trimmed = s.trim();
+  if (
+    /[=+\-−*/÷×²³^≤≥≠<>λαβγσθεμΔη]/.test(trimmed) &&
+    PURE_MATH_RE.test(trimmed) &&
+    !/[a-zA-Z]{4,}/.test(trimmed)
+  ) {
+    return formula(s);
+  }
   const words = s.split(/(\s+)/);
   let wIdx = 0;
   return words.map((part, i) => {
@@ -1503,7 +1586,7 @@ function spoken(s: string, scope: string, key: string) {
     const idx = wIdx++;
     return (
       <span className="sw-word" data-sw={`${scope}:${key}:${idx}`} key={i}>
-        {part}
+        {richMath(part)}
       </span>
     );
   });
@@ -3101,7 +3184,16 @@ function result() {
         <section className="res-verdict-card">
           <div className={"res-hero-band" + (x.ok ? " is-good" : " is-bad")}>
             <div className="res-hero-left">
-              <Tark mood={x.ok ? "celebrating" : "learning"} />
+              <img
+                src={
+                  x.ok
+                    ? "/brand/badges/badge-sovereign.webp"
+                    : "/brand/badges/badge-glitch-hunter.webp"
+                }
+                alt=""
+                aria-hidden="true"
+                className="res-verdict-crest"
+              />
               <div>
                 <span className="res-xp-line">
                   +{x.score} XP · {q.kind}
@@ -3136,7 +3228,7 @@ function result() {
                   <small>
                     <X /> {q.steps ? "Faulty step " + (q.bad + 1) : L("Flawed claim", "गलत दावा", "Galat claim")}
                   </small>
-                  <p className="res-strike">{q.wrong}</p>
+                  <p className="res-claim-muted">{formula(q.wrong)}</p>
                 </div>
               )}
               {(q.fix || [q.right]).map((s: string, i: number) => (
@@ -3170,13 +3262,16 @@ function result() {
                   ],
                 )}
               </div>
-              {friendly(x) && <h3>{friendly(x)}</h3>}
+              {friendly(x) && <h3>{richMath(friendly(x))}</h3>}
               <p>{spoken(q.why, "result", "why")}</p>
             </div>
 
             {q.alternatives?.length > 1 && !q.page && (
               <details className="res-details">
-                <summary>Equivalent answers</summary>
+                <summary>
+                  <span>Equivalent answers</span>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </summary>
                 <p>{q.alternatives.join(" · ")}</p>
               </details>
             )}
@@ -3188,7 +3283,8 @@ function result() {
             {x.response && (
               <details className="res-details">
                 <summary>
-                  {L("Your explanation", "आपका जवाब", "Tumhara answer")}
+                  <span>{L("Your explanation", "आपका जवाब", "Tumhara answer")}</span>
+                  <ChevronDown size={15} aria-hidden="true" />
                 </summary>
                 <p>{x.response}</p>
               </details>
@@ -3198,9 +3294,12 @@ function result() {
 
         <aside className="learn-work">
           <div className="learn-card">
-            <span className="studio-kicker">
-              {L("Score", "स्कोर", "Score")}
-            </span>
+            <div className="res-score-head">
+              <span className="studio-kicker">
+                {L("Score", "स्कोर", "Score")}
+              </span>
+              <b className="res-score-total">{x.score}/100</b>
+            </div>
             <div className="res-bars">
               {x.parts.map((n: number, i: number) => {
                 const max = scoreMax(i);

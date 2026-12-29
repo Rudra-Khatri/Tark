@@ -13715,3 +13715,156 @@ html.dark .learn-submit:hover:enabled {
     padding-right: 20px;
   }
 }
+
+/* =========================================================
+   RESULT SCREEN — MONOCHROME EDITORIAL DIFF, CREST & KATEX
+   Replaces muddy red/green boxes, wireframe icon, and raw <summary> arrow
+   ========================================================= */
+.tark-math .katex {
+  font-size: 1.03em;
+  line-height: 1.25;
+}
+
+.res-verdict-crest {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.32));
+}
+
+/* Crisp monochrome comparison diff — zero muddy red/green boxes */
+.res-verdict-body .nb-compare {
+  display: grid;
+  gap: 0;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.res-verdict-body .nb-comp-row,
+.res-verdict-body .nb-comp-row.is-bad,
+.res-verdict-body .nb-comp-row.is-ref {
+  padding: 15px 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.res-verdict-body .nb-comp-row + .nb-comp-row {
+  border-top: 1px solid var(--line);
+}
+
+.res-verdict-body .nb-comp-row small,
+.res-verdict-body .nb-comp-row.is-bad small,
+.res-verdict-body .nb-comp-row.is-ref small {
+  color: var(--ink-3);
+}
+
+.res-claim-muted {
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 16px;
+}
+
+.res-verdict-body .nb-comp-row.is-ref p {
+  color: var(--ink);
+  font-size: 16.5px;
+  font-weight: 560;
+}
+
+/* Calm monochrome score bars & total readout */
+.res-score-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.res-score-total {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.res-bar-track {
+  height: 5px;
+  background: var(--surface-subtle);
+}
+
+.res-bar-track i,
+.res-bar-track i.is-mid,
+.res-bar-track i.is-bad {
+  background: var(--ink);
+}
+
+.res-bar-track i.is-mid {
+  opacity: 0.65;
+}
+
+.res-bar-track i.is-bad {
+  opacity: 0.3;
+}
+
+/* Custom accordion trigger replacing barebones browser triangle */
+.res-details {
+  margin-top: 4px;
+  padding: 0;
+  border-top: 0;
+}
+
+.res-details summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 540;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.res-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.res-details summary:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.res-details summary svg {
+  color: var(--ink-3);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.res-details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.res-details p {
+  margin: 0;
+  padding: 12px 16px 4px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.58;
+}
+
+/* Slightly calmer takeaway typography when equations sit inside prose */
+.res-takeaway h3 {
+  line-height: 1.48;
+  font-size: 16.5px;
+}
+
+.res-takeaway p {
+  line-height: 1.62;
+  color: var(--ink-2);
+}
