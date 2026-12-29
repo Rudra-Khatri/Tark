@@ -13105,3 +13105,401 @@ html.dark .lb-plinth.is-r1 .lb-rank-num {
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   PRACTICE WORKBENCH — CALM ROUNDED TWO-SHEET STUDIO
+   Removes nested wireframe boxes, grid banner, and wizard dimming
+   ========================================================= */
+.learn-grid {
+  gap: 20px;
+  align-items: stretch;
+}
+
+/* Left sheet — serene reading surface with quiet hairline meta row */
+.learn-plate,
+.learn-plate.learn-plate-branded {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.learn-plate-band,
+.is-mode-1 .learn-plate-band,
+.is-mode-2 .learn-plate-band,
+.is-mode-3 .learn-plate-band {
+  background: transparent;
+  color: var(--ink-2);
+  padding: 16px 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.learn-plate-band::after {
+  display: none;
+}
+
+.learn-plate-band .desk-fig-left,
+.learn-plate-band .desk-fig-topic,
+.learn-plate-band .desk-fig-rank,
+.learn-plate-band .learn-plate-tools {
+  color: var(--ink-2);
+}
+
+.learn-plate-band .desk-fig-topic {
+  color: var(--ink);
+  font-weight: 560;
+}
+
+.learn-plate-band .desk-fig-rule {
+  background: var(--line-strong);
+}
+
+.learn-plate-band .desk-fig-rank {
+  color: var(--ink-3);
+}
+
+.learn-plate-band .learn-plate-tools .ghost-btn {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid transparent;
+  color: var(--ink);
+  backdrop-filter: none;
+}
+
+.learn-plate-band .learn-plate-tools .ghost-btn:hover:enabled {
+  background: var(--surface-hover);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.learn-plate-band .ghost-btn.is-speaking {
+  background: var(--mode-accent) !important;
+  border-color: var(--mode-accent) !important;
+  color: #ffffff !important;
+}
+
+html.dark .learn-plate-band .ghost-btn.is-speaking {
+  color: #0b110e !important;
+}
+
+.learn-plate-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 28px 28px;
+}
+
+.learn-ask {
+  font-size: clamp(23px, 2.2vw, 29px);
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+}
+
+/* Borderless soft tonal claim inset */
+.learn-claim-box,
+.learn-claim-spotlight,
+.learn-claim-box.is-followup {
+  margin-top: 22px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 0;
+  background: color-mix(in srgb, var(--mode-accent) 7%, var(--surface-subtle));
+}
+
+.learn-claim-box small {
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+
+/* Kill government-form [1] [2] [3] squares */
+.learn-step-num {
+  display: none;
+}
+
+.learn-step-label {
+  margin-top: auto;
+  padding-top: 28px;
+  margin-bottom: 10px;
+}
+
+/* Clean rounded tonal verdict buttons (no nested icon box) */
+.learn-verdict-row {
+  margin-top: 0;
+  gap: 10px;
+}
+
+.learn-verdict-card {
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--surface-subtle);
+  padding: 14px 16px;
+  box-shadow: none;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.learn-verdict-card:hover:enabled {
+  background: var(--surface-hover);
+  border-color: var(--line);
+}
+
+.learn-verdict-icon {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.learn-verdict-card.is-doubt.is-active,
+.learn-verdict-card.is-doubt.is-active:hover:enabled {
+  background: var(--bad-soft);
+  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+  color: var(--bad);
+}
+
+.learn-verdict-card.is-doubt.is-active .learn-verdict-icon {
+  background: var(--bad);
+  color: #ffffff;
+}
+
+.learn-verdict-card.is-trust.is-active,
+.learn-verdict-card.is-trust.is-active:hover:enabled {
+  background: var(--good-soft);
+  border-color: color-mix(in srgb, var(--good) 45%, transparent);
+  color: var(--good);
+}
+
+.learn-verdict-card.is-trust.is-active .learn-verdict-icon {
+  background: var(--good);
+  color: #ffffff;
+}
+
+html.dark .learn-verdict-card.is-doubt.is-active .learn-verdict-icon,
+html.dark .learn-verdict-card.is-trust.is-active .learn-verdict-icon {
+  color: #0b110e;
+}
+
+.learn-kbd {
+  background: transparent;
+  border: 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  padding: 0 2px;
+}
+
+/* Mode 1 pipeline steps — clean borderless tonal rows */
+.learn-step-btn {
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--surface-subtle);
+}
+
+.learn-step-btn:hover:enabled {
+  background: var(--surface-hover);
+  border-color: var(--line);
+}
+
+.learn-step-btn.is-active {
+  background: color-mix(in srgb, var(--mode-accent) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--mode-accent) 48%, transparent);
+}
+
+.learn-hint-item {
+  border-radius: 14px;
+  border: 0;
+  background: var(--surface-subtle);
+}
+
+.learn-hint-item.is-fresh {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mode-accent) 45%, transparent);
+}
+
+/* Right column — ONE unified calm rounded notebook sheet (kills stacked box clutter) */
+.learn-work {
+  gap: 0;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.learn-work > .learn-card,
+.learn-work > .learn-card.is-step-muted,
+.learn-work > .learn-card.is-step-active,
+.learn-work > .learn-card.is-step-done {
+  opacity: 1;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 22px 26px;
+}
+
+.learn-work > .learn-card:first-child {
+  flex: 1;
+}
+
+.learn-work > .learn-card + .learn-card {
+  border-top: 1px solid var(--line);
+  flex: none;
+}
+
+.learn-hint-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid transparent;
+}
+
+.learn-hint-btn:hover:enabled {
+  background: var(--surface-hover);
+}
+
+/* Borderless writing surface sitting directly on the sheet */
+.learn-composer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.learn-composer textarea {
+  flex: 1;
+  min-height: 168px;
+  padding: 6px 0 16px;
+  font-size: 15px;
+  line-height: 1.58;
+  resize: none;
+}
+
+.learn-composer-bar {
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+}
+
+.learn-mic-btn {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.learn-mic-btn:hover:enabled {
+  background: var(--surface-hover);
+}
+
+.learn-mic-btn.is-rec {
+  background: var(--bad-soft);
+  color: var(--bad);
+  box-shadow: inset 0 0 0 1px var(--bad);
+}
+
+/* Confidence as ONE smooth segmented pill track (no 3 outlined boxes) */
+.learn-conf-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+}
+
+.learn-conf-btn {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+  flex-direction: row;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.learn-conf-btn:hover:enabled {
+  background: transparent;
+  color: var(--ink);
+}
+
+.learn-conf-btn.is-active,
+.learn-conf-btn.is-active:hover:enabled {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+html.dark .learn-conf-btn.is-active,
+html.dark .learn-conf-btn.is-active:hover:enabled {
+  background: #252b28;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.42);
+}
+
+/* Clean rounded Submit pill */
+.learn-submit {
+  height: 46px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink-3);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.learn-submit:disabled {
+  background: var(--surface-subtle);
+  border: 0;
+  color: var(--ink-3);
+  opacity: 0.65;
+}
+
+.learn-submit.is-ready,
+.learn-submit:hover:enabled {
+  background: var(--mode-accent);
+  border: 0;
+  color: #ffffff;
+  opacity: 1;
+}
+
+html.dark .learn-submit.is-ready,
+html.dark .learn-submit:hover:enabled {
+  color: #0b110e;
+}
+
+/* Also round result-view cards gently to match the rest of Tark */
+.learn-card {
+  border-radius: 18px;
+}
+
+.learn-prev-reply,
+.learn-ref-note {
+  border-radius: 12px;
+  border: 0;
+}
+
+@media (max-width: 860px) {
+  .learn-plate-body,
+  .learn-work > .learn-card {
+    padding: 20px;
+  }
+  .learn-conf-btn {
+    font-size: 11.5px;
+    gap: 5px;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+}
