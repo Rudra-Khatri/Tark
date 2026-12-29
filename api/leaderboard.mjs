@@ -245,17 +245,29 @@ function computeBadges(rows, seasonId) {
   return { map, leaders };
 }
 
+export function supabaseServiceHeaders(serviceKey, extra = {}) {
+  const headers = {
+    apikey: serviceKey,
+    "Content-Type": "application/json",
+    ...extra,
+  };
+  // Legacy JWT service_role keys need Authorization Bearer; new sb_secret_ keys use apikey only.
+  if (!serviceKey.startsWith("sb_secret_")) {
+    headers.Authorization = "Bearer " + serviceKey;
+  }
+  return headers;
+}
+
 async function sbFetch(cfg, path, init = {}) {
   return fetch(`${cfg.url}/rest/v1/${path}`, {
     ...init,
-    headers: {
-      apikey: cfg.serviceKey,
-      Authorization: `Bearer ${cfg.serviceKey}`,
-      "Content-Type": "application/json",
-      ...(init.headers || {}),
-    },
+    headers: supabaseServiceHeaders(cfg.serviceKey, init.headers || {}),
     signal: AbortSignal.timeout(7000),
   });
+}
+
+function isMissingTable(status, txt) {
+  return status === 404 || txt.includes("42P01") || txt.includes("PGRST205");
 }
 
 export async function GET(req) {
@@ -287,7 +299,7 @@ export async function GET(req) {
     );
     if (!r.ok) {
       const txt = await r.text();
-      if (r.status === 404 || txt.includes("42P01") || txt.includes("tark_leaderboard")) {
+      if (isMissingTable(r.status, txt)) {
         return reply({
           configured: false,
           board,
@@ -410,7 +422,7 @@ export async function POST(req) {
   );
   if (!existingRes.ok) {
     const txt = await existingRes.text();
-    if (existingRes.status === 404 || txt.includes("42P01") || txt.includes("tark_leaderboard")) {
+    if (isMissingTable(existingRes.status, txt)) {
       return reply({ ok: false, configured: false }, 200);
     }
     return reply({ error: "Leaderboard unavailable." }, 502);

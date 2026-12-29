@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import { GET, POST, getSeasonInfo, sanitizeHandle } from "./api/leaderboard.mjs";
+import { GET, POST, getSeasonInfo, sanitizeHandle, supabaseServiceHeaders } from "./api/leaderboard.mjs";
+
+// sb_secret_ keys must omit Authorization Bearer; legacy JWT keys keep it.
+assert.equal(supabaseServiceHeaders("sb_secret_test").Authorization, undefined);
+assert.equal(supabaseServiceHeaders("sb_secret_test").apikey, "sb_secret_test");
+assert.equal(supabaseServiceHeaders("eyJhbGciOi").Authorization, "Bearer eyJhbGciOi");
 
 // Handle sanitization removes emails, special chars, and enforces length bounds.
 assert.equal(sanitizeHandle("alice@example.com"), "alice");

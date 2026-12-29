@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS public.tark_leaderboard (
 -- Lock down direct public/anon/authenticated access; only service_role reads/writes via /api/leaderboard.
 ALTER TABLE public.tark_leaderboard ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.tark_leaderboard FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.tark_leaderboard TO service_role;
+NOTIFY pgrst, 'reload schema';
 
 CREATE INDEX IF NOT EXISTS tark_leaderboard_season_idx
   ON public.tark_leaderboard (season_id, season_xp DESC, total_xp DESC);
