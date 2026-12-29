@@ -1008,12 +1008,24 @@ function speak(
         startHighlightLoop(next, plan, source, () => token !== serial || !playing);
       }
     })
-    .catch(() => {
+    .catch((e: any) => {
       if (token === serial) {
         stopHighlightLoop();
         revokeAudioUrl();
         playing = false;
-        error = "Audio unavailable. Read the text or press Listen to retry.";
+        if (!error && e?.name !== "AbortError") {
+          if (e?.name === "NotAllowedError") {
+            error = "Audio playback was blocked by the browser. Press Listen to play.";
+          } else {
+            const msg = typeof e?.message === "string" ? e.message.trim() : "";
+            error =
+              msg &&
+              msg !== "Empty audio" &&
+              msg !== "Service unavailable. Please try again in a moment."
+                ? msg
+                : "Audio unavailable. Read the text or press Listen to retry.";
+          }
+        }
         render();
       }
     });
@@ -1244,14 +1256,6 @@ function next() {
 
   saveSession(true);
   go("game");
-  if (kind === "Demo" && !i && !p.mute && live())
-    speak(
-      L(
-        "Hi, I am Tark. My fraud detector gets ninety nine percent accuracy when only one percent of transactions are fraud. Seems ready to ship. What do you think?",
-        "नमस्ते, मैं तर्क हूँ। मेरे फ्रॉड मॉडल की एक्यूरेसी निन्यानवे प्रतिशत है जब सिर्फ एक प्रतिशत लेनदेन फ्रॉड हैं। क्या इसे लॉन्च कर दें?",
-        "Hi, main Tark hoon. Mera fraud model 99% accuracy de raha hai jab sirf 1% transactions fraud hain. Launch kar dein?",
-      ),
-    );
   if (p.lang && live() && !q.steps && !q.page && !q.localized) {
     const key = "review2-" + q.id + "-" + p.lang;
     const reqSession = g;
