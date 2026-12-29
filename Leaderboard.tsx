@@ -335,20 +335,19 @@ export function LeaderboardView({
     else onStartDaily();
   };
 
+  const activeCrest =
+    board === "hunter"
+      ? BADGE_MAP.get("hunter")!
+      : board === "calib"
+        ? BADGE_MAP.get("oracle")!
+        : board === "teacher"
+          ? BADGE_MAP.get("architect")!
+          : board === "streak"
+            ? BADGE_MAP.get("streak")!
+            : BADGE_MAP.get("sovereign")!;
+
   const primaryCrestFor = (entry: LeaderboardEntry, rank: number) => {
-    if (rank === 1) {
-      const id =
-        board === "hunter"
-          ? "hunter"
-          : board === "calib"
-            ? "oracle"
-            : board === "teacher"
-              ? "architect"
-              : board === "streak"
-                ? "streak"
-                : "sovereign";
-      return BADGE_MAP.get(id) || null;
-    }
+    if (rank === 1) return activeCrest;
     return entry.badges[0] ? BADGE_MAP.get(entry.badges[0]) || null : null;
   };
 
@@ -493,10 +492,9 @@ export function LeaderboardView({
           ) : configured && entries.length === 0 ? (
             <div className="lb-empty">
               <img
-                src="/brand/badges/badge-sovereign.webp"
-                alt=""
+                src={activeCrest.img}
+                alt={activeCrest.name[0]}
                 className="lb-empty-crest"
-                aria-hidden="true"
               />
               <h2>{L("Season open", "सीज़न खुला है", "Season open")}</h2>
               <p>
@@ -516,10 +514,9 @@ export function LeaderboardView({
           ) : !configured ? (
             <div className="lb-empty">
               <img
-                src="/brand/badges/badge-sovereign.webp"
-                alt=""
+                src={activeCrest.img}
+                alt={activeCrest.name[0]}
                 className="lb-empty-crest"
-                aria-hidden="true"
               />
               <h2>{formatScore(board, board === "season" ? localStats.seasonXp : board === "overall" ? localStats.totalXp : board === "streak" ? localStats.streak : board === "hunter" ? localStats.hunterScore : board === "calib" ? localStats.calibScore : localStats.teacherScore)}</h2>
               <p>{L("Your current score", "आपका वर्तमान स्कोर", "Tumhara current score")}</p>
