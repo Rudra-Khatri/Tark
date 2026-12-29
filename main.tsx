@@ -2308,7 +2308,11 @@ function landing() {
                 {L("Spaced review", "दोहराव", "Spaced review")}
               </h2>
               <p>
-                {L("1 · 3 · 7 · 14d", "1 · 3 · 7 · 14 दिन", "1 · 3 · 7 · 14d")}
+                {L(
+                  "Misses return on days 1, 3, 7, and 14.",
+                  "गलतियाँ 1, 3, 7 और 14 दिन बाद लौटती हैं।",
+                  "Galtiyan 1, 3, 7 aur 14 din baad wapas aati hain.",
+                )}
               </p>
               <figure className="retention-figure" aria-hidden="true">
                 <svg className="retention-svg" viewBox="0 0 380 128" fill="none">
@@ -5703,17 +5707,17 @@ function notebook() {
           <div className="studio-empty-copy">
             <h3>
               {showSavedNotes
-                ? L("Empty", "खाली", "Empty")
+                ? L("No saved checks", "कोई सवाल नहीं", "No saved checks")
                 : mem
-                  ? L("Empty", "खाली", "Empty")
-                  : L("Clear", "साफ़", "Clear")}
+                  ? L("Nothing saved", "कुछ सहेजा नहीं", "Nothing saved")
+                  : L("All clear", "कोई गलती नहीं", "All clear")}
             </h3>
             <p>
               {showSavedNotes
-                ? L("From Notes.", "नोट्स से।", "Notes se.")
+                ? L("Generate them from Notes.", "Notes से सवाल बनाएँ।", "Notes se generate karo.")
                 : mem
-                  ? L("Saved appear here.", "सहेजे यहाँ दिखेंगे।", "Saved yahan.")
-                  : L("1 · 3 · 7 · 14d", "1 · 3 · 7 · 14 दिन", "1 · 3 · 7 · 14d")}
+                  ? L("Saved corrections appear here.", "सहेजे सुधार यहाँ दिखेंगे।", "Saved corrections yahan dikhenge.")
+                  : L("Missed questions appear here for review.", "गलत हुए सवाल दोहराव के लिए यहाँ दिखेंगे।", "Galat hue sawal review ke liye yahan dikhenge.")}
             </p>
             <button className="pill-pri" onClick={() => go(showSavedNotes ? "Notes" : "Home")}>
               {showSavedNotes
