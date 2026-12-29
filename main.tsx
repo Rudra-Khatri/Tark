@@ -1201,6 +1201,8 @@ function next() {
     recorded: false,
     extra: "",
     extraStyle: "",
+    extraFor: -1,
+    viewIdx: -1,
     versions: {},
     follow: "",
     memory,
@@ -1424,10 +1426,30 @@ function finish(reason: boolean, answer: boolean, clear: boolean, text: string) 
     ),
   );
   if (g.kind === "Practice") p.d = g.d;
+  g.viewIdx = -1;
+  g.extraFor = -1;
   save();
   saveSession(true);
   if (userEmail) syncLeaderboardQuiet();
   go("result");
+}
+
+function openPastResult(idx: number) {
+  if (!g || idx < 0 || idx >= g.results.length) return;
+  stop();
+  g.viewIdx = idx;
+  if (g.extraFor !== idx) {
+    g.extra = "";
+    g.extraStyle = "";
+  }
+  go("result");
+}
+
+function returnToActiveQuestion() {
+  if (!g) return;
+  stop();
+  g.viewIdx = -1;
+  go(g.results.length < g.total ? "game" : "report");
 }
 
 function dispute() {
@@ -1435,6 +1457,8 @@ function dispute() {
   p.h = history().filter((r) => r.time !== x.time);
   save();
   g.review = true;
+  g.viewIdx = -1;
+  g.extraFor = -1;
   g.checks = [false, false, false];
   saveSession(true);
   go("game");
@@ -2651,20 +2675,40 @@ function game() {
         </div>
         <div
           className="learn-segments"
-          role="progressbar"
-          aria-valuenow={segDone + 1}
-          aria-valuemin={1}
-          aria-valuemax={segCount}
+          role="navigation"
+          aria-label={L("Session questions", "सत्र के सवाल", "Session questions")}
         >
-          {Array.from({ length: segCount }, (_, i) => (
-            <i
-              key={i}
-              className={
-                i < segDone ? "is-done" : i === segDone ? "is-now" : ""
-              }
-            />
-          ))}
+          {Array.from({ length: segCount }, (_, i) => {
+            const done = i < segDone;
+            const now = i === segDone;
+            return (
+              <button
+                key={i}
+                type="button"
+                className={
+                  "learn-seg-btn" +
+                  (done ? " is-done" : now ? " is-now is-viewing" : "")
+                }
+                disabled={!done}
+                aria-label={`${L("Question", "सवाल", "Question")} ${i + 1}${now ? " (current)" : ""}`}
+                title={done ? L(`Review #${i + 1}`, `#${i + 1} देखें`, `Review #${i + 1}`) : undefined}
+                onClick={() => openPastResult(i)}
+              >
+                <i />
+              </button>
+            );
+          })}
         </div>
+        {segDone > 0 && (
+          <button
+            type="button"
+            className="learn-prev-link"
+            onClick={() => openPastResult(segDone - 1)}
+          >
+            <ArrowLeft aria-hidden="true" />
+            <span>{L("Prev", "पिछला", "Prev")}</span>
+          </button>
+        )}
         {combo >= 2 && (
           <span className="learn-combo-pill" key={"combo-" + combo}>
             <Flame />
@@ -3143,9 +3187,18 @@ function friendly(x: any) {
 }
 
 function result() {
-  const { q, m, results: rs, correct } = g;
-  const x = rs.at(-1);
+  const { results: rs } = g;
   const segCount = Math.max(1, g.total);
+  const rawViewIdx = typeof g.viewIdx === "number" ? g.viewIdx : -1;
+  const isFromGame = rawViewIdx >= 0 && rawViewIdx < rs.length;
+  const activeIdx = isFromGame ? rawViewIdx : rs.length - 1;
+  const x = rs[activeIdx] || rs.at(-1);
+  const q = x.shown || g.q;
+  const m = x.m ?? g.m;
+  const correct = x.correct ?? g.correct;
+  const isLatestFresh = !isFromGame && activeIdx === rs.length - 1;
+  const hasMoreAhead = activeIdx < rs.length - 1;
+  const canReturnToLive = isFromGame && activeIdx === rs.length - 1 && rs.length < g.total;
   const scoreMax = (i: number) => (m === 3 ? 100 : [30, 35, 25, 10][i]);
   const scoreLabel = (i: number) =>
     [
@@ -3156,9 +3209,25 @@ function result() {
     ][i];
 
   return (
-    <div className={"studio-wrap studio-reveal is-mode-" + m} key={"res-" + rs.length}>
+    <div className={"studio-wrap studio-reveal is-mode-" + m} key={"res-" + activeIdx + "-" + rs.length}>
       <div className="learn-topbar">
         <div className="learn-topbar-left">
+          <button
+            type="button"
+            className="learn-back-btn"
+            aria-label={
+              activeIdx > 0
+                ? L("Previous question", "पिछला सवाल", "Pichhla sawal")
+                : L("Exit session", "बाहर जाएँ", "Exit session")
+            }
+            onClick={() =>
+              activeIdx > 0
+                ? openPastResult(activeIdx - 1)
+                : go(g.lessonId ? "Path" : "Home")
+            }
+          >
+            <ArrowLeft />
+          </button>
           <ModeEmblem mode={m} size={22} />
           <span className="learn-kind">{g.kind}</span>
           <span className="desk-fig-rule" aria-hidden="true" />
@@ -3166,17 +3235,43 @@ function result() {
         </div>
         <div
           className="learn-segments"
-          role="progressbar"
-          aria-valuenow={rs.length}
-          aria-valuemin={1}
-          aria-valuemax={segCount}
+          role="navigation"
+          aria-label={L("Session questions", "सत्र के सवाल", "Session questions")}
         >
-          {Array.from({ length: segCount }, (_, i) => (
-            <i key={i} className={i < rs.length ? "is-done" : ""} />
-          ))}
+          {Array.from({ length: segCount }, (_, i) => {
+            const done = i < rs.length;
+            const isViewing = i === activeIdx;
+            const isLiveSlot = i === rs.length && rs.length < g.total;
+            return (
+              <button
+                key={i}
+                type="button"
+                className={
+                  "learn-seg-btn" +
+                  (done ? " is-done" : isLiveSlot ? " is-now" : "") +
+                  (isViewing ? " is-viewing" : "")
+                }
+                disabled={!done && !isLiveSlot}
+                aria-current={isViewing ? "step" : undefined}
+                aria-label={`${L("Question", "सवाल", "Question")} ${i + 1}`}
+                title={
+                  isLiveSlot
+                    ? L("Back to current question", "चालू सवाल पर लौटें", "Current question par jao")
+                    : done
+                      ? L(`Review #${i + 1}`, `#${i + 1} देखें`, `Review #${i + 1}`)
+                      : undefined
+                }
+                onClick={() =>
+                  isLiveSlot ? returnToActiveQuestion() : openPastResult(i)
+                }
+              >
+                <i />
+              </button>
+            );
+          })}
         </div>
         <code className="learn-counter">
-          {rs.length} / {segCount}
+          {activeIdx + 1} / {segCount}
         </code>
       </div>
 
@@ -3347,7 +3442,7 @@ function result() {
                       stop();
                       wait("Explaining…", async () => {
                         const lang = style === "Hindi" ? "हिन्दी" : langs[p.lang];
-                        const key = style + lang;
+                        const key = `${activeIdx}:${style}:${lang}`;
                         g.versions[key] ??=
                           demoExample(q, style) ||
                           (
@@ -3361,6 +3456,7 @@ function result() {
                               lang,
                             )
                           ).text;
+                        g.extraFor = activeIdx;
                         g.extraStyle = style;
                         g.extra = g.versions[key];
                       });
@@ -3389,21 +3485,43 @@ function result() {
           )}
 
           <div className="res-actions">
-            <button type="button" className="pill-pri res-next-btn" onClick={next}>
+            <button
+              type="button"
+              className="pill-pri res-next-btn"
+              onClick={() => {
+                if (hasMoreAhead) openPastResult(activeIdx + 1);
+                else if (canReturnToLive) returnToActiveQuestion();
+                else next();
+              }}
+            >
               <span>
-                {rs.length === g.total
-                  ? L("Report", "रिपोर्ट", "Report")
-                  : L("Next", "अगला", "Next")}
+                {hasMoreAhead
+                  ? L("Next", "अगला", "Next")
+                  : canReturnToLive
+                    ? L(`Back to #${rs.length + 1}`, `#${rs.length + 1} पर लौटें`, `Back to #${rs.length + 1}`)
+                    : rs.length === g.total
+                      ? L("Report", "रिपोर्ट", "Report")
+                      : L("Next", "अगला", "Next")}
               </span>
               <ArrowRight />
             </button>
-            {m !== 3 && (
+            {isLatestFresh && m !== 3 && (
               <button
                 type="button"
                 className="desk-ghost-btn res-dispute-btn"
                 onClick={dispute}
               >
                 {L("Dispute", "चुनौती दें", "Dispute")}
+              </button>
+            )}
+            {!isLatestFresh && activeIdx > 0 && (
+              <button
+                type="button"
+                className="desk-ghost-btn res-dispute-btn"
+                onClick={() => openPastResult(activeIdx - 1)}
+              >
+                <ArrowLeft aria-hidden="true" />
+                <span>{L("Prev", "पिछला", "Prev")}</span>
               </button>
             )}
           </div>
