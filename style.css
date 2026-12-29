@@ -12377,7 +12377,7 @@ html.dark .layout-choices input:checked + .layout-option {
   display: none;
 }
 [data-layout="compact"] .desk-modes {
-  padding: 0 16px;
+  padding: 0 20px;
   gap: 16px;
 }
 [data-layout="compact"] .desk-mode-tab {
@@ -12385,16 +12385,32 @@ html.dark .layout-choices input:checked + .layout-option {
   font-size: 12.5px;
 }
 [data-layout="compact"] .desk-plate {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  align-items: center;
+  gap: 18px;
+  min-height: 152px;
   height: auto;
-  padding: 0;
+  padding: 18px 20px;
+}
+[data-layout="compact"] .desk-specimen.is-mode-1 .desk-plate {
+  grid-template-columns: minmax(0, 1fr) 114px;
 }
 [data-layout="compact"] .desk-plate-content {
-  padding: 16px;
+  padding: 0;
+  flex: 0 1 auto;
+  align-self: center;
 }
-[data-layout="compact"] .desk-quiet-meta {
-  margin-bottom: 8px;
+[data-layout="compact"] .desk-engrave-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+[data-layout="compact"] .desk-engrave {
+  max-width: 132px;
+}
+[data-layout="compact"] .desk-specimen.is-mode-1 .desk-engrave {
+  max-width: 114px;
 }
 [data-layout="compact"] .desk-specimen-ask {
   font-size: 20px;
@@ -12404,9 +12420,15 @@ html.dark .layout-choices input:checked + .layout-option {
 [data-layout="compact"] .desk-plate-foot {
   flex-flow: row wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-  padding-top: 14px;
+  justify-content: flex-start;
+  gap: 8px 16px;
+  margin-top: 0;
+  padding-top: 16px;
+}
+[data-layout="compact"] .desk-launch-btn {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
 }
 [data-layout="compact"] .desk-snap-stage {
   min-height: 82px;
@@ -12465,25 +12487,45 @@ html.dark .layout-choices input:checked + .layout-option {
   min-width: 0;
 }
 [data-layout="focus"] .desk-modes {
-  padding: 0 clamp(20px, 4vw, 40px);
+  padding: 0 clamp(24px, 4vw, 40px);
   border-bottom: 1px solid var(--line);
 }
 [data-layout="focus"] .desk-plate {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(190px, 260px);
+  align-items: center;
+  gap: clamp(24px, 3.6vw, 48px);
   border: 0;
-  min-height: 0;
+  min-height: 256px;
   height: auto;
-  padding: 0;
+  padding: clamp(26px, 3.6vw, 40px) clamp(24px, 4vw, 40px);
+}
+[data-layout="focus"] .desk-specimen.is-mode-1 .desk-plate {
+  grid-template-columns: minmax(0, 1.65fr) minmax(168px, 220px);
 }
 [data-layout="focus"] .desk-plate-content {
-  padding: clamp(22px, 3.6vw, 40px);
+  padding: 0;
+  flex: 0 1 auto;
+  align-self: center;
+}
+[data-layout="focus"] .desk-engrave-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+[data-layout="focus"] .desk-engrave {
+  max-width: 260px;
+}
+[data-layout="focus"] .desk-specimen.is-mode-1 .desk-engrave {
+  max-width: 220px;
 }
 [data-layout="focus"] .desk-specimen-ask {
   font-size: clamp(24px, 2.5vw, 31px);
   line-height: 1.26;
-  max-width: 36ch;
+  max-width: 28ch;
 }
 [data-layout="focus"] .desk-plate-foot {
+  margin-top: 0;
   padding-top: 26px;
 }
 .focus-progress > summary {
@@ -12547,8 +12589,11 @@ html.dark .layout-choices input:checked + .layout-option {
     font-size: 12px;
     padding: 10px 4px 8px;
   }
+  [data-layout="compact"] .desk-plate {
+    padding: 16px;
+  }
   [data-layout="compact"] .desk-plate-content {
-    padding: 14px;
+    padding: 0;
   }
 }
 
@@ -14131,31 +14176,34 @@ html.dark .desk-engrave-dark {
   display: block;
 }
 
-[data-layout="compact"] .desk-plate,
-[data-layout="compact"] .desk-specimen.is-mode-1 .desk-plate {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-[data-layout="compact"] .desk-engrave-wrap {
-  display: none;
-}
-
 @container (max-width: 520px) {
   .desk-plate,
-  .desk-specimen.is-mode-1 .desk-plate {
+  .desk-specimen.is-mode-1 .desk-plate,
+  [data-layout="compact"] .desk-plate,
+  [data-layout="compact"] .desk-specimen.is-mode-1 .desk-plate,
+  [data-layout="focus"] .desk-plate,
+  [data-layout="focus"] .desk-specimen.is-mode-1 .desk-plate {
     grid-template-columns: minmax(0, 1fr);
   }
-  .desk-engrave-wrap {
+  .desk-engrave-wrap,
+  [data-layout="compact"] .desk-engrave-wrap,
+  [data-layout="focus"] .desk-engrave-wrap {
     display: none;
   }
 }
 
 @media (max-width: 720px) {
   .desk-plate,
-  .desk-specimen.is-mode-1 .desk-plate {
+  .desk-specimen.is-mode-1 .desk-plate,
+  [data-layout="compact"] .desk-plate,
+  [data-layout="compact"] .desk-specimen.is-mode-1 .desk-plate,
+  [data-layout="focus"] .desk-plate,
+  [data-layout="focus"] .desk-specimen.is-mode-1 .desk-plate {
     grid-template-columns: minmax(0, 1fr);
   }
-  .desk-engrave-wrap {
+  .desk-engrave-wrap,
+  [data-layout="compact"] .desk-engrave-wrap,
+  [data-layout="focus"] .desk-engrave-wrap {
     display: none;
   }
 }
