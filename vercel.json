@@ -9,6 +9,9 @@
     },
     "api/auth.mjs": {
       "maxDuration": 15
+    },
+    "api/leaderboard.mjs": {
+      "maxDuration": 15
     }
   },
   "rewrites": [
@@ -22,7 +25,8 @@
     { "source": "/api/auth/verify", "destination": "/api/auth?action=verify" },
     { "source": "/api/auth/resend", "destination": "/api/auth?action=resend" },
     { "source": "/api/auth/login", "destination": "/api/auth?action=login" },
-    { "source": "/api/auth/logout", "destination": "/api/auth?action=logout" }
+    { "source": "/api/auth/logout", "destination": "/api/auth?action=logout" },
+    { "source": "/api/leaderboard", "destination": "/api/leaderboard" }
   ],
   "headers": [
     {

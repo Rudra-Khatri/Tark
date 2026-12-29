@@ -33,6 +33,7 @@ import {
   ChevronLeft,
   ChevronDown,
   ArrowLeft,
+  Trophy,
   KeyRound,
   Target,
   Cpu,
@@ -102,6 +103,7 @@ import { SarvamLogo } from "./SarvamLogo";
 import { bank, practicePool, trustRound, verdicts, subjects, subject, topics, levels, learnerLevels } from "./bank";
 import { Q, api, broken, mean, modes, pipelineCount, getByok, setByok, onQuota, getLastPagesTotal } from "./engine";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { LeaderboardView, type LocalArenaStats } from "./Leaderboard";
 import { toSpokenText, truncateForSpeech } from "./speech";
 import {
   curriculum,
@@ -137,6 +139,7 @@ const blankProfile = () => ({
   h: [],
   notes: [],
   notesTotalPages: 0,
+  arenaHandle: "",
   noteTopics: [],
   noteQs: [],
   translations: {},
@@ -1423,6 +1426,7 @@ function finish(reason: boolean, answer: boolean, clear: boolean, text: string) 
   if (g.kind === "Practice") p.d = g.d;
   save();
   saveSession(true);
+  if (userEmail) syncLeaderboardQuiet();
   go("result");
 }
 
@@ -6942,11 +6946,111 @@ function notes() {
 const IconPath = ({ active }: { active?: boolean }) => (
   <Compass strokeWidth={active ? 2.15 : 1.7} />
 );
+const IconBoards = ({ active }: { active?: boolean }) => (
+  <Trophy strokeWidth={active ? 2.15 : 1.7} />
+);
+
+function currentSeasonId(nowMs = Date.now()) {
+  const ist = new Date(nowMs + 5.5 * 3600 * 1000);
+  const dow = ist.getUTCDay();
+  const daysSinceMon = (dow + 6) % 7;
+  const monStart = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() - daysSinceMon);
+  const jan1 = Date.UTC(ist.getUTCFullYear(), 0, 1);
+  const weekNum = Math.floor((monStart - jan1) / (7 * 86400 * 1000)) + 1;
+  return {
+    seasonId: `${ist.getUTCFullYear()}-W${String(Math.max(1, weekNum)).padStart(2, "0")}`,
+    weekStartMs: monStart - 5.5 * 3600 * 1000,
+  };
+}
+
+function localArenaStats(): LocalArenaStats {
+  const h = history();
+  const { seasonId, weekStartMs } = currentSeasonId();
+  const { xp, streak } = { xp: stats().xp, streak: streakAndWeek().streak };
+  const seasonXp = h
+    .filter((x: any) => Number(x.time) >= weekStartMs)
+    .reduce((sum: number, x: any) => sum + Number(x.score || 0) + Number(x.bonusXp || 0), 0);
+
+  const hunterItems = h.filter((x: any) => x.m === 0 || x.m === 1);
+  const hunterAvg = hunterItems.length ? mean(hunterItems.map((x: any) => x.score)) : 0;
+  // Volume-smoothed rating so 1 lucky score doesn't beat consistent accuracy.
+  const hunterScore = hunterItems.length
+    ? (hunterAvg * hunterItems.length + 50 * 2) / (hunterItems.length + 2)
+    : 0;
+
+  const calibItems = h.filter((x: any) => x.m === 3 && Number(x.conf) >= 0);
+  const confProb = [0.45, 0.72, 0.94];
+  const calibScore = calibItems.length
+    ? 100 * (1 - calibItems.reduce((s: number, x: any) => {
+        const pr = confProb[Math.min(2, Math.max(0, Number(x.conf)))] ?? 0.5;
+        const y = x.ok ? 1 : 0;
+        return s + (pr - y) * (pr - y);
+      }, 0) / calibItems.length)
+    : 0;
+
+  const teacherItems = h.filter((x: any) => x.m === 2);
+  const teacherAvg = teacherItems.length ? mean(teacherItems.map((x: any) => x.score)) : 0;
+  const teacherScore = teacherItems.length
+    ? (teacherAvg * teacherItems.length + 50 * 1.5) / (teacherItems.length + 1.5)
+    : 0;
+
+  return {
+    seasonId,
+    seasonXp: Math.round(seasonXp),
+    totalXp: Math.round(xp),
+    streak,
+    attempts: h.length,
+    hunterScore: Number(hunterScore.toFixed(1)),
+    hunterN: hunterItems.length,
+    calibScore: Number(Math.max(0, calibScore).toFixed(1)),
+    calibN: calibItems.length,
+    teacherScore: Number(teacherScore.toFixed(1)),
+    teacherN: teacherItems.length,
+  };
+}
+
+function syncLeaderboardQuiet() {
+  if (!userEmail) return;
+  const body = { handle: p.arenaHandle || "", ...localArenaStats() };
+  fetch("/api/leaderboard", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-Tark": "1" },
+    body: JSON.stringify(body),
+  }).catch(() => {});
+}
+
+function leaderboards() {
+  return (
+    <LeaderboardView
+      lang={p.lang}
+      userEmail={userEmail}
+      localStats={localArenaStats()}
+      savedHandle={p.arenaHandle || ""}
+      onSaveHandle={(handle) => {
+        p.arenaHandle = handle;
+        save();
+        render();
+      }}
+      onStartDaily={daily}
+      onOpenAuth={() => openAuth("signin")}
+      onOpenPractice={(m) => {
+        if (typeof m === "number") {
+          mode = m;
+          go("Practice");
+        } else {
+          go("Practice");
+        }
+      }}
+    />
+  );
+}
 
 const navItems: { key: string; label: string; Icon: any; hideSm?: boolean }[] = [
   { key: "Home", label: "Home", Icon: IconHome },
   { key: "Path", label: "Path", Icon: IconPath },
   { key: "Practice", label: "Practice", Icon: IconPractice },
+  { key: "Boards", label: "Boards", Icon: IconBoards },
   { key: "Notebook", label: "Notebook", Icon: IconNotebook },
   { key: "Memory", label: "Memory", Icon: IconMemory, hideSm: true },
   { key: "Notes", label: "Notes", Icon: IconNotes },
@@ -7092,6 +7196,7 @@ function render() {
       Welcome: profile,
       Settings: profile,
       Practice: picker,
+      Boards: leaderboards,
       game,
       result,
       report,
